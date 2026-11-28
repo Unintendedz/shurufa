@@ -1,0 +1,18 @@
+[package]
+name = "shurufa-rime-core"
+description = "librime 官方 C API 的最小安全封装：运行时装载随包的 librime，同步地完成按键、组字、候选、提交。"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+# dlopen / dlsym：运行时装载固定版本的 librime，工作区编译不依赖它存在。
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

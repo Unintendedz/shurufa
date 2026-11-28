@@ -2,6 +2,11 @@
 
 Shurufa 从水杉输入法 tag `fork-point/msime-2026-10-27` 分出来之后的改动，按 `git log` 整理。没有版本号，也不发版：`main` 上的最新提交就是我在用的那一版。更早的历史是水杉的，见上游仓库。
 
+## 2026-11-29
+
+- **诊断与换核提案（`.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`）**：逐条复现 11-27 至 11-28 报告的现象并与分叉点引擎对照，确认问题来自评分没有共同刻度、首选随神经回包时序变化、学习与呈现脱节、删除再恢复时丢失跨层约定，以及验收范围覆盖不到这些行为；提出把组字、候选、选择、提交和学习交给 librime，项目只保留同步的会话映射、原生宿主和语音。现有内核保持默认，切换需单独确认。
+- **`crates/rime-core`（未接入产品）**：经 librime 1.17.0 官方函数表的最小安全封装，运行时 `dlopen`，不保存候选状态。`scripts/prepare_rime.py` 按 `resources/rime.lock.json` 下载、校验并预编译万象 v18.1.14 方案到 `target/rime/`；8 条契约测试在真实 librime 上核对默认候选确定、空格上屏高亮项、明确改选被学习、默认接受不改顺序、部分选词留在组字里、翻页往返、删除学到的词条后恢复默认、进程内只启动一次。
+
 ## 2026-11-27
 
 - **双音节词库缺失复合词 `3×3` 入池保底、低频词典壁垒连续退让与惊奇度去噪（`lattice/decode.rs`、`quanpin/dictionary.rs`、`neural_v2.rs`、`input-runtime/src/runtime.rs`、`ShurufaNeuralEngine.cpp`、`shurufa-tier1-guardrails-v1.tsv`）**：
