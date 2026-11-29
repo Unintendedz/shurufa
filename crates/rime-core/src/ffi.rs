@@ -41,6 +41,14 @@ pub(crate) struct RimeCandidate {
     pub reserved: *mut c_void,
 }
 
+/// 按绝对下标遍历当前片段候选的游标；`candidate` 里的字符串归 librime 所有，由 next/end 释放。
+#[repr(C)]
+pub(crate) struct RimeCandidateListIterator {
+    pub ptr: *mut c_void,
+    pub index: c_int,
+    pub candidate: RimeCandidate,
+}
+
 #[repr(C)]
 pub(crate) struct RimeMenu {
     pub page_size: c_int,
@@ -108,13 +116,16 @@ pub(crate) mod slot {
     pub const GET_OPTION: usize = 28;
     pub const SELECT_SCHEMA: usize = 34;
     pub const GET_INPUT: usize = 69;
+    pub const GET_CARET_POS: usize = 70;
+    pub const SELECT_CANDIDATE: usize = 71;
     pub const GET_VERSION: usize = 72;
-    pub const SELECT_CANDIDATE_ON_CURRENT_PAGE: usize = 74;
-    pub const DELETE_CANDIDATE_ON_CURRENT_PAGE: usize = 87;
-    pub const HIGHLIGHT_CANDIDATE_ON_CURRENT_PAGE: usize = 96;
-    pub const CHANGE_PAGE: usize = 97;
-    /// 本封装要求函数表至少包含到这个入口（librime 1.17 的最后一项）。
-    pub const LAST_REQUIRED: usize = CHANGE_PAGE;
+    pub const CANDIDATE_LIST_NEXT: usize = 76;
+    pub const CANDIDATE_LIST_END: usize = 77;
+    pub const CANDIDATE_LIST_FROM_INDEX: usize = 79;
+    pub const DELETE_CANDIDATE: usize = 86;
+    pub const HIGHLIGHT_CANDIDATE: usize = 95;
+    /// 本封装要求函数表至少包含到这个入口（librime 1.17 起提供）。
+    pub const LAST_REQUIRED: usize = HIGHLIGHT_CANDIDATE;
 }
 
 const SLOT_COUNT: usize = slot::LAST_REQUIRED + 1;
@@ -147,11 +158,15 @@ pub(crate) struct Functions {
     pub get_option: unsafe extern "C" fn(SessionId, *const c_char) -> Bool,
     pub select_schema: unsafe extern "C" fn(SessionId, *const c_char) -> Bool,
     pub get_input: unsafe extern "C" fn(SessionId) -> *const c_char,
+    pub get_caret_pos: unsafe extern "C" fn(SessionId) -> usize,
     pub get_version: unsafe extern "C" fn() -> *const c_char,
-    pub select_candidate_on_current_page: unsafe extern "C" fn(SessionId, usize) -> Bool,
-    pub delete_candidate_on_current_page: unsafe extern "C" fn(SessionId, usize) -> Bool,
-    pub highlight_candidate_on_current_page: unsafe extern "C" fn(SessionId, usize) -> Bool,
-    pub change_page: unsafe extern "C" fn(SessionId, Bool) -> Bool,
+    pub select_candidate: unsafe extern "C" fn(SessionId, usize) -> Bool,
+    pub delete_candidate: unsafe extern "C" fn(SessionId, usize) -> Bool,
+    pub highlight_candidate: unsafe extern "C" fn(SessionId, usize) -> Bool,
+    pub candidate_list_from_index:
+        unsafe extern "C" fn(SessionId, *mut RimeCandidateListIterator, c_int) -> Bool,
+    pub candidate_list_next: unsafe extern "C" fn(*mut RimeCandidateListIterator) -> Bool,
+    pub candidate_list_end: unsafe extern "C" fn(*mut RimeCandidateListIterator),
 }
 
 impl Functions {
@@ -212,20 +227,14 @@ impl Functions {
                 get_option: entry_at(slots, slot::GET_OPTION)?,
                 select_schema: entry_at(slots, slot::SELECT_SCHEMA)?,
                 get_input: entry_at(slots, slot::GET_INPUT)?,
+                get_caret_pos: entry_at(slots, slot::GET_CARET_POS)?,
                 get_version: entry_at(slots, slot::GET_VERSION)?,
-                select_candidate_on_current_page: entry_at(
-                    slots,
-                    slot::SELECT_CANDIDATE_ON_CURRENT_PAGE,
-                )?,
-                delete_candidate_on_current_page: entry_at(
-                    slots,
-                    slot::DELETE_CANDIDATE_ON_CURRENT_PAGE,
-                )?,
-                highlight_candidate_on_current_page: entry_at(
-                    slots,
-                    slot::HIGHLIGHT_CANDIDATE_ON_CURRENT_PAGE,
-                )?,
-                change_page: entry_at(slots, slot::CHANGE_PAGE)?,
+                select_candidate: entry_at(slots, slot::SELECT_CANDIDATE)?,
+                delete_candidate: entry_at(slots, slot::DELETE_CANDIDATE)?,
+                highlight_candidate: entry_at(slots, slot::HIGHLIGHT_CANDIDATE)?,
+                candidate_list_from_index: entry_at(slots, slot::CANDIDATE_LIST_FROM_INDEX)?,
+                candidate_list_next: entry_at(slots, slot::CANDIDATE_LIST_NEXT)?,
+                candidate_list_end: entry_at(slots, slot::CANDIDATE_LIST_END)?,
             })
         }
     }

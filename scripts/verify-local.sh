@@ -60,6 +60,10 @@ if [[ "$quick" -eq 1 ]]; then
   exit 0
 fi
 
+note "rime resources"
+# `crates/rime-core` 的契约测试要用真实 librime；准备不了（离线且没有缓存）时这些测试自行跳过。
+python3 scripts/prepare_rime.py >/dev/null || echo "skipped: librime resources unavailable, rime-core contract tests will skip"
+
 note "rust tests"
 cargo test --workspace --lib
 

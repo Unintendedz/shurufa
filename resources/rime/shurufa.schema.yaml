@@ -1,0 +1,75 @@
+# Shurufa 全拼方案。
+#
+# 只用 librime 自带的组件，不加载任何脚本：组字、候选、选择、上屏和学习的行为都由 librime 的
+# 固定版本决定。词库（wanxiang.dict.yaml 与 dicts/）取自 resources/rime.lock.json 锁定的万象拼音
+# 发行包，语法模型是已在用的 wanxiang-lts-zh-hans.gram。
+#
+# 标点、全半角、中英文切换和选词键由宿主与会话层处理，所以这里没有 punctuator、selector、
+# ascii_composer 和 key_binder；候选的高亮与选择经 librime 的接口按绝对下标进行。
+
+schema:
+  schema_id: shurufa
+  name: Shurufa 全拼
+  version: "1"
+
+engine:
+  processors:
+    - speller  # 接受字母与分隔符，编辑输入串
+    - navigator  # 组字内移动光标
+    - express_editor  # 空格确认、回车上屏原始输入、退格、取消
+  segmentors:
+    - abc_segmentor
+    - fallback_segmentor
+  translators:
+    - script_translator
+  filters:
+    - uniquifier
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcba
+  # 第一位是自动切分时显示的音节分隔符，第二位是可以手动键入的分隔符。
+  delimiter: " '"
+  # 词库是带声调的拼音，这里把它变成键入用的拼写：去声调、处理 ü 与无韵母音节、派生简拼。
+  # 规则逐字取自万象 wanxiang_algebra.yaml 的 base/全拼 前半段；它后半段的错拼容忍派生
+  # （如 wia→wai、ten→teng）没有采用：键入什么就匹配什么，不替用户猜。
+  algebra:
+    - xform/^([a-z]+)$/$1④/  # 各音节先在末尾补上声调标记（没有声调符号的也补一个），最后统一去掉
+    - xform/(ā|ē|ī|ō|ū|ǖ)([a-z]*)$/$1$2①/
+    - xform/(á|é|í|ó|ú|ǘ|ń|ḿ)([a-z]*)$/$1$2②/
+    - xform/(ǎ|ě|ǐ|ǒ|ǔ|ǚ|ň)([a-z]*)$/$1$2③/
+    - xform/(à|è|ì|ò|ù|ǜ|ǹ)([a-z]*)$/$1$2④/
+    - xform/m̄([a-z]*)$/m$1①/
+    - xform/m̀([a-z]*)$/m$1④/
+    - xlit/āáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜńňǹḿ/aaaaeeeeiiiioooouuuuvvvvvnnnm/  # 去掉声调符号，ü 写作 v
+    - xlit/①②③④/7890
+    - xform/^ng(\d)/eng$1/  # 「嗯」类无韵母音节按 eng、en、me 键入
+    - xform/^n(\d)/en$1/
+    - xform/^m(\d)/me$1/
+    - abbrev/^([zcs]h).+$/$1/  # 简拼：zh、ch、sh 作为整体
+    - derive/([nl])ve(\d)/$1ue$2/  # nve、lve 也可以键入为 nue、lue
+    - derive/^([jqxy])v(\d)$/$1u$2/  # j、q、x、y 后的 ü 用 u 或 v 都可以
+    - derive/^([jqxy])u(\d)$/$1v$2/
+    - abbrev/^([qwrtypsdfghjklzxcbnm]).+$/$1/  # 简拼：声母首字母
+    - abbrev/^([aoe])([ioun])(\d)$/$1/  # 简拼：两个字母的零声母音节取首字母
+    - xform/(.+)(\d)/$1/  # 去掉声调标记，只按不带调的拼音键入
+
+translator:
+  dictionary: wanxiang
+  prism: shurufa
+  user_dict: shurufa
+  enable_user_dict: true
+  enable_completion: true
+  core_word_length: 4
+  max_word_length: 7
+  max_homophones: 8
+  # 相同输入给出相同候选：不让上一次上屏的内容改变本次排序。
+  contextual_suggestions: false
+
+grammar:
+  language: wanxiang-lts-zh-hans
+  collocation_max_length: 6
+  collocation_min_length: 2
+  collocation_penalty: -14
+  non_collocation_penalty: -6
+  weak_collocation_penalty: -100
+  rear_penalty: -18

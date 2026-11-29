@@ -34,7 +34,7 @@ crates/engine                                         纯 Rust 输入内核（Cu
   - `crates/client-services`：词库维护与导入导出服务（支持 `.scel` 解码与 Rime `.dict.yaml` YAML 头自动识别）；
   - `crates/client-providers`：本地/云端语音识别、AI 润色与按需模型包管理；
   - `crates/path-trust`：受限路径与符号链接安全校验。
-  - `crates/rime-core`（尚未接入产品）：librime 官方 C API 的最小安全封装。运行时用 `dlopen` 装载固定版本的 `librime.1.dylib`，每个方法都是一次同步调用，组字、候选、分页、选择、提交与学习全部由 librime 负责，本层不保存候选状态。契约测试在真实 librime 与万象方案上运行，输入由 `scripts/prepare_rime.py` 按 `resources/rime.lock.json` 准备到 `target/rime/`；没有准备时测试打印 `skipped:` 后通过。它是[以 librime 接管输入内核](../.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)提案的第一个切片，现有内核仍是默认。
+  - `crates/rime-core`（尚未接入产品）：librime 官方 C API 的最小安全封装。运行时用 `dlopen` 装载固定版本的 `librime.1.dylib`，每个方法都是一次同步调用；组字、候选、高亮、选择、提交与学习全部由 librime 负责，本层不保存候选状态，候选用当前片段里的绝对下标指代。配套的方案是 `resources/rime/shurufa.schema.yaml`：只用 librime 内置组件和语法模型插件 octagram，不装载脚本，词库取自万象拼音发行包。`scripts/prepare_rime.py` 按 `resources/rime.lock.json` 下载、校验并预编译到 `target/rime/`（`librime/`、`template/`）；契约测试（`cargo test -p shurufa-rime-core`）和评测示例（`cargo run --release -p shurufa-rime-core --example eval -- --set <评测集>`）每次从模板克隆一份全新的用户目录，没有准备时测试打印 `skipped:` 后通过。它是[以 librime 接管输入内核](../.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)提案的第一个切片，现有内核仍是默认。
   - 依赖方向固定为 `client-base → client-core → client-services` 与 `client-core → client-providers`（`services` 与 `providers` 互不引用），`input-runtime` 只依赖 `client-core` 与 `engine`。
 - **`platforms/macos/src/neural`（`ShurufaNeuralService`）**：随包分发的进程外 Apple Metal 守护进程，承载 `Qwen3-0.6B-Base` 推理与 `ShurufaNeuralEngine` 双边界条件对数概率算子（汉字与空格/标点非汉字全边界左 Token Healing 与精确分母 `Z_last` + 右单字前缀边际化 + 句中右侧前瞻 + 无右文多字候选 `，/。/？/！/\n` 右边界句读闭合校准）。
 

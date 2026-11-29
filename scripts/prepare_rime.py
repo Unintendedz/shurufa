@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""按 resources/rime.lock.json 下载、校验并展开 librime 与万象方案，预编译出一份干净的方案目录。
+"""按 resources/rime.lock.json 下载、校验并展开 librime 与万象词库，预编译出一份干净的 Shurufa 方案目录。
 
-输出固定在 `target/rime/`：`librime/`（官方 macOS 通用构建，含插件）、`shared/`（OpenCC 数据）、
-`wanxiang-template/`（方案与预编译的 `build/`，不含任何用户词典）。`crates/rime-core` 的契约测试
-每次从模板克隆一份独立的用户目录。本机已装万象语法模型时一并克隆进模板，没有就跳过。
+输出固定在 `target/rime/`：`librime/`（官方 macOS 通用构建，含插件）、`shared/`（空的共享数据目录）、
+`template/`（`resources/rime/` 里的自有方案、万象的词库与拼写运算、预编译的 `build/`，不含任何用户词典）。
+`crates/rime-core` 的契约测试每次从模板克隆一份独立的用户目录。本机已装万象语法模型时一并克隆进模板，
+没有就跳过（方案照常工作，只是整句不带搭配分）。
 """
 import argparse
 import hashlib
@@ -20,6 +21,12 @@ import download_retry
 
 ROOT = Path(__file__).resolve().parents[1]
 LOCK = ROOT / "resources/rime.lock.json"
+SCHEMA = ROOT / "resources/rime"
+# 从万象发行包里取用的文件：词库入口和分词库目录。其余（Lua 脚本、拼写运算、其他方案）不进模板。
+WANXIANG_FILES = ("wanxiang.dict.yaml",)
+WANXIANG_DIRECTORIES = ("dicts",)
+# 官方构建随带的插件里只留语法模型（octagram）；Lua 与联想插件不装载，方案里也没有用到它们的组件。
+PLUGINS = {"librime-octagram.dylib"}
 DEFAULT_OUT = ROOT / "target/rime"
 GRAMMAR = Path.home() / "Library/Application Support/Shurufa/resource-packs/grammar-model-wanxiang/wanxiang-lts-zh-hans.gram"
 CHUNK = 1 << 20
@@ -76,10 +83,20 @@ def main() -> None:
     lock = json.loads(LOCK.read_text(encoding="utf-8"))
     out = arguments.out
     stamp = out / ".ready"
-    signature = json.dumps(sorted(artifact["sha256"] for artifact in lock["artifacts"]))
+    schema_files = sorted(path for path in SCHEMA.iterdir() if path.is_file())
+    signature = json.dumps(
+        {
+            "artifacts": sorted(artifact["sha256"] for artifact in lock["artifacts"]),
+            "schema": {path.name: digest(path) for path in schema_files},
+            "grammar": GRAMMAR.is_file(),
+            "plugins": sorted(PLUGINS),
+        },
+        sort_keys=True,
+    )
     if stamp.is_file() and stamp.read_text(encoding="utf-8") == signature:
         print(out)
         return
+    stamp.unlink(missing_ok=True)
     downloads = out / "dl"
     downloads.mkdir(parents=True, exist_ok=True)
     paths = {}
@@ -92,20 +109,27 @@ def main() -> None:
         ):
             fetch(artifact, destination)
         paths[artifact["name"]] = destination
-    library, deps, template, shared = out / "librime", out / "deps", out / "wanxiang-template", out / "shared"
-    for directory in (library, deps, template, shared):
+    library, wanxiang, template, shared = out / "librime", out / "wanxiang", out / "template", out / "shared"
+    for directory in (library, wanxiang, template, shared):
         shutil.rmtree(directory, ignore_errors=True)
         directory.mkdir(parents=True)
-    for name, destination in (("rime-33e7814-macOS-universal.tar.bz2", library), ("rime-deps-33e7814-macOS-universal.tar.bz2", deps)):
-        with tarfile.open(paths[name]) as archive:
-            members_inside(archive.getnames(), destination)
-            archive.extractall(destination, filter="data")
+    with tarfile.open(paths["rime-33e7814-macOS-universal.tar.bz2"]) as archive:
+        members_inside(archive.getnames(), library)
+        archive.extractall(library, filter="data")
+    for plugin in (library / "dist/lib/rime-plugins").iterdir():
+        if plugin.name not in PLUGINS:
+            plugin.unlink()
     with zipfile.ZipFile(paths["rime-wanxiang-base.zip"]) as archive:
-        members_inside(archive.namelist(), template)
-        archive.extractall(template)
-    shutil.copytree(deps / "share/opencc", shared / "opencc")
+        members_inside(archive.namelist(), wanxiang)
+        archive.extractall(wanxiang)
+    for name in WANXIANG_FILES:
+        shutil.copy2(wanxiang / name, template / name)
+    for name in WANXIANG_DIRECTORIES:
+        shutil.copytree(wanxiang / name, template / name)
+    for path in schema_files:
+        shutil.copy2(path, template / path.name)
     if GRAMMAR.is_file():
-        # APFS 克隆，不占额外空间；没有语法模型时方案照常工作，只是整句不带搭配分。
+        # APFS 克隆，不占额外空间。
         subprocess.run(["cp", "-c", str(GRAMMAR), str(template / GRAMMAR.name)], check=True)
     else:
         print(f"  grammar model not installed, skipping: {GRAMMAR}", file=sys.stderr)
@@ -123,8 +147,9 @@ def main() -> None:
             shutil.rmtree(leftover)
         else:
             leftover.unlink(missing_ok=True)
-    if not (template / "build/wanxiang.schema.yaml").is_file():
-        raise SystemExit("rime_deployer did not produce build/wanxiang.schema.yaml")
+    for product in ("shurufa.schema.yaml", "shurufa.prism.bin", "wanxiang.table.bin", "wanxiang.reverse.bin"):
+        if not (template / "build" / product).is_file():
+            raise SystemExit(f"rime_deployer did not produce build/{product}")
     stamp.write_text(signature, encoding="utf-8")
     print(out)
 

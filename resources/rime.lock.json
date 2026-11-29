@@ -8,13 +8,6 @@
       "size": 3999581
     },
     {
-      "name": "rime-deps-33e7814-macOS-universal.tar.bz2",
-      "version": "librime 1.17.0 deps",
-      "url": "https://github.com/rime/librime/releases/download/1.17.0/rime-deps-33e7814-macOS-universal.tar.bz2",
-      "sha256": "dfe6047e87be271963d7466bd1a6e3d9e660c30e5e73e4bb94e8782c0a6ac8df",
-      "size": 3197132
-    },
-    {
       "name": "rime-wanxiang-base.zip",
       "version": "rime-wanxiang v18.1.14",
       "url": "https://github.com/amzxyz/rime_wanxiang/releases/download/v18.1.14/rime-wanxiang-base.zip",

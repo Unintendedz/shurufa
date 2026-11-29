@@ -1,0 +1,5 @@
+# Shurufa 的 librime 部署清单：只启用自有方案。
+config_version: "1"
+
+schema_list:
+  - schema: shurufa

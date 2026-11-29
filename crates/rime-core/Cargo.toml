@@ -13,6 +13,8 @@ libc.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+# 只给 `examples/eval.rs` 写逐条结果用。
+serde_json.workspace = true
 
 [lints]
 workspace = true

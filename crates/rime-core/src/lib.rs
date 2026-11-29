@@ -1,7 +1,8 @@
 //! librime 官方 C API 的最小安全封装。
 //!
-//! 组字、候选、分页、选择、提交和学习全部由 librime 一处负责，这里不保存任何候选状态：
+//! 组字、候选、高亮、选择、提交和学习全部由 librime 一处负责，这里不保存任何候选状态：
 //! [`Session`] 的每个方法都是一次同步调用，返回时结果已经确定，没有后台结果会在之后改变它。
+//! 候选一律用当前片段里的绝对下标指代，分页由调用方按自己的页大小从高亮下标推导。
 //! 决策依据见 `.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`。
 //!
 //! librime 在进程里只有一份全局状态，所以 [`Rime::start`] 每个进程只能成功一次。
@@ -187,21 +188,19 @@ pub struct Candidate {
     pub comment: String,
 }
 
-/// 某一时刻的组字与当前页候选，是 librime 状态的拷贝。
+/// 某一时刻的组字状态，是 librime 状态的拷贝。
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Context {
     /// 组字区文本：已确认的字加上未转换的拼写。
     pub preedit: String,
     /// 光标在 `preedit` 里的字节位置。
     pub cursor: usize,
-    /// 当前待选片段在 `preedit` 里的字节范围。
+    /// 当前待选片段在 `preedit` 里的字节范围；它之前是已确认的字。
     pub selection: std::ops::Range<usize>,
-    pub page_size: usize,
-    pub page_number: usize,
-    pub is_last_page: bool,
-    /// 当前页里高亮候选的下标。
+    /// 当前片段有候选。
+    pub has_candidates: bool,
+    /// 高亮候选在当前片段里的绝对下标。
     pub highlighted: usize,
-    pub candidates: Vec<Candidate>,
     /// 此刻按确认键会上屏的文本。
     pub commit_preview: String,
 }
@@ -253,7 +252,7 @@ impl Session {
         }
     }
 
-    /// 当前的组字与候选页。
+    /// 当前的组字状态。
     #[allow(unsafe_code)]
     pub fn context(&self) -> Context {
         // SAFETY: 全零对这个只含整数与指针的 C 结构体是有效值。
@@ -263,34 +262,51 @@ impl Session {
         if unsafe { (self.functions().get_context)(self.id, &mut raw) } == 0 {
             return Context::default();
         }
-        let count = usize::try_from(raw.menu.num_candidates).unwrap_or(0);
-        let candidates = if raw.menu.candidates.is_null() {
-            Vec::new()
-        } else {
-            // SAFETY: librime 保证 `candidates` 指向 `num_candidates` 个元素，在 free_context 之前有效。
-            unsafe { std::slice::from_raw_parts(raw.menu.candidates, count) }
-                .iter()
-                .map(|candidate| Candidate {
-                    text: owned(candidate.text),
-                    comment: owned(candidate.comment),
-                })
-                .collect()
-        };
         let index = |value: c_int| usize::try_from(value).unwrap_or(0);
         let context = Context {
             preedit: owned(raw.composition.preedit),
             cursor: index(raw.composition.cursor_pos),
             selection: index(raw.composition.sel_start)..index(raw.composition.sel_end),
-            page_size: index(raw.menu.page_size),
-            page_number: index(raw.menu.page_no),
-            is_last_page: raw.menu.is_last_page != 0,
-            highlighted: index(raw.menu.highlighted_candidate_index),
-            candidates,
+            has_candidates: raw.menu.num_candidates > 0,
+            // librime 只给页号与页内下标，两者合起来就是片段里的绝对下标。
+            highlighted: index(raw.menu.page_no) * index(raw.menu.page_size)
+                + index(raw.menu.highlighted_candidate_index),
             commit_preview: owned(raw.commit_text_preview),
         };
         // SAFETY: `raw` 由上面的 get_context 填充，只释放一次。
         unsafe { (self.functions().free_context)(&mut raw) };
         context
+    }
+
+    /// 当前片段里从绝对下标 `start` 起至多 `limit` 条候选；不足时返回实际有的。
+    #[allow(unsafe_code)]
+    pub fn candidates(&self, start: usize, limit: usize) -> Vec<Candidate> {
+        let Ok(first) = c_int::try_from(start) else {
+            return Vec::new();
+        };
+        // SAFETY: 全零是这个游标的初始状态。
+        let mut iterator: ffi::RimeCandidateListIterator = unsafe { std::mem::zeroed() };
+        // SAFETY: `iterator` 可写；没有候选菜单时返回假且不留下需要释放的东西。
+        if unsafe { (self.functions().candidate_list_from_index)(self.id, &mut iterator, first) }
+            == 0
+        {
+            return Vec::new();
+        }
+        let mut candidates = Vec::with_capacity(limit.min(64));
+        // SAFETY: 游标由上面的调用初始化；每次 next 成功后 `candidate` 指向 librime 持有的字符串，
+        // 这里立即复制；最后用 end 释放。期间没有对本会话的其他调用。
+        unsafe {
+            while candidates.len() < limit
+                && (self.functions().candidate_list_next)(&mut iterator) != 0
+            {
+                candidates.push(Candidate {
+                    text: owned(iterator.candidate.text),
+                    comment: owned(iterator.candidate.comment),
+                });
+            }
+            (self.functions().candidate_list_end)(&mut iterator);
+        }
+        candidates
     }
 
     /// 会话状态。
@@ -320,32 +336,33 @@ impl Session {
         owned(unsafe { (self.functions().get_input)(self.id) })
     }
 
-    /// 选用当前页第 `index` 条候选。
+    /// 光标在原始输入里的字节位置。
     #[allow(unsafe_code)]
-    pub fn select_on_page(&self, index: usize) -> bool {
-        // SAFETY: 越界下标由 librime 拒绝并返回假。
-        unsafe { (self.functions().select_candidate_on_current_page)(self.id, index) != 0 }
-    }
-
-    /// 把高亮移到当前页第 `index` 条候选。
-    #[allow(unsafe_code)]
-    pub fn highlight_on_page(&self, index: usize) -> bool {
-        // SAFETY: 同上。
-        unsafe { (self.functions().highlight_candidate_on_current_page)(self.id, index) != 0 }
-    }
-
-    /// 从用户词典里删除当前页第 `index` 条候选；词库自带的词条删不掉，返回假。
-    #[allow(unsafe_code)]
-    pub fn delete_on_page(&self, index: usize) -> bool {
-        // SAFETY: 同上。
-        unsafe { (self.functions().delete_candidate_on_current_page)(self.id, index) != 0 }
-    }
-
-    /// 翻页；已在首页或末页时返回假。
-    #[allow(unsafe_code)]
-    pub fn change_page(&self, backward: bool) -> bool {
+    pub fn caret(&self) -> usize {
         // SAFETY: `self.id` 有效。
-        unsafe { (self.functions().change_page)(self.id, c_int::from(backward)) != 0 }
+        unsafe { (self.functions().get_caret_pos)(self.id) }
+    }
+
+    /// 选用当前片段里绝对下标为 `index` 的候选；没有这条候选时返回假，状态不变。
+    #[allow(unsafe_code)]
+    pub fn select(&self, index: usize) -> bool {
+        // SAFETY: 越界下标由 librime 拒绝并返回假。
+        unsafe { (self.functions().select_candidate)(self.id, index) != 0 }
+    }
+
+    /// 把高亮移到绝对下标 `index`（越界时落在最后一条）；高亮没有变化时返回假。
+    #[allow(unsafe_code)]
+    pub fn highlight(&self, index: usize) -> bool {
+        // SAFETY: 同上。
+        unsafe { (self.functions().highlight_candidate)(self.id, index) != 0 }
+    }
+
+    /// 请求从用户词典里删除绝对下标为 `index` 的候选。返回该位置是否有候选；
+    /// 只有用户词典里的词条会真正被删掉，词库自带的词条不受影响。
+    #[allow(unsafe_code)]
+    pub fn delete(&self, index: usize) -> bool {
+        // SAFETY: 同上。
+        unsafe { (self.functions().delete_candidate)(self.id, index) != 0 }
     }
 
     /// 丢弃当前组字。

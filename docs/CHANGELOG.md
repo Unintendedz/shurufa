@@ -5,7 +5,8 @@ Shurufa 从水杉输入法 tag `fork-point/msime-2026-10-27` 分出来之后的�
 ## 2026-11-29
 
 - **诊断与换核提案（`.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`）**：逐条复现 11-27 至 11-28 报告的现象并与分叉点引擎对照，确认问题来自评分没有共同刻度、首选随神经回包时序变化、学习与呈现脱节、删除再恢复时丢失跨层约定，以及验收范围覆盖不到这些行为；提出把组字、候选、选择、提交和学习交给 librime，项目只保留同步的会话映射、原生宿主和语音。现有内核保持默认，切换需单独确认。
-- **`crates/rime-core`（未接入产品）**：经 librime 1.17.0 官方函数表的最小安全封装，运行时 `dlopen`，不保存候选状态。`scripts/prepare_rime.py` 按 `resources/rime.lock.json` 下载、校验并预编译万象 v18.1.14 方案到 `target/rime/`；8 条契约测试在真实 librime 上核对默认候选确定、空格上屏高亮项、明确改选被学习、默认接受不改顺序、部分选词留在组字里、翻页往返、删除学到的词条后恢复默认、进程内只启动一次。
+- **`crates/rime-core`（未接入产品）**：经 librime 1.17.0 官方函数表的最小安全封装，运行时 `dlopen`，不保存候选状态，候选按当前片段里的绝对下标读取、高亮、选择与删除。`scripts/prepare_rime.py` 按 `resources/rime.lock.json` 下载、校验并预编译到 `target/rime/`；11 条契约测试在真实 librime 上核对默认候选确定、候选窗口是同一序列的切片、空格上屏高亮项、移动高亮后上屏新高亮项、明确改选被学习、默认接受不改顺序、部分选词留在组字里、回车与取消与退格、手动分隔符、删除学到的词条后恢复默认、进程内只启动一次。
+- **自有 librime 方案 `resources/rime/shurufa.schema.yaml`**：只用 librime 内置组件加语法模型插件 octagram，不装载 Lua；词库取自万象拼音 v18.1.14，拼写运算只保留去声调与简拼，不含错拼容忍派生。`crates/rime-core/examples/eval.rs` 在既有评测集上度量：词级 25119 条首选 0.715、前五 0.912，`sentences-v1` 0.867，`sentences-neutral-v1` 0.769，`shurufa-spoken-v1` 0.758；每条键入两遍，首选不一致 0 条。`scripts/test-rime-resources.py` 核对锁文件与「方案不引用脚本组件」。
 
 ## 2026-11-27
 
