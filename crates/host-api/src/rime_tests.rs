@@ -916,3 +916,84 @@ fn fixed_positions_arrange_the_first_page() {
         .all(|row| row.get("fixed_position").is_none()));
     typing.command(ESCAPE);
 }
+
+/// 以词定字：上屏候选的首个或末个汉字并结束组字；先选过一段词时带上已确认的字；针对旧候选的请求被拒绝。
+#[test]
+fn select_edge_commits_one_character() {
+    let Some(typing) = typing() else { return };
+    let generation = |view: &Value| view["generation"].as_u64().unwrap();
+    let old = typing.keys("zhuny")["view"].clone();
+    let view = typing.character(b'i')["view"].clone();
+    // 第一页上最靠后的一个词：身份是它在 librime 候选里的绝对下标，不一定是高亮项。
+    let row = view["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .rev()
+        .find(|row| row["text"].as_str().unwrap().chars().count() >= 2)
+        .expect("a word on the first page")
+        .clone();
+    let word = row["text"].as_str().unwrap().to_owned();
+    let index = row["id"]["index"].as_u64().unwrap() as usize;
+
+    let stale = reply(msime_client_select_edge(
+        typing.handle,
+        generation(&old),
+        index,
+        0,
+    ));
+    assert_eq!(stale["ok"], false, "{stale}");
+    assert_eq!(typing.view()["editing_text"], "zhunyi");
+
+    let first = value(msime_client_select_edge(
+        typing.handle,
+        generation(&view),
+        index,
+        0,
+    ));
+    assert_eq!(first["handled"], true);
+    assert_eq!(first["commit"], word.chars().next().unwrap().to_string());
+    assert!(idle(&first["view"]));
+
+    let again = typing.keys("zhunyi")["view"].clone();
+    assert_eq!(texts(&again), texts(&view), "以词定字不经学习，顺序不变");
+    let last = value(msime_client_select_edge(
+        typing.handle,
+        generation(&again),
+        index,
+        1,
+    ));
+    assert_eq!(
+        last["commit"],
+        word.chars().next_back().unwrap().to_string()
+    );
+    assert!(idle(&last["view"]));
+
+    // 先选过一段词：已确认的字和定下的字一起上屏。
+    typing.keys("zenmegeshi");
+    let all = value(msime_client_all_candidates(typing.handle));
+    let row = all["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["text"] == "怎么")
+        .expect("怎么 among the candidates")
+        .clone();
+    let held = value(msime_client_select_any_candidate(
+        typing.handle,
+        generation(&all),
+        row["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    let rest = texts(&held["view"])[0].clone();
+    let edge = value(msime_client_select_edge(
+        typing.handle,
+        generation(&held["view"]),
+        0,
+        1,
+    ));
+    assert_eq!(
+        edge["commit"],
+        format!("怎么{}", rest.chars().next_back().unwrap())
+    );
+    assert!(idle(&edge["view"]));
+}

@@ -833,12 +833,27 @@ impl RimeTyping {
                 }
                 true
             }
-            // 以词定字尚未在 librime 路径上实现：核对身份后吞掉动作，不改变任何状态。
-            Action::SelectEdge(id, _) => {
-                if self.stale(&id, base.session) {
+            // 以词定字：上屏这条候选的首个或末个汉字（连同已确认的字）并结束组字；候选里没有汉字时不处理，
+            // 组字原样留着。字是用户直接指定的，不经 librime 的选择与学习，与原会话一致。
+            Action::SelectEdge(id, edge) => {
+                let candidate = (!self.stale(&id, base.session))
+                    .then(|| self.session.candidates(id.index, 1).into_iter().next())
+                    .flatten();
+                let Some(candidate) = candidate else {
                     return stale();
+                };
+                let character = edge.character(&candidate.text);
+                if !character.is_empty() {
+                    let context = self.session.context();
+                    let confirmed = context
+                        .preedit
+                        .get(..context.selection.start)
+                        .unwrap_or_default();
+                    finished = Some(format!("{confirmed}{character}"));
+                    self.session.clear();
+                    self.filter = None;
                 }
-                true
+                finished.is_some()
             }
             // 置顶就是固定到第 1 位。
             Action::PinCandidate(id) => self.reposition(&id, base.session, Some(1))?,
