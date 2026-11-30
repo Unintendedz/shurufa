@@ -122,6 +122,20 @@ cargo run --release -p msime-input-runtime --example rerank_latency -- \
 
 语料署名（C4 为 ODC-BY）写在文件头里，随文本传播。
 
+### librime 路径：`eval` 示例与两份冒烟集
+
+`crates/rime-core` 的 librime 路径用同一批集合度量，走产品同一份封装，每次从 `target/rime/template` 克隆全新的用户目录、只键入不上屏：
+
+```sh
+python3 scripts/prepare_rime.py
+cargo run --release -p shurufa-rime-core --example eval -- \
+  --set resources/eval/quanpin-words-v1.tsv --set resources/eval/sentences-v1.tsv --out target/rime-eval
+```
+
+每个集合打印首选、前五、前十命中率和「同一输入键入两遍首选不一致」的条数，`--out` 写逐条结果。
+
+`rime-smoke-v1.tsv`（5 条，词库里的整词）和 `rime-smoke-grammar-v1.tsv`（3 条，取自 `sentences-v1.tsv` 里只有带万象语法模型才答对的句子）不是质量集，而是装包检查：`platforms/macos/build-shurufa.sh` 把 librime 装进 app bundle 之后，用包里的动态库与只读数据、空的用户目录跑它们并要求全部首选命中（`--require-top1`）。语法模型那一组答对，说明包里的 octagram 插件已装载并读到了模型；本机没有安装语法模型资源包时跳过。
+
 ## 往整句集里加用例
 
 手写不是唯一来源。真实行文自己就是金标准：把句子用 Engine 自己的拼音表转成拼音，再把拼音打回去，首选不是原句的就是一个带已知正确答案、并且带着真实上文的失败用例。三步，最后一步是人。

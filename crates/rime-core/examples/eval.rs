@@ -7,6 +7,10 @@
 //!
 //! 每次运行都从 `target/rime/template` 克隆一份全新的用户目录，只键入、不上屏，所以不产生学习；
 //! 每条用例键入两遍，报告两遍首选不一致的条数。评测集每行是 `id<TAB>输入<TAB>期望<TAB>音节数`。
+//!
+//! 也用来核对装进 app bundle 的载荷（`platforms/macos/build-shurufa.sh`）：`--library`、`--shared` 指向
+//! 包里的 librime 与只读数据，`--empty-user` 从空的用户目录起步，`--grammar` 把语法模型链接进用户目录，
+//! `--require-top1` 在任何一条的首选不是期望文本时以非零退出。
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -18,35 +22,60 @@ use shurufa_rime_core::{Directories, Rime, Session};
 const DEPTH: usize = 10;
 
 struct Arguments {
-    root: PathBuf,
+    library: PathBuf,
+    shared: PathBuf,
+    /// 克隆成用户目录的模板；`None` 时从空目录起步。
+    template: Option<PathBuf>,
+    grammar: Option<PathBuf>,
     schema: String,
     sets: Vec<PathBuf>,
     out: Option<PathBuf>,
+    require_top1: bool,
 }
 
 fn arguments() -> Result<Arguments, String> {
+    let mut root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/rime");
+    let (mut library, mut shared, mut template) = (None, None, None);
     let mut parsed = Arguments {
-        root: Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target/rime"),
+        library: PathBuf::new(),
+        shared: PathBuf::new(),
+        template: None,
+        grammar: None,
         schema: "shurufa".to_owned(),
         sets: Vec::new(),
         out: None,
+        require_top1: false,
     };
+    let mut empty_user = false;
     let mut words = std::env::args().skip(1);
     while let Some(flag) = words.next() {
-        let value = words
-            .next()
-            .ok_or_else(|| format!("{flag} needs a value"))?;
         match flag.as_str() {
-            "--root" => parsed.root = PathBuf::from(value),
-            "--schema" => parsed.schema = value,
-            "--set" => parsed.sets.push(PathBuf::from(value)),
-            "--out" => parsed.out = Some(PathBuf::from(value)),
-            _ => return Err(format!("unknown argument {flag}")),
+            "--empty-user" => empty_user = true,
+            "--require-top1" => parsed.require_top1 = true,
+            _ => {
+                let value = words
+                    .next()
+                    .ok_or_else(|| format!("{flag} needs a value"))?;
+                match flag.as_str() {
+                    "--root" => root = PathBuf::from(value),
+                    "--library" => library = Some(PathBuf::from(value)),
+                    "--shared" => shared = Some(PathBuf::from(value)),
+                    "--template" => template = Some(PathBuf::from(value)),
+                    "--grammar" => parsed.grammar = Some(PathBuf::from(value)),
+                    "--schema" => parsed.schema = value,
+                    "--set" => parsed.sets.push(PathBuf::from(value)),
+                    "--out" => parsed.out = Some(PathBuf::from(value)),
+                    _ => return Err(format!("unknown argument {flag}")),
+                }
+            }
         }
     }
     if parsed.sets.is_empty() {
         return Err("at least one --set is required".to_owned());
     }
+    parsed.library = library.unwrap_or_else(|| root.join("librime/dist/lib/librime.1.dylib"));
+    parsed.shared = shared.unwrap_or_else(|| root.join("shared"));
+    parsed.template = (!empty_user).then(|| template.unwrap_or_else(|| root.join("template")));
     Ok(parsed)
 }
 
@@ -68,20 +97,34 @@ fn main() -> Result<(), String> {
     let arguments = arguments()?;
     let user = tempfile::tempdir().map_err(|error| error.to_string())?;
     let target = user.path().join("user");
-    let cloned = std::process::Command::new("cp")
-        .args(["-c", "-R"])
-        .arg(arguments.root.join("template"))
-        .arg(&target)
-        .status()
-        .map_err(|error| error.to_string())?;
-    if !cloned.success() {
-        return Err("cannot clone target/rime/template; run scripts/prepare_rime.py first".into());
+    match arguments.template.as_ref() {
+        Some(template) => {
+            // APFS 克隆，瞬间完成且不占额外空间。
+            let cloned = std::process::Command::new("cp")
+                .args(["-c", "-R"])
+                .arg(template)
+                .arg(&target)
+                .status()
+                .map_err(|error| error.to_string())?;
+            if !cloned.success() {
+                return Err(format!(
+                    "cannot clone {}; run scripts/prepare_rime.py first",
+                    template.display()
+                ));
+            }
+        }
+        None => std::fs::create_dir(&target).map_err(|error| error.to_string())?,
+    }
+    if let Some(grammar) = arguments.grammar.as_ref() {
+        let name = grammar.file_name().ok_or("--grammar needs a file path")?;
+        std::os::unix::fs::symlink(grammar, target.join(name))
+            .map_err(|error| format!("cannot link {}: {error}", grammar.display()))?;
     }
     let log = user.path().join("log");
     std::fs::create_dir(&log).map_err(|error| error.to_string())?;
     let rime = Rime::start(&Directories {
-        library: arguments.root.join("librime/dist/lib/librime.1.dylib"),
-        shared_data: arguments.root.join("shared"),
+        library: arguments.library.clone(),
+        shared_data: arguments.shared.clone(),
         user_data: target,
         log,
     })
@@ -131,6 +174,12 @@ fn main() -> Result<(), String> {
         }
         if total == 0 {
             return Err(format!("{}: no cases", set.display()));
+        }
+        if arguments.require_top1 && top1 != total {
+            return Err(format!(
+                "{name}: {} of {total} cases do not have the expected text first",
+                total - top1
+            ));
         }
         if let Some(out) = arguments.out.as_ref() {
             let path = out.join(format!("{}-{name}.jsonl", arguments.schema));

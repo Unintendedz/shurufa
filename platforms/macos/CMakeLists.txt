@@ -200,6 +200,12 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/rime-stroke
 # 符号模式（S 模式）的分组码表来自 rime-wanxiang 的 wanxiang_symbols.yaml（CC BY 4.0）；第 3(a) 条要求分发改编数据时附上署名、许可证地址和改动说明，这份文件就是。
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/rime-wanxiang-CC-BY-4.0.txt" "${MSIME_LEGAL_DIRECTORY}/rime-wanxiang-CC-BY-4.0.txt" COPYONLY)
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/Unicode-License-V3.txt" "${MSIME_LEGAL_DIRECTORY}/Unicode-License-V3.txt" COPYONLY)
+# librime 路径随包的载荷（build-shurufa.sh 装入 Contents/Frameworks 与 Contents/Resources/Rime）：librime 本体、静态链接进它的第三方库、
+# 语法模型插件 octagram（GPL-3.0，原文即上面的 GPL-3.0.txt）和万象词库（CC BY 4.0，原文即上面的 rime-wanxiang-CC-BY-4.0.txt）。
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/librime-BSD-3-Clause.txt" "${MSIME_LEGAL_DIRECTORY}/librime-BSD-3-Clause.txt" COPYONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/librime-ThirdPartyNotices.txt" "${MSIME_LEGAL_DIRECTORY}/librime-ThirdPartyNotices.txt" COPYONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/librime-octagram-plugin-NOTICE.txt" "${MSIME_LEGAL_DIRECTORY}/librime-octagram-plugin-NOTICE.txt" COPYONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/rime-wanxiang-dictionary-NOTICE.txt" "${MSIME_LEGAL_DIRECTORY}/rime-wanxiang-dictionary-NOTICE.txt" COPYONLY)
 # 简繁转换内嵌 OpenCC 词表，Apache-2.0 原文随宿主分发。
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/OpenCC-Apache-2.0.txt" "${MSIME_LEGAL_DIRECTORY}/OpenCC-Apache-2.0.txt" COPYONLY)
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/world-clock-NOTICE.txt" "${MSIME_LEGAL_DIRECTORY}/world-clock-NOTICE.txt" COPYONLY)

@@ -1,0 +1,9 @@
+librime-octagram（https://github.com/lotem/librime-octagram），提交 dfcc15115788c828d9dd7b4bff68067d3ce2ffb8，
+随 librime 1.17.0 的官方 macOS 构建一起发布的插件。
+
+随 Shurufa.app 分发的是其中的 librime-octagram.dylib（放在 Contents/Frameworks/rime-plugins/，只保留 arm64 切片，
+重新签名，未改动代码），由 librime 在运行时装载，用来读取语法模型。
+
+该仓库在上述提交的 LICENSE 是 GNU General Public License 第 3 版，原文见同目录的 GPL-3.0.txt；
+Shurufa 本身按 GPL-3.0-only 分发，两者一致。其源文件头部另有 RIME Developers 的 BSD-3-Clause 声明，
+见同目录的 librime-octagram-BSD-3-Clause.txt。对应源码可从上面的地址按该提交取得。

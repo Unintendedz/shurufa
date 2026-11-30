@@ -34,3 +34,7 @@ The speech recognition models are not part of this application; the settings pag
 The source tree retains each upstream notice. This collection is not a license-completeness or redistribution-authorization assessment; nested archives and distribution-specific dependencies must retain their own terms. The pinned resource hashes are verified before packaging, and the downloaded resource packs are verified against the same pinned hashes before they are used.
 
 * 语法模型查询与编码逻辑移植自 lotem/librime-octagram，提交 57d18b9f58e5284bd891d559f6bdd16cf60341e9，Copyright (c) 2014, RIME Developers，BSD-3-Clause（librime-octagram-BSD-3-Clause.txt）。
+* librime 路径随包的载荷（Contents/Frameworks/librime.1.dylib、Contents/Frameworks/rime-plugins/librime-octagram.dylib、Contents/Resources/Rime）：
+  - librime 1.17.0 官方 macOS 构建，Copyright (c) 2014, RIME Developers，BSD-3-Clause（librime-BSD-3-Clause.txt）；其中静态链接的 glog、LevelDB、marisa-trie、yaml-cpp、OpenCC 与 Boost 的许可证见 librime-ThirdPartyNotices.txt。
+  - 语法模型插件 lotem/librime-octagram，提交 dfcc15115788c828d9dd7b4bff68067d3ce2ffb8，GPL-3.0（librime-octagram-plugin-NOTICE.txt，原文即 GPL-3.0.txt）。
+  - 万象拼音 rime-wanxiang v18.1.14 的词库，amzxyz 及贡献者，CC BY 4.0；署名、来源与改动说明见 rime-wanxiang-dictionary-NOTICE.txt，许可证原文见 rime-wanxiang-CC-BY-4.0.txt。

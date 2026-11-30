@@ -28,7 +28,7 @@ Shurufa 是我自己用的 macOS 中文输入法，结合了[水杉输入法](ht
 
 ### 一、瘦身与系统边界
 
-- **纯 macOS 单产品与原生宿主**：仓库只保留 8 个核心 Rust crate（另有 `crates/rime-core` 和 `host-api` 里默认关闭的 librime 会话路径，是把输入内核换成 librime 的前两步，装机产物尚未启用，见[决策笔记](.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)）、`platforms/macos` 原生 `Shurufa.app` 宿主与 `ShurufaNeuralService`，物理移除其余五个平台、Tauri/React 外壳、脚本插件、非拼音语种方案、8 套全拼辅助码表、包内 4.5 MB / 25 MB 旧 `safetensors` 模型以及 Sparkle 自动更新，强制关闭使用统计和云联想。
+- **纯 macOS 单产品与原生宿主**：仓库只保留 8 个核心 Rust crate（另有 `crates/rime-core`：librime 的封装，配合随包的 librime 提供一条默认关闭的内核路径，见下文「librime 内核（试用）」）、`platforms/macos` 原生 `Shurufa.app` 宿主与 `ShurufaNeuralService`，物理移除其余五个平台、Tauri/React 外壳、脚本插件、非拼音语种方案、8 套全拼辅助码表、包内 4.5 MB / 25 MB 旧 `safetensors` 模型以及 Sparkle 自动更新，强制关闭使用统计和云联想。
 - **系统输入源作为唯一权威**：去掉输入法内部的中英文切换状态与中英角标，英文直接交给系统 ABC，`Caps Lock` 原样交还系统。
 - **输入能力白名单聚焦高频刚需**：仅保留全拼 + 双拼、OpenCC 简繁转换、基本中文标点与全半角、全拼/双拼 `Tab` 笔画（`h/s/p/n/z/d/x`）与偏旁部件筛选、英文单词自动补全、精选内联 Emoji 投影、小写 `v` 数字与算式、候选第 1–5 位固定排位、个人学习与自造词闭环及本地/云端语音；保留单一语音快捷键，去掉多套冲突热键。
 - **固定本机签名身份**：使用登录钥匙串里自动生成的自签名证书 `Shurufa Local Signing` 签名，重编重装后麦克风、辅助功能、输入监控授权不丢失。
@@ -97,18 +97,35 @@ Shurufa 是我自己用的 macOS 中文输入法，结合了[水杉输入法](ht
 
 ---
 
+## librime 内核（试用，默认关闭）
+
+11 月下旬对一批打字问题的诊断结论是：自研内核加异步神经重排这个结构本身不稳——打分没有共同刻度、首选随回包时机变、学习与呈现脱节（详见[决策笔记](.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)）。所以正在把拼音组字换成 [librime](https://github.com/rime/librime)：组字、候选、选择、上屏和学习都由它一处负责，候选是同步给出的，同样的输入每次得到同样的结果。
+
+装机产物里已经带上了这条路径，但默认不启用。打开和关闭：
+
+```sh
+defaults write dev.shurufa.inputmethod.Shurufa ShurufaRimeCore -bool YES   # 打开
+defaults delete dev.shurufa.inputmethod.Shurufa ShurufaRimeCore            # 关闭，回到原有内核
+killall Shurufa                                                            # 重启输入法后生效
+```
+
+- **是什么**：librime 1.17.0 官方构建加自有的最小方案 `resources/rime/shurufa.schema.yaml`（全拼，只用 librime 内置组件和语法模型插件，不装载任何脚本），词库是万象拼音 v18.1.14，语法模型沿用已安装的 `wanxiang-lts-zh-hans.gram`。用户词典在 `~/Library/Application Support/Shurufa/rime/`，与原有内核的学习数据互不影响。
+- **不变的**：标点（中文标点、成对、锁定）、全半角、中英文空格、大写字母开头的临时英文、候选窗、语音，仍走原来的代码。
+- **这条路径上还没有的**：Tab 笔画与部件筛选（Tab 是翻页）、以词定字、置顶与固定排位、内联 Emoji、日期时间候选、英文单词补全混排、端侧神经重排；原有内核学到的词还没有迁移过来。
+- **质量**：在仓库的评测集上无上文、无学习地度量，词级 25119 条首选 0.715、前五 0.912，手写整句 0.867，口语短句 0.758；每条键入两遍，首选不一致 0 条。手感调整排在内核稳定之后。
+
 ## 自己构建
 
 只在我的环境里验证过：Apple Silicon、Command Line Tools 的 MacOSX26.5 SDK、Rust、Homebrew（CMake、Ninja、python@3.14、uv、`llama.cpp`——同时提供端侧神经解码所需的 `libllama` 与可选的本机托管润色 `llama-server`）。分层设计与本地门禁细节见[架构说明](docs/ARCHITECTURE.md)。
 
 ```sh
-bash platforms/macos/build-shurufa.sh            # 构建 target/macos-isolated/Shurufa.app（含 ShurufaNeuralService）
+bash platforms/macos/build-shurufa.sh            # 构建 target/macos-isolated/Shurufa.app（含 ShurufaNeuralService 与 librime 载荷）
 bash platforms/macos/scripts/install-shurufa.sh  # 安装到 ~/Library/Input Methods/Shurufa.app
 bash scripts/verify-local.sh                     # 运行笔记校验、契约检查、Rust 单测/Clippy、全量 macOS CTest 与 Tier 1 真模型门禁
 bash scripts/eval-tier1.sh --require             # 单独运行 ~15s 端到端 Qwen3-0.6B 两阶段评测门禁（427 例）
 ```
 
-构建时会按 `resources/editions/shurufa.lock.json` 拉取并校验核心词库，离线生成主词库校准边车 `shurufa-lexicon-calibration.bin`，并准备轻量笔画词库 `msime-stroke.db`（不再拉取旧 25 MB `safetensors` 模型）；首次安装本地缺万象语法模型时会自动下载 `wanxiang-lts-zh-hans.gram`（约 373 MB）；将端侧神经语言模型 `Qwen3-0.6B-Base-Q4_K_M.gguf`（约 378 MB）放入 `~/Library/Application Support/Shurufa/resource-packs/neural-lm/` 后自动启用两阶段 Metal 神经解码（缺模型时自动无损降级回 Tier 0 统一概率词格与万象 `.gram`）；本地流式语音的运行环境与模型在设置窗口里按需用 `uv` 安装。构建按登录钥匙串里的本机自签名证书「Shurufa Local Signing」签名，没有时脚本会自己建一张。换到你的机器上大概率要改点什么，这正是上面说的：fork 下来，按你自己的来。
+构建时会按 `resources/editions/shurufa.lock.json` 拉取并校验核心词库，离线生成主词库校准边车 `shurufa-lexicon-calibration.bin`，并准备轻量笔画词库 `msime-stroke.db`（不再拉取旧 25 MB `safetensors` 模型）；按 `resources/rime.lock.json` 下载并校验 librime 与万象词库（约 30 MB），预编译后装入 bundle 并用冒烟用例核对；首次安装本地缺万象语法模型时会自动下载 `wanxiang-lts-zh-hans.gram`（约 373 MB）；将端侧神经语言模型 `Qwen3-0.6B-Base-Q4_K_M.gguf`（约 378 MB）放入 `~/Library/Application Support/Shurufa/resource-packs/neural-lm/` 后自动启用两阶段 Metal 神经解码（缺模型时自动无损降级回 Tier 0 统一概率词格与万象 `.gram`）；本地流式语音的运行环境与模型在设置窗口里按需用 `uv` 安装。构建按登录钥匙串里的本机自签名证书「Shurufa Local Signing」签名，没有时脚本会自己建一张。换到你的机器上大概率要改点什么，这正是上面说的：fork 下来，按你自己的来。
 
 ## 致谢
 

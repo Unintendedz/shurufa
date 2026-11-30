@@ -6325,7 +6325,9 @@ static __weak MSIMEInputController *MSIMEMusicOwner;
 // built inside prepareSession, where a test would have to stand up a whole Engine to see it.
 //
 // soundPacks is the bundle's built-in sound-pack directory, or nil when the bundle has none. The host library otherwise looks for it beside `resources`, and here that is EngineResources in Application Support, not in the bundle.
-static NSDictionary *MSIMESessionOptions(NSDictionary *runtimeOptions, NSString *soundPacks) {
+//
+// rime 是 MSIMEBundleRimeOptions 的结果：非 nil 时会话的拼音组字交给 librime，nil 时走原有内核。
+static NSDictionary *MSIMESessionOptions(NSDictionary *runtimeOptions, NSString *soundPacks, NSDictionary *rime) {
     if (![runtimeOptions isKindOfClass:NSDictionary.class]) return nil;
     NSMutableDictionary *requested = [runtimeOptions mutableCopy];
     // This host draws view.phrase_prefix, so a phrase being assembled out of several selections
@@ -6335,6 +6337,8 @@ static NSDictionary *MSIMESessionOptions(NSDictionary *runtimeOptions, NSString 
     requested[@"quick_phrase_candidates"] = @YES;
     // An options file that names a directory itself keeps it.
     if (soundPacks.length && !requested[@"sound_packs"]) requested[@"sound_packs"] = soundPacks;
+    // 配置文件自己写了 rime 的保持原样。
+    if ([rime isKindOfClass:NSDictionary.class] && !requested[@"rime"]) requested[@"rime"] = rime;
     return requested;
 }
 
@@ -6374,6 +6378,36 @@ static void MSIMEConfigureDiagnosticLogBeforeSession(NSDictionary *options) {
         }
     }
     MSIMEConfigureDiagnosticLogFromRuntimeOptions(options);
+}
+
+// librime 内核的开关，缺省关：`defaults write dev.shurufa.inputmethod.Shurufa ShurufaRimeCore -bool YES` 之后重启输入法生效。
+static NSString *const MSIMERimeCoreDefaultsKey = @"ShurufaRimeCore";
+
+// 会话选项里的 rime 对象：librime 的动态库、语法模型插件和只读数据在 bundle 里（build-shurufa.sh 装入），
+// 用户词典与日志在状态目录的 rime/ 下。开关关着、状态目录不是绝对路径、或包里缺任何一样载荷时返回 nil，会话走原有内核。
+static NSDictionary *MSIMEBundleRimeOptions(NSBundle *bundle, id stateDirectory, BOOL enabled) {
+    if (!enabled || ![stateDirectory isKindOfClass:NSString.class] || ![stateDirectory isAbsolutePath]) return nil;
+    NSString *frameworks = bundle.privateFrameworksPath;
+    NSString *shared = [bundle.resourcePath stringByAppendingPathComponent:@"Rime"];
+    NSString *library = [frameworks stringByAppendingPathComponent:@"librime.1.dylib"];
+    NSArray<NSString *> *payload = @[
+        library ?: @"",
+        [frameworks stringByAppendingPathComponent:@"rime-plugins/librime-octagram.dylib"] ?: @"",
+        [shared stringByAppendingPathComponent:@"build/shurufa.schema.yaml"] ?: @"",
+    ];
+    for (NSString *path in payload) {
+        BOOL isDirectory = NO;
+        if (!path.isAbsolutePath || ![NSFileManager.defaultManager fileExistsAtPath:path isDirectory:&isDirectory] || isDirectory)
+            return nil;
+    }
+    NSString *user = [(NSString *)stateDirectory stringByAppendingPathComponent:@"rime"];
+    return @{
+        @"library": library,
+        @"shared_data": shared,
+        @"user_data": user,
+        @"log": [user stringByAppendingPathComponent:@"log"],
+        @"schema": @"shurufa",
+    };
 }
 
 // Resources/sound-packs of this bundle, where CMakeLists.txt stages the built-in packs; nil when it is not there.
@@ -6471,7 +6505,12 @@ static NSString *MSIMESessionUnavailableReason(NSDictionary *options, NSError *e
         NSDictionary *options = nil;
         NSError *sessionError = nil;
         for (NSUInteger attempt = 0; attempt < 2; ++attempt) {
-            options = MSIMESessionOptions([self runtimeOptions], MSIMEBundleSoundPacks(NSBundle.mainBundle));
+            NSDictionary *runtimeOptions = [self runtimeOptions];
+            NSDictionary *rime = MSIMEEditionIsShurufa() && [runtimeOptions isKindOfClass:NSDictionary.class]
+                ? MSIMEBundleRimeOptions(NSBundle.mainBundle, runtimeOptions[@"preferences_directory"],
+                                         [NSUserDefaults.standardUserDefaults boolForKey:MSIMERimeCoreDefaultsKey])
+                : nil;
+            options = MSIMESessionOptions(runtimeOptions, MSIMEBundleSoundPacks(NSBundle.mainBundle), rime);
             // 词库维护持有租约时保持等待，不能用回收重试绕过它。
             if (options && MSIMEDictionaryQuiesced(options)) {
                 if (!_preferencesTimer) [self startPreferencesMonitoring];

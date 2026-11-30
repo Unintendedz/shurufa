@@ -1,0 +1,11 @@
+# librime 载荷的冒烟用例：`platforms/macos/build-shurufa.sh` 在装进 app bundle 之后用包里的 librime、只读数据和空的用户目录跑一遍，
+# 要求每条的首选就是期望文本（`cargo run -p shurufa-rime-core --example eval -- --require-top1`）。
+#
+# 这一组不依赖语法模型：都是词库里的整词。
+#
+# id	input	gold	syllables
+rs-001	nihao	你好	2
+rs-002	shurufa	输入法	3
+rs-003	zhonghuarenmingongheguo	中华人民共和国	7
+rs-004	yexiao	夜宵	2
+rs-005	juni	拘泥	2

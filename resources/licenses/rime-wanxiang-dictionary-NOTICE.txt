@@ -1,0 +1,18 @@
+万象拼音 rime-wanxiang（https://github.com/amzxyz/rime_wanxiang），发行版 v18.1.14，
+提交 c23de93dd8ef866d9d6a781aac443f632c4cdd2f，发行包 rime-wanxiang-base.zip
+（SHA-256 6aeb64b0956b150485092430ce207c46f14962175c8910eb9d424371bdaf0a85）。
+
+版权归 amzxyz 及贡献者所有，见 rime-wanxiang 的 README。
+
+许可证是知识共享署名 4.0 国际（CC BY 4.0，https://creativecommons.org/licenses/by/4.0/），原文见同目录的
+rime-wanxiang-CC-BY-4.0.txt。按第 3(a) 条，这里说明本项目用了什么、改了什么：
+
+- 词库：发行包里的 wanxiang.dict.yaml 与 dicts/ 目录原样随 Shurufa.app 分发（Contents/Resources/Rime/），
+  并由 librime 的 rime_deployer 编译成同目录 build/ 下的二进制词表。词条、读音和词频没有改动。
+- 拼写运算：resources/rime/shurufa.schema.yaml 的 speller/algebra 逐字取自 wanxiang_algebra.yaml 里
+  base/全拼 的前半段（去声调、ü 与无韵母音节的处理、简拼派生），删去了带声调数字的三条简拼规则和两条在前一条
+  规则之后不再生效的 ng 规则，把最后一条「同时保留带调与不带调拼写」改成「只保留不带调拼写」；
+  其后的错拼容忍派生没有采用。
+- 发行包里的方案文件、Lua 脚本、符号表、英文与混合编码词库都没有随包分发，也没有使用。
+
+amzxyz 及贡献者不为 Shurufa 或 Shurufa 使用该作品的方式背书。

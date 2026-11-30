@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 构建 arm64 原生独立版 Shurufa.app（不依赖 Tauri、旧 safetensors 模型或笔画/辅助码包）。
+# 构建 arm64 原生独立版 Shurufa.app（不依赖 Tauri、旧 safetensors 模型或笔画/辅助码包），并装入 librime 路径的载荷。
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$root"
@@ -52,6 +52,17 @@ cmake -G Ninja -S platforms/macos -B target/macos-isolated \
   -DPython3_EXECUTABLE="$(brew --prefix python@3.14)/bin/python3.14"
 cmake --build target/macos-isolated --target MSIMEClientInputMethod --parallel "$CARGO_BUILD_JOBS"
 
+# librime 路径的载荷（默认不启用，见 README「librime 内核」）：动态库与语法模型插件进 Frameworks，
+# 方案、词库与预编译结果进 Resources/Rime。librime 在自己旁边的 rime-plugins/ 里找插件；
+# 语法模型是按需下载的资源包，不随包。
+python3 scripts/prepare_rime.py >/dev/null
+rime="$root/target/rime"
+mkdir -p "$bundle/Contents/Frameworks/rime-plugins"
+lipo "$rime/librime/dist/lib/librime.1.dylib" -thin arm64 -output "$bundle/Contents/Frameworks/librime.1.dylib"
+lipo "$rime/librime/dist/lib/rime-plugins/librime-octagram.dylib" -thin arm64 \
+  -output "$bundle/Contents/Frameworks/rime-plugins/librime-octagram.dylib"
+rsync -a --delete --exclude '*.gram' "$rime/template/" "$bundle/Contents/Resources/Rime/"
+
 signing_name="${SHURUFA_SIGNING_NAME:-Shurufa Local Signing}"
 find_identity() { security find-certificate -c "$signing_name" -Z 2>/dev/null | awk '/^SHA-1 hash:/{print $3; exit}'; }
 identity="$(find_identity)"
@@ -70,6 +81,30 @@ fi
 if [[ -f "$bundle/Contents/Helpers/ShurufaNeuralService" ]]; then
   codesign --force --sign "$identity" "$bundle/Contents/Helpers/ShurufaNeuralService"
 fi
+codesign --force --sign "$identity" "$bundle/Contents/Frameworks/rime-plugins/librime-octagram.dylib"
+codesign --force --sign "$identity" "$bundle/Contents/Frameworks/librime.1.dylib"
 codesign --force --deep --sign "$identity" --entitlements "$entitlements" "$bundle"
+codesign --verify --deep --strict "$bundle"
+
+# 装包检查：用包里签好名的 librime 与只读数据、空的用户目录键入冒烟用例，要求首选全部命中。
+# 语法模型那一组答对，说明包里的插件已装载并读到了模型；本机没装语法模型时跳过。
+rime_check() {
+  local log="$root/target/rime/bundle-check.log"
+  if ! cargo run --quiet --release -p shurufa-rime-core --example eval --locked -- \
+    --library "$bundle/Contents/Frameworks/librime.1.dylib" --shared "$bundle/Contents/Resources/Rime" \
+    --empty-user --require-top1 "$@" >"$log" 2>&1; then
+    cat "$log" >&2
+    echo "librime 装包检查失败" >&2
+    exit 1
+  fi
+}
+rime_check --set resources/eval/rime-smoke-v1.tsv
+wanxiang_gram="$HOME/Library/Application Support/Shurufa/resource-packs/grammar-model-wanxiang/wanxiang-lts-zh-hans.gram"
+if [[ -f "$wanxiang_gram" ]]; then
+  rime_check --grammar "$wanxiang_gram" --set resources/eval/rime-smoke-grammar-v1.tsv
+else
+  echo "skipped: 未安装万象语法模型，跳过语法模型的装包检查" >&2
+fi
+# 检查只读包内数据；再验一次签名，确认它没有往包里写任何东西。
 codesign --verify --deep --strict "$bundle"
 printf 'Built: %s\n' "$bundle"

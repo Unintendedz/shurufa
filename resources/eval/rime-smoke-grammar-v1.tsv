@@ -1,0 +1,8 @@
+# librime 载荷的冒烟用例，语法模型一组：取自 sentences-v1.tsv 里只有带万象语法模型才答对的句子
+#（不带模型时首选分别是「我们学习韩语」「一共一千二百原」「我想去程度看看」）。全部答对说明包里的 octagram 插件
+# 已装载并读到了模型。本机没有安装语法模型资源包时跳过这一组。
+#
+# id	input	gold	syllables
+rg-001	womenxuexihanyu	我们学习汉语	6
+rg-002	yigongyiqianerbaiyuan	一共一千二百元	7
+rg-003	woxiangquchengdukankan	我想去成都看看	7

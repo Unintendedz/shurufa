@@ -2545,12 +2545,12 @@ static void TestFullWidth(NSUserDefaults *defaults, MSIMEAppearancePreferences *
 // and if that request is ever dropped, nothing else here notices: a phrase being assembled would go
 // back to arriving in the document one piece at a time, which looks like ordinary typing.
 static void TestSessionOptions() {
-    assert(!MSIMESessionOptions(nil, nil));
-    assert(!MSIMESessionOptions((NSDictionary *)@"not a dictionary", @"/synthetic/sound-packs"));
+    assert(!MSIMESessionOptions(nil, nil, nil));
+    assert(!MSIMESessionOptions((NSDictionary *)@"not a dictionary", @"/synthetic/sound-packs", nil));
 
     NSDictionary *file = @{@"api_version":@1, @"resources":@"/synthetic/resources",
         @"preferences":@{@"scheme":@"quanpin"}};
-    NSDictionary *requested = MSIMESessionOptions(file, nil);
+    NSDictionary *requested = MSIMESessionOptions(file, nil, nil);
     assert([requested[@"phrase_preedit"] isEqual:@YES]);
     assert([requested[@"quick_phrase_candidates"] isEqual:@YES]);
     // 原配置中的字段及嵌套对象保持原样，宿主额外声明两项运行时能力。
@@ -2561,15 +2561,15 @@ static void TestSessionOptions() {
 
     // An options file that already says something about it does not get to say no: this host draws
     // the field, and a stale file predates the behaviour entirely.
-    NSDictionary *stale = MSIMESessionOptions(@{@"api_version":@1, @"phrase_preedit":@NO}, nil);
+    NSDictionary *stale = MSIMESessionOptions(@{@"api_version":@1, @"phrase_preedit":@NO}, nil, nil);
     assert([stale[@"phrase_preedit"] isEqual:@YES]);
     assert([stale[@"quick_phrase_candidates"] isEqual:@YES]);
 
     // The built-in sound packs live in the bundle, while resources is EngineResources in Application Support, so the host library cannot find them beside it: the bundle's directory is named, unless the options file names one itself.
-    NSDictionary *sounds = MSIMESessionOptions(file, @"/synthetic/bundle/Contents/Resources/sound-packs");
+    NSDictionary *sounds = MSIMESessionOptions(file, @"/synthetic/bundle/Contents/Resources/sound-packs", nil);
     assert([sounds[@"sound_packs"] isEqual:@"/synthetic/bundle/Contents/Resources/sound-packs"]);
     assert(sounds.count == file.count + 3 && !file[@"sound_packs"]);
-    NSDictionary *named = MSIMESessionOptions(@{@"api_version":@1, @"sound_packs":@"/configured/sound-packs"}, @"/synthetic/sound-packs");
+    NSDictionary *named = MSIMESessionOptions(@{@"api_version":@1, @"sound_packs":@"/configured/sound-packs"}, @"/synthetic/sound-packs", nil);
     assert([named[@"sound_packs"] isEqual:@"/configured/sound-packs"]);
 
     NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
@@ -2581,6 +2581,40 @@ static void TestSessionOptions() {
     assert([NSFileManager.defaultManager createDirectoryAtPath:[resources stringByAppendingPathComponent:@"sound-packs"] withIntermediateDirectories:NO attributes:nil error:nil]);
     NSString *found = MSIMEBundleSoundPacks([NSBundle bundleWithPath:bundlePath]);
     assert([found.lastPathComponent isEqual:@"sound-packs"] && found.isAbsolutePath);
+
+    // librime 内核：开关开着且包里的动态库、语法模型插件和预编译方案三样齐全时才给出 rime 对象，
+    // 缺一样或开关关着都是 nil，会话照旧走原有内核。
+    NSBundle *synthetic = [NSBundle bundleWithPath:bundlePath];
+    NSString *state = [root stringByAppendingPathComponent:@"state"];
+    assert(!MSIMEBundleRimeOptions(synthetic, state, YES));
+    NSString *frameworks = [bundlePath stringByAppendingPathComponent:@"Contents/Frameworks"];
+    NSArray<NSString *> *payload = @[
+        [frameworks stringByAppendingPathComponent:@"librime.1.dylib"],
+        [frameworks stringByAppendingPathComponent:@"rime-plugins/librime-octagram.dylib"],
+        [resources stringByAppendingPathComponent:@"Rime/build/shurufa.schema.yaml"],
+    ];
+    for (NSString *path in payload) {
+        assert(!MSIMEBundleRimeOptions(synthetic, state, YES));
+        assert([NSFileManager.defaultManager createDirectoryAtPath:path.stringByDeletingLastPathComponent withIntermediateDirectories:YES attributes:nil error:nil]);
+        assert([NSData.data writeToFile:path atomically:YES]);
+    }
+    NSDictionary *rime = MSIMEBundleRimeOptions(synthetic, state, YES);
+    assert(rime.count == 5 && [rime[@"schema"] isEqual:@"shurufa"]);
+    assert([rime[@"library"] isEqual:payload[0]]);
+    assert([rime[@"shared_data"] isEqual:[resources stringByAppendingPathComponent:@"Rime"]]);
+    assert([rime[@"user_data"] isEqual:[state stringByAppendingPathComponent:@"rime"]]);
+    assert([rime[@"log"] isEqual:[state stringByAppendingPathComponent:@"rime/log"]]);
+    assert(!MSIMEBundleRimeOptions(synthetic, state, NO));
+    assert(!MSIMEBundleRimeOptions(synthetic, @"relative/state", YES));
+    assert(!MSIMEBundleRimeOptions(synthetic, nil, YES));
+    assert(!MSIMEBundleRimeOptions(synthetic, @1, YES));
+
+    // 会话选项只在给出 rime 对象时带上它；配置文件自己写了的保持原样。
+    NSDictionary *withRime = MSIMESessionOptions(file, nil, rime);
+    assert([withRime[@"rime"] isEqual:rime] && withRime.count == file.count + 3 && !file[@"rime"]);
+    assert(!MSIMESessionOptions(file, nil, nil)[@"rime"]);
+    NSDictionary *configured = MSIMESessionOptions(@{@"api_version":@1, @"rime":@{@"schema":@"configured"}}, nil, rime);
+    assert([configured[@"rime"] isEqual:@{@"schema":@"configured"}]);
     [NSFileManager.defaultManager removeItemAtPath:root error:nil];
 }
 
