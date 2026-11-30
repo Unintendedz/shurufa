@@ -826,3 +826,93 @@ fn tab_filters_after_a_partial_selection() {
         assert!(commit.starts_with("怎么"), "{commit}");
     }
 }
+
+/// 固定排位与置顶：把一条候选固定到第 N 位后，同一段拼音下它一直在那一格并带着位置标记；
+/// 固定在第 1 位的就是空格上屏的那一条；取消后恢复 librime 的顺序；别的拼音不受影响。
+#[test]
+fn fixed_positions_arrange_the_first_page() {
+    let Some(typing) = typing() else { return };
+    let before = typing.keys("mafan")["view"].clone();
+    let original = texts(&before);
+    let generation = before["generation"].as_u64().unwrap();
+    // 把第 4 条固定到第 2 位。
+    let fixed = value(msime_client_fix_candidate_position(
+        typing.handle,
+        generation,
+        3,
+        2,
+    ));
+    assert_eq!(fixed["handled"], true);
+    let arranged = texts(&fixed["view"]);
+    assert_eq!(arranged[0], original[0]);
+    assert_eq!(arranged[1], original[3]);
+    assert_eq!(arranged[2], original[1]);
+    assert_eq!(fixed["view"]["candidates"][1]["fixed_position"], 2);
+    assert_eq!(fixed["view"]["candidates"][1]["id"]["index"], 3);
+    assert!(fixed["view"]["candidates"][0]
+        .get("fixed_position")
+        .is_none());
+    typing.command(ESCAPE);
+
+    // 重新键入：排法还在，翻页不重不漏。
+    let again = typing.keys("mafan")["view"].clone();
+    assert_eq!(texts(&again), arranged);
+    let mut seen = texts(&again);
+    seen.extend(texts(&typing.command(NEXT_PAGE)["view"]));
+    let all = all_texts(&typing);
+    let mut expected = all[..seen.len()].to_vec();
+    expected.sort();
+    seen.sort();
+    assert_eq!(seen, expected);
+    typing.command(ESCAPE);
+
+    // 置顶：它成为第一条，也是空格上屏的那一条。
+    let view = typing.keys("mafan")["view"].clone();
+    let pinned = value(msime_client_pin_candidate(
+        typing.handle,
+        view["generation"].as_u64().unwrap(),
+        view["candidates"][2]["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    let top = texts(&pinned["view"]);
+    assert_eq!(top[0], arranged[2]);
+    assert_eq!(pinned["view"]["candidates"][0]["highlighted"], true);
+    typing.command(ESCAPE);
+    typing.keys("mafan");
+    // 这一条若只盖住一部分拼音，空格把它确认进 phrase_prefix；盖住全部时直接上屏。
+    let confirmed = typing.command(SPACE);
+    let taken = confirmed["commit"]
+        .as_str()
+        .or_else(|| confirmed["view"]["phrase_prefix"].as_str());
+    assert_eq!(taken, Some(arranged[2].as_str()));
+    typing.command(ESCAPE);
+
+    // 别的拼音不受影响；逐个取消后恢复原来的顺序。
+    assert_eq!(
+        texts(&typing.keys("mafa")["view"])[0],
+        texts(&typing.view())[0]
+    );
+    typing.command(ESCAPE);
+    for _ in 0..2 {
+        let view = typing.keys("mafan")["view"].clone();
+        let row = view["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row.get("fixed_position").is_some())
+            .expect("a fixed row")
+            .clone();
+        value(msime_client_clear_candidate_position(
+            typing.handle,
+            view["generation"].as_u64().unwrap(),
+            row["id"]["index"].as_u64().unwrap() as usize,
+        ));
+        typing.command(ESCAPE);
+    }
+    let restored = typing.keys("mafan")["view"].clone();
+    assert!(restored["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|row| row.get("fixed_position").is_none()));
+    typing.command(ESCAPE);
+}

@@ -142,6 +142,7 @@ mod key_sound;
 // 生命周期核心；`pub` 是为了让集成测试（零分配断言）直接调用纯推导函数。
 pub mod lifecycle;
 mod plugin_tables;
+mod rime_positions;
 mod rime_typing;
 mod voice_capture;
 

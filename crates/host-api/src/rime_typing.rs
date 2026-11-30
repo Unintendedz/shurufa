@@ -7,6 +7,7 @@
 //! 哪些动作归 librime、哪些仍归原会话，由 `HostSession::route` 决定；这里只处理归 librime 的那部分。
 //! 决策见 `.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`。
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
@@ -18,6 +19,8 @@ use msime_input_runtime::{
 };
 use serde::{Deserialize, Serialize};
 use shurufa_rime_core::{keys, Directories, Rime, Session};
+
+use crate::rime_positions::{self, Slots};
 
 /// 选项文档里的 `rime` 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -44,6 +47,9 @@ const ALL_CANDIDATES_LIMIT: usize = 512;
 
 /// 「最后一条候选」用的下标：librime 把越界的高亮落在最后一条上。
 const LAST_CANDIDATE: usize = 1 << 20;
+
+/// 固定排位只在前这么多条候选里找被固定的文本；这之后显示位置与 librime 的下标相同。
+const ARRANGE_SCAN: usize = 512;
 
 /// 字形筛选时至多扫过的 librime 候选条数。
 const FILTER_SCAN_LIMIT: usize = 4096;
@@ -106,6 +112,8 @@ pub(crate) struct RimeTyping {
     filter: Option<GlyphFilter>,
     /// 笔画词库，第一次进入字形筛选时打开。
     glyphs: Option<GlyphDictionary>,
+    /// librime 的用户目录，固定排位存在这里。
+    user_data: PathBuf,
 }
 
 impl RimeTyping {
@@ -130,6 +138,7 @@ impl RimeTyping {
             generation: GENERATION_BASE,
             filter: None,
             glyphs: None,
+            user_data: PathBuf::from(&options.user_data),
         })
     }
 
@@ -220,6 +229,107 @@ impl RimeTyping {
         (filter.input == input && filter.confirmed == confirmed).then_some(filter)
     }
 
+    /// 当前片段尚未确认的原始输入：固定排位按它记。
+    fn segment_input(&self) -> String {
+        let context = self.session.context();
+        let input = self.session.input();
+        let rest = context.preedit.get(context.selection.start..).unwrap_or("");
+        // 去掉自动分隔的空格，剩下的字节数就是尚未确认的原始输入长度。
+        let pending = rest.bytes().filter(|byte| *byte != b' ').count();
+        input
+            .get(input.len().saturating_sub(pending)..)
+            .unwrap_or(&input)
+            .to_owned()
+    }
+
+    /// 当前片段的固定排位；字形筛选有码时不套用（筛出来的序列以筛选为准）。
+    fn slots(&self) -> Option<Slots> {
+        if self
+            .active_filter()
+            .is_some_and(|filter| filter.matcher.is_some())
+        {
+            return None;
+        }
+        let input = self.segment_input();
+        rime_positions::store(&self.user_data)
+            .slots(&input)
+            .cloned()
+    }
+
+    /// 固定排位下显示序列的头部：固定的文本在候选里找得到的，放到各自的格子上，其余按 librime 的顺序补位。
+    /// 只看前 [`ARRANGE_SCAN`] 条，头部之后显示位置与 librime 的下标相同。没有固定项找得到时为 `None`。
+    fn arranged_head(&self) -> Option<Vec<(usize, shurufa_rime_core::Candidate)>> {
+        let slots = self.slots()?;
+        let mut fixed = BTreeMap::new();
+        let mut rest = Vec::new();
+        for row in self.numbered(0, ARRANGE_SCAN) {
+            let slot = slots
+                .iter()
+                .find(|(_, text)| **text == row.1.text)
+                .map(|(position, _)| usize::from(*position).saturating_sub(1));
+            match slot {
+                Some(slot) if !fixed.contains_key(&slot) => {
+                    fixed.insert(slot, row);
+                }
+                _ => rest.push(row),
+            }
+        }
+        if fixed.is_empty() {
+            return None;
+        }
+        let mut head = Vec::with_capacity(rest.len() + fixed.len());
+        let mut rest = rest.into_iter();
+        loop {
+            if let Some(row) = fixed.remove(&head.len()) {
+                head.push(row);
+            } else if let Some(row) = rest.next() {
+                head.push(row);
+            } else {
+                break;
+            }
+        }
+        // 候选不够排到某个固定的格子时，那些固定项接在最后。
+        head.extend(fixed.into_values());
+        Some(head)
+    }
+
+    /// 组字刚变过、或固定排位刚改过之后，把 librime 的高亮移到显示序列的第 0 格：
+    /// 固定在第 1 位的候选要成为空格上屏的那一条。
+    fn sync_first_slot(&self) {
+        if let Some((index, _)) = self
+            .arranged_head()
+            .and_then(|head| head.into_iter().next())
+        {
+            self.session.highlight(index);
+        }
+    }
+
+    /// 固定（`Some(位置)`）或取消固定（`None`）一条候选。
+    fn reposition(
+        &self,
+        id: &CandidateId,
+        session: u64,
+        position: Option<u8>,
+    ) -> Result<bool, String> {
+        let candidate = (!self.stale(id, session))
+            .then(|| self.session.candidates(id.index, 1).into_iter().next())
+            .flatten()
+            .ok_or_else(|| RuntimeError::StaleCandidate.to_string())?;
+        let input = self.segment_input();
+        {
+            let mut positions = rime_positions::store(&self.user_data);
+            match position {
+                Some(position) => positions.fix(&input, &candidate.text, position)?,
+                None => {
+                    positions.clear(&input, &candidate.text)?;
+                }
+            }
+        }
+        self.session.highlight(0);
+        self.sync_first_slot();
+        Ok(true)
+    }
+
     /// 当前要显示的候选序列：筛选码不为空时是合码的那些，否则是 librime 的全部。
     /// 返回高亮所在的页号、这一页的候选和后面是否还有。
     fn page(
@@ -231,9 +341,27 @@ impl RimeTyping {
             .active_filter()
             .and_then(|filter| filter.matcher.as_ref())
         else {
-            let page = highlighted / page_size;
+            let head = self.arranged_head();
+            let position = head
+                .as_ref()
+                .and_then(|head| head.iter().position(|(index, _)| *index == highlighted))
+                .unwrap_or(highlighted);
+            let page = position / page_size;
+            let start = page * page_size;
             // 多读一条，用来判断后面还有没有下一页。
-            let mut rows = self.numbered(page * page_size, page_size + 1);
+            let mut rows: Vec<_> = match head {
+                Some(head) if start < head.len() => {
+                    let mut rows: Vec<_> =
+                        head.into_iter().skip(start).take(page_size + 1).collect();
+                    // 头部到头了：后面的显示位置与 librime 的下标相同。
+                    if rows.len() <= page_size {
+                        let next = start + rows.len();
+                        rows.extend(self.numbered(next, page_size + 1 - rows.len()));
+                    }
+                    rows
+                }
+                _ => self.numbered(start, page_size + 1),
+            };
             let more = rows.len() > page_size;
             rows.truncate(page_size);
             return (page, rows, more);
@@ -279,11 +407,20 @@ impl RimeTyping {
         let consumed = input.len() - editing.len();
         let page_size = base.page_size.max(1);
         let (page, rows, more) = self.page(context.highlighted, page_size);
-        let candidates: Vec<Candidate> = rows
+        let mut candidates: Vec<Candidate> = rows
             .into_iter()
             .map(|(index, candidate)| self.row(base.session, index, candidate, context.highlighted))
             .collect();
         let filter = self.active_filter();
+        // 固定排位的候选带上它的位置，宿主据此画标记。
+        if let Some(slots) = self.slots() {
+            for row in &mut candidates {
+                row.fixed_position = slots
+                    .iter()
+                    .find(|(_, text)| **text == row.text)
+                    .map(|(position, _)| *position);
+            }
+        }
 
         base.prediction = false;
         base.local_mode = "none".to_owned();
@@ -512,19 +649,41 @@ impl RimeTyping {
             _ => {}
         }
         // 以下只在有筛选码时接管：数字选词、翻页和移动高亮都在筛过的序列上进行。
-        let matcher = self.filter.as_ref()?.matcher.as_ref()?;
+        // 当前片段有固定排位时同样接管：显示序列的头部与 librime 的顺序不同。
         let highlighted = self.session.context().highlighted;
-        let kept: Vec<usize> = self
-            .filtered(matcher, usize::MAX)
-            .into_iter()
-            .map(|(index, _)| index)
-            .collect();
-        let position = kept
-            .iter()
-            .position(|index| *index == highlighted)
-            .unwrap_or(0);
+        let matcher = self
+            .filter
+            .as_ref()
+            .and_then(|filter| filter.matcher.as_ref());
+        let filtering = matcher.is_some();
+        let kept: Vec<usize> = match matcher {
+            Some(matcher) => self.filtered(matcher, usize::MAX),
+            None => self.arranged_head()?,
+        }
+        .into_iter()
+        .map(|(index, _)| index)
+        .collect();
+        let position = match kept.iter().position(|index| *index == highlighted) {
+            Some(position) => position,
+            None if filtering => 0,
+            // 固定排位的头部之后，显示位置与 librime 的下标相同，照常处理。
+            None => return None,
+        };
         let page_start = position / page_size * page_size;
         let last = kept.len().checked_sub(1)?;
+        if !filtering {
+            // 走出头部的那一步：目标的显示位置就是它在 librime 里的下标。
+            match action {
+                Action::NextPage if page_start + page_size > last => {
+                    return Some(self.highlight_existing(page_start + page_size));
+                }
+                Action::NextCandidate if position == last => {
+                    return Some(self.highlight_existing(position + 1));
+                }
+                Action::LastCandidate => return None,
+                _ => {}
+            }
+        }
         let target = match action {
             Action::Character { value, .. } if value.is_ascii_digit() => {
                 let slot = match value {
@@ -532,11 +691,12 @@ impl RimeTyping {
                     _ if page_size >= usize::from(MAX_CANDIDATE_PAGE_SIZE) => Some(9),
                     _ => None,
                 };
-                if let Some(index) = slot
-                    .filter(|slot| *slot < page_size)
-                    .and_then(|slot| kept.get(page_start + slot))
-                {
-                    self.session.select(*index);
+                if let Some(index) = slot.filter(|slot| *slot < page_size).and_then(|slot| {
+                    kept.get(page_start + slot)
+                        .copied()
+                        .or((!filtering).then_some(page_start + slot))
+                }) {
+                    self.session.select(index);
                 }
                 return Some(true);
             }
@@ -563,6 +723,7 @@ impl RimeTyping {
         dictionary: Option<&Path>,
     ) -> Result<Transition, String> {
         let stale = || Err(RuntimeError::StaleCandidate.to_string());
+        let composition = (self.session.input(), self.session.context().selection.start);
         let page_size = base.page_size.max(1);
         if let Some(handled) = self.filter_action(&action, page_size, dictionary) {
             let commit = self.session.take_commit();
@@ -672,18 +833,25 @@ impl RimeTyping {
                 }
                 true
             }
-            // 以词定字、置顶与固定排位尚未在 librime 路径上实现：核对身份后吞掉动作，不改变任何状态。
-            Action::SelectEdge(id, _)
-            | Action::PinCandidate(id)
-            | Action::FixCandidatePosition(id, _)
-            | Action::ClearCandidatePosition(id) => {
+            // 以词定字尚未在 librime 路径上实现：核对身份后吞掉动作，不改变任何状态。
+            Action::SelectEdge(id, _) => {
                 if self.stale(&id, base.session) {
                     return stale();
                 }
                 true
             }
+            // 置顶就是固定到第 1 位。
+            Action::PinCandidate(id) => self.reposition(&id, base.session, Some(1))?,
+            Action::FixCandidatePosition(id, position) => {
+                self.reposition(&id, base.session, Some(position))?
+            }
+            Action::ClearCandidatePosition(id) => self.reposition(&id, base.session, None)?,
             Action::ResetCache => true,
         };
+        // 组字变了（多打了一个字母、确认了一段）：固定在第 1 位的候选要成为高亮，空格上屏的才是它。
+        if (self.session.input(), self.session.context().selection.start) != composition {
+            self.sync_first_slot();
+        }
         let mut commit = finished.or_else(|| self.session.take_commit());
         let mut handled = handled;
         // librime 上屏了组字却没有处理这个键（不属于拼写的字符）：把键本身接在上屏文本后面，
