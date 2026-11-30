@@ -4766,6 +4766,29 @@ fn punctuation_mode_changes_refresh_the_mode_symbols() {
     assert_eq!(opened.view.local_mode, "command");
 }
 
+// 外部内核结束自己的组字之后要的只是标点本身：空闲时会打开本地模式的 `/` 在这里是普通标点，不改变本 runtime 的状态。
+#[test]
+fn punctuation_after_an_external_commit_never_opens_a_mode() {
+    let directory = tempfile::tempdir().unwrap();
+    let mut runtime = generated_mode_runtime(directory.path());
+    assert_eq!(runtime.view().spelling_symbols, "/@");
+    let generation = runtime.view().generation;
+
+    let mark = runtime.punctuation_after_external_commit(b',').unwrap();
+    assert_eq!(mark, "，");
+    let slash = runtime.punctuation_after_external_commit(b'/').unwrap();
+    assert_eq!(slash, "/");
+    let view = runtime.view();
+    assert_eq!(view.local_mode, "none");
+    assert!(view.candidates.is_empty() && view.editing_text.is_empty());
+    assert!(runtime.is_idle());
+    assert!(view.generation > generation);
+    assert!(matches!(
+        runtime.punctuation_after_external_commit(b'a'),
+        Err(RuntimeError::InvalidPunctuation)
+    ));
+}
+
 #[test]
 fn slash_and_at_open_their_modes_only_with_nothing_composed() {
     let directory = tempfile::tempdir().unwrap();

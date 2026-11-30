@@ -44,10 +44,10 @@ pub unsafe extern "C" fn msime_client_apply_online_candidate(
                 .map_err(|_| "candidate is not UTF-8")?;
         with_session(handle, |session| {
             if source == 0 && !session.cloud_query_is_current(&query) {
-                return Ok(json!({"applied":false,"view":session.runtime.view()}));
+                return Ok(json!({"applied":false,"view":session.view()}));
             }
             if source == 1 && !session.ai_query_is_current(&query) {
-                return Ok(json!({"applied":false,"view":session.runtime.view()}));
+                return Ok(json!({"applied":false,"view":session.view()}));
             }
             let pending = session.lifecycle_begin(lifecycle::Call::SideChannel);
             let applied = session
@@ -55,7 +55,7 @@ pub unsafe extern "C" fn msime_client_apply_online_candidate(
                 .apply_online_candidate_owned(query, candidate, source)
                 .map_err(|e| e.to_string());
             let applied = session.lifecycle_on_error(pending, applied)?;
-            let view = session.runtime.view();
+            let view = session.view();
             session.lifecycle_view(pending, &view);
             Ok(json!({ "applied": applied, "view": view }))
         })
@@ -111,7 +111,7 @@ pub unsafe extern "C" fn msime_client_apply_cloud_response(
             } else {
                 false
             };
-            let view = session.runtime.view();
+            let view = session.view();
             session.lifecycle_view(pending, &view);
             Ok(json!({ "applied": applied, "view": view }))
         })
@@ -150,10 +150,10 @@ pub unsafe extern "C" fn msime_client_apply_online_candidates(
         .map_err(|_| "invalid online candidates document")?;
         with_session(handle, |session| {
             if source == 0 && !session.cloud_query_is_current(&query) {
-                return Ok(json!({"applied":false,"view":session.runtime.view()}));
+                return Ok(json!({"applied":false,"view":session.view()}));
             }
             if source == 1 && !session.ai_query_is_current(&query) {
-                return Ok(json!({"applied":false,"view":session.runtime.view()}));
+                return Ok(json!({"applied":false,"view":session.view()}));
             }
             let pending = session.lifecycle_begin(lifecycle::Call::SideChannel);
             let applied = session
@@ -161,7 +161,7 @@ pub unsafe extern "C" fn msime_client_apply_online_candidates(
                 .apply_online_candidates_owned(query, &candidates, source)
                 .map_err(|e| e.to_string());
             let applied = session.lifecycle_on_error(pending, applied)?;
-            let view = session.runtime.view();
+            let view = session.view();
             session.lifecycle_view(pending, &view);
             Ok(json!({ "applied": applied, "view": view }))
         })
@@ -192,7 +192,7 @@ pub unsafe extern "C" fn msime_client_resolve_online_candidates(
         })
         .map_err(|_| "invalid online query document")?;
         with_session(handle, |session| {
-            Ok(json!({"applied":false,"view":session.runtime.view()}))
+            Ok(json!({"applied":false,"view":session.view()}))
         })
     })
 }
@@ -211,7 +211,7 @@ pub extern "C" fn msime_client_clear_online_candidates(handle: u64, source: u8) 
                 .clear_online_candidates(source)
                 .map_err(|e| e.to_string());
             session.lifecycle_on_error(pending, cleared)?;
-            let view = session.runtime.view();
+            let view = session.view();
             session.lifecycle_view(pending, &view);
             Ok(json!({ "applied": true, "view": view }))
         })

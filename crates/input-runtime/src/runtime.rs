@@ -2909,6 +2909,25 @@ impl<E: InputEngine> Runtime<E> {
         Ok(finished)
     }
 
+    /// 把一个标点键按当前的标点设置翻译成上屏文本，不经过组字入口，也不打开本地模式。
+    ///
+    /// 给组字由外部内核持有的宿主会话用：外部内核先结束自己的组字，再用这里得到紧随其后的标点。
+    /// 这时本 runtime 没有组字，`/`、`@` 这类空闲时用来打开本地模式的键也按普通标点处理，
+    /// 与原先「组字中按标点」的结果一致。引擎不翻译的键按字面返回。
+    pub fn punctuation_after_external_commit(&mut self, value: u8) -> Result<String, RuntimeError> {
+        if !value.is_ascii_punctuation() {
+            return Err(RuntimeError::InvalidPunctuation);
+        }
+        self.advance()?;
+        let result = self.engine.punctuation(value)?;
+        self.refresh()?;
+        Ok(if result.has_commit {
+            result.commit
+        } else {
+            char::from(value).to_string()
+        })
+    }
+
     pub fn dispatch(&mut self, action: Action) -> Result<Transition, RuntimeError> {
         self.dispatch_action(action)
     }

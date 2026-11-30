@@ -1499,6 +1499,7 @@ dependencies = [
  "serde",
  "serde_json",
  "sha2",
+ "shurufa-rime-core",
  "symphonia",
  "tempfile",
  "time",

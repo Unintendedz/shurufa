@@ -43,8 +43,8 @@ use msime_engine::host::{
 use msime_engine::{SchemeSet, SchemeType, ShuangpinProfileKind};
 use msime_input_runtime::EmojiPanelQuery;
 use msime_input_runtime::{
-    Action, AiAssistantProviderConfig, CandidateId, CharacterWidth, OnlineCandidate, OnlineQuery,
-    Runtime, Transition, TranslationService,
+    Action, AiAssistantProviderConfig, CandidateId, CharacterWidth, DispatchFacts, OnlineCandidate,
+    OnlineQuery, OutputContext, Runtime, RuntimeError, Transition, TranslationService, View,
 };
 #[cfg(unix)]
 use msime_input_runtime::{
@@ -142,6 +142,7 @@ mod key_sound;
 // 生命周期核心；`pub` 是为了让集成测试（零分配断言）直接调用纯推导函数。
 pub mod lifecycle;
 mod plugin_tables;
+mod rime_typing;
 mod voice_capture;
 
 /// Capture endpoint identities paired with labels. Neither belongs in logs.
@@ -175,6 +176,8 @@ thread_local! {
 
 struct HostSession {
     runtime: Runtime,
+    /// 给出时拼音组字交给 librime；`runtime` 继续处理标点、临时英文等其余输入，并提供全半角、焦点、页大小等宿主状态。归属规则见 [`Route`]。
+    rime: Option<rime_typing::RimeTyping>,
     options: EngineOptions,
     /// HostOptions 里宿主声明的「快捷短语混进普通候选」能力（macOS 请求）：偏好重建 `options` 时和 `mixed_input.quick_phrase` 相与。
     quick_phrase_candidates_requested: bool,
@@ -400,7 +403,151 @@ fn engine_chinese_punctuation(enabled: bool, lock: u8) -> bool {
     enabled || lock == 1
 }
 
+/// 一个动作交给谁处理。同一时刻只有一方持有组字。
+enum Route {
+    /// 原会话：没有启用 librime，或它正处在自己的模式里（临时英文、快捷短语等），或两边都空闲时小写字母以外的键。
+    Legacy,
+    /// librime：小写字母、组字中的编辑与选择。
+    Rime,
+    /// 组字中的标点：librime 先结束组字，再由原会话的标点设置给出紧随其后的标点。
+    FinishRimeThenPunctuation,
+}
+
 impl HostSession {
+    /// 宿主看到的视图：librime 在组字时由它给出组字与候选，其余时候是原会话的视图。
+    pub(crate) fn view(&self) -> View {
+        let base = self.runtime.view();
+        match self.rime.as_ref() {
+            Some(rime) if self.runtime.is_idle() => rime.view(base),
+            _ => base,
+        }
+    }
+
+    /// 两个内核都没有组字。
+    pub(crate) fn is_idle(&self) -> bool {
+        self.runtime.is_idle() && !self.rime.as_ref().is_some_and(|rime| rime.is_composing())
+    }
+
+    /// 当前页上的候选条数。
+    pub(crate) fn candidate_page_len(&self) -> usize {
+        match self.rime.as_ref() {
+            Some(rime) if self.runtime.is_idle() && rime.is_composing() => {
+                self.view().candidates.len()
+            }
+            _ => self.runtime.candidate_page_len(),
+        }
+    }
+
+    fn route(&self, action: &Action) -> Route {
+        let Some(rime) = self.rime.as_ref() else {
+            return Route::Legacy;
+        };
+        if !self.runtime.is_idle() {
+            return Route::Legacy;
+        }
+        let composing = rime.is_composing();
+        match action {
+            // 空闲时只有小写字母开始拼音组字；大写字母仍按原会话的规则处理（Shift 字母进临时英文等）。
+            Action::Character { value, .. } if composing || value.is_ascii_lowercase() => {
+                Route::Rime
+            }
+            Action::Punctuation(value) | Action::PunctuationAscii(value) if composing => {
+                if rime_typing::COMPOSITION_SYMBOLS.as_bytes().contains(value) {
+                    Route::Rime
+                } else {
+                    Route::FinishRimeThenPunctuation
+                }
+            }
+            Action::Character { .. }
+            | Action::Punctuation(_)
+            | Action::PunctuationAscii(_)
+            | Action::ResetCache => Route::Legacy,
+            _ if composing => Route::Rime,
+            _ => Route::Legacy,
+        }
+    }
+
+    fn dispatch_rime(&mut self, action: Action) -> Result<Transition, String> {
+        let base = self.runtime.view();
+        if !base.focused {
+            // 与原会话一致：没有焦点时不接受动作。
+            return Ok(Transition {
+                handled: false,
+                commit: None,
+                commit_context: None,
+                diagnostic: None,
+                view: base,
+            });
+        }
+        let base = if base.prediction {
+            // 原会话还挂着上屏后联想：先收掉，免得 librime 的组字结束后它又冒出来。
+            self.runtime
+                .dispatch(Action::Command(Command::Cancel))
+                .map_err(|error| error.to_string())?;
+            self.runtime.view()
+        } else {
+            base
+        };
+        let rime = self.rime.as_mut().ok_or("librime session is not active")?;
+        rime.dispatch(action, base)
+    }
+
+    /// 展开网格用的整代候选，随当前归属取。
+    pub(crate) fn all_candidates(&mut self) -> msime_input_runtime::CandidateSnapshot {
+        match self.rime.as_ref() {
+            Some(rime) if self.runtime.is_idle() && rime.is_composing() => {
+                rime.all_candidates(self.runtime.session_id())
+            }
+            _ => self.runtime.all_candidates(),
+        }
+    }
+
+    /// 焦点变化后 librime 一侧的收尾：全拼失焦丢弃组字，与原会话一致。
+    pub(crate) fn rime_focus(&mut self, focused: bool) {
+        if let (Some(rime), false) = (self.rime.as_mut(), focused) {
+            if rime.is_composing() {
+                rime.discard();
+            }
+        }
+    }
+
+    /// 返回迁移和上屏文本末尾属于标点的字符数。
+    fn finish_rime_with_punctuation(
+        &mut self,
+        action: Action,
+    ) -> Result<(Transition, u32), String> {
+        let mark = match action {
+            Action::Punctuation(value) => self
+                .runtime
+                .punctuation_after_external_commit(value)
+                .map_err(|error| error.to_string())?,
+            Action::PunctuationAscii(value) if value.is_ascii_punctuation() => {
+                char::from(value).to_string()
+            }
+            _ => return Err(RuntimeError::InvalidPunctuation.to_string()),
+        };
+        let rime = self.rime.as_mut().ok_or("librime session is not active")?;
+        let mut commit = rime.finish().unwrap_or_default();
+        commit.push_str(&mark);
+        let view = self.view();
+        let transition = Transition {
+            handled: true,
+            commit_context: Some(OutputContext {
+                scheme: view.scheme,
+                local_mode: "none".to_owned(),
+                script_conversion: view.script_conversion,
+                typing_statistics: true,
+            }),
+            commit: Some(commit),
+            diagnostic: None,
+            view,
+        };
+        Ok((
+            transition,
+            u32::try_from(mark.chars().count()).unwrap_or(u32::MAX),
+        ))
+    }
+
     fn is_private_or_secure(&self) -> bool {
         self.statistics_private
             || self.lifecycle.as_deref().is_some_and(|state| {
@@ -410,7 +557,9 @@ impl HostSession {
 
     #[cfg(unix)]
     fn neural_v2_active(&self) -> bool {
-        self.edition.id == "shurufa"
+        // librime 路径上候选由 librime 同步给出，不发神经请求。
+        self.rime.is_none()
+            && self.edition.id == "shurufa"
             && self.runtime.neural_v2_enabled()
             && self.runtime.is_focused()
             && !self.english_mode
@@ -473,7 +622,7 @@ impl HostSession {
             host_context_available: self
                 .runtime
                 .punctuation_host_context_available(self.english_mode),
-            has_composition: !self.runtime.is_idle(),
+            has_composition: !self.is_idle(),
             chinese_punctuation: self
                 .punctuation_override
                 .unwrap_or(self.applied.chinese_punctuation),
@@ -1066,7 +1215,7 @@ impl HostSession {
         ));
         let fallback = self.apply_pending()?;
         let snapshot = self.requested.as_ref().expect("requested snapshot exists");
-        let mut response = json!({ "revision": snapshot.revision, "deferred": snapshot.preferences != self.applied, "view": self.runtime.view(), "floating_toolbar": { "enabled": snapshot.preferences.floating_toolbar.enabled, "english_mode": snapshot.preferences.floating_toolbar.english_mode, "scale_percent": snapshot.preferences.floating_toolbar.scale_percent, "font_size": snapshot.preferences.floating_toolbar.font_size, "fullwidth": snapshot.preferences.floating_toolbar.fullwidth, "punctuation": snapshot.preferences.floating_toolbar.punctuation, "character_set": snapshot.preferences.floating_toolbar.character_set, "emoji": snapshot.preferences.floating_toolbar.emoji, "screen_keyboard": snapshot.preferences.floating_toolbar.screen_keyboard, "settings": snapshot.preferences.floating_toolbar.settings } });
+        let mut response = json!({ "revision": snapshot.revision, "deferred": snapshot.preferences != self.applied, "view": self.view(), "floating_toolbar": { "enabled": snapshot.preferences.floating_toolbar.enabled, "english_mode": snapshot.preferences.floating_toolbar.english_mode, "scale_percent": snapshot.preferences.floating_toolbar.scale_percent, "font_size": snapshot.preferences.floating_toolbar.font_size, "fullwidth": snapshot.preferences.floating_toolbar.fullwidth, "punctuation": snapshot.preferences.floating_toolbar.punctuation, "character_set": snapshot.preferences.floating_toolbar.character_set, "emoji": snapshot.preferences.floating_toolbar.emoji, "screen_keyboard": snapshot.preferences.floating_toolbar.screen_keyboard, "settings": snapshot.preferences.floating_toolbar.settings } });
         // Applied at once, so no transition will carry the reason the preferred scheme was replaced; a deferred change reports it from `complete_transition` instead.
         if let Some(fallback) = fallback {
             response["diagnostic"] = fallback.into();
@@ -1339,6 +1488,9 @@ struct HostOptions {
     /// 产品版本（`Edition::HOST_OPTIONS_KEY`）。
     #[serde(default, skip_serializing_if = "Option::is_none", with = "edition_id")]
     edition: Option<&'static Edition>,
+    /// 给出时，本会话的拼音组字交给 librime（`rime_typing`）；缺省时走原有内核。宿主目前不发送这个键。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    rime: Option<rime_typing::RimeOptions>,
 }
 
 /// HostOptions 的 `edition` 键与版本表条目之间的转换。
@@ -1831,6 +1983,7 @@ fn prepare_shipped_host_configuration(
         sound_packs: None,
         plugin_packs: None,
         edition: (!edition.is_full()).then_some(edition),
+        rime: None,
     })?)
 }
 
@@ -2447,9 +2600,30 @@ pub(crate) fn dispatch_session_transition(
     if session.is_private_or_secure() {
         session.runtime.set_app_scope_key("general");
     }
-    let result = session.runtime.dispatch(action).map_err(|e| e.to_string());
+    // 原会话的事实在它自己派发时才更新；归 librime 的动作另给一份，免得读到上一次的残留。
+    let result = match session.route(&action) {
+        Route::Legacy => session
+            .runtime
+            .dispatch(action)
+            .map(|transition| (transition, None))
+            .map_err(|e| e.to_string()),
+        Route::Rime => session
+            .dispatch_rime(action)
+            .map(|transition| (transition, Some(DispatchFacts::default()))),
+        Route::FinishRimeThenPunctuation => {
+            session
+                .finish_rime_with_punctuation(action)
+                .map(|(transition, tail_chars)| {
+                    let facts = DispatchFacts {
+                        tail_chars,
+                        ..DispatchFacts::default()
+                    };
+                    (transition, Some(facts))
+                })
+        }
+    };
     // 报错前 runtime 可能已经改了组字，生命周期照样收尾。
-    let mut result = session.lifecycle_on_error(pending, result)?;
+    let (mut result, rime_facts) = session.lifecycle_on_error(pending, result)?;
     // Text the Engine generated (a calculator result, a command, a mention) was picked, not typed, and stays out of the statistics the way it stays out of learning.
     let counts_as_typing = result
         .commit_context
@@ -2464,7 +2638,7 @@ pub(crate) fn dispatch_session_transition(
             session.count_selection(position);
         }
     }
-    let facts = session.runtime.facts();
+    let facts = rime_facts.unwrap_or_else(|| session.runtime.facts());
     // 固定标点表返回全角人民币；半角只改本次 `$` 产生的尾巴，候选和短语里的符号保持原文。
     if currency_punctuation && result.view.character_width == CharacterWidth::Halfwidth {
         if let Some(commit) = result.commit.as_mut() {
@@ -2475,6 +2649,10 @@ pub(crate) fn dispatch_session_transition(
         }
     }
     let mut result = session.complete_transition(result);
+    if session.rime.is_some() {
+        // 偏好生效可能重建了原会话的 Engine；宿主看到的视图始终按当前归属重取。
+        result.view = session.view();
+    }
     // 脚本插件可能在这里改写上屏的 body（`before_commit`），宿主拿到的是改写之后的文本；引擎学习和 AI 上文已经按原文记下。
     let feedback = session.lifecycle_after(pending, facts, &mut result);
     #[cfg(unix)]
@@ -2688,5 +2866,7 @@ const SELECTION_BATCH: u64 = 32;
 #[cfg(test)]
 mod tests;
 
+#[cfg(test)]
+mod rime_tests;
 #[cfg(test)]
 mod shurufa_tests;

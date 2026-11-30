@@ -305,7 +305,7 @@ pub(crate) fn poll_neural_session(session: &mut HostSession) -> NeuralPollResult
                 .as_ref()
                 .map_or(0, |client| client.service_pid());
             if outcome.moved || was_provisional {
-                let view = session.runtime.view();
+                let view = session.view();
                 session.lifecycle_view(pending, &view);
                 NeuralPollResult {
                     ready: true,
@@ -344,7 +344,7 @@ pub(crate) fn poll_neural_session(session: &mut HostSession) -> NeuralPollResult
                     tier1_rescued: None,
                     provisional: false,
                     pid,
-                    view: Some(session.runtime.view()),
+                    view: Some(session.view()),
                 }
             } else {
                 NeuralPollResult {
@@ -377,7 +377,7 @@ pub(crate) fn poll_neural_session(session: &mut HostSession) -> NeuralPollResult
                         tier1_rescued: None,
                         provisional: false,
                         pid,
-                        view: Some(session.runtime.view()),
+                        view: Some(session.view()),
                     };
                 }
             }
@@ -443,7 +443,7 @@ pub extern "C" fn msime_client_flush_provisional_neural(handle: u64) -> *mut c_c
                 Ok(json!({
                     "flushed": true,
                     "provisional": false,
-                    "view": session.runtime.view(),
+                    "view": session.view(),
                 }))
             } else {
                 Ok(json!({
@@ -595,7 +595,7 @@ pub unsafe extern "C" fn msime_client_apply_neural_response(
             let pending = session.lifecycle_begin(lifecycle::Call::SideChannel);
             let outcome = session.runtime.apply_neural_response(&parsed, lock_slot_0);
             if outcome.moved {
-                let view = session.runtime.view();
+                let view = session.view();
                 session.lifecycle_view(pending, &view);
                 Ok(json!({
                     "applied": outcome.applied,

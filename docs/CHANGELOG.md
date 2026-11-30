@@ -2,6 +2,11 @@
 
 Shurufa 从水杉输入法 tag `fork-point/msime-2026-10-27` 分出来之后的改动，按 `git log` 整理。没有版本号，也不发版：`main` 上的最新提交就是我在用的那一版。更早的历史是水杉的，见上游仓库。
 
+## 2026-11-30
+
+- **`host-api` 的 librime 会话路径（开关默认关，装机产物未启用）**：`msime_client_create` 的选项带 `rime` 对象时，拼音组字交给 librime，其余入口不变；宿主目前不发送该键。同一时刻只有一方持有组字：原会话处在临时英文等自己的模式里时动作归它，librime 组字时归 librime（标点先结束组字、再按原有标点设置给出标点），两边空闲时只有小写字母交给 librime。视图统一经 `HostSession::view()` 返回，页码按宿主页大小从 librime 的高亮下标推导，这条路径不发神经请求。`Runtime::punctuation_after_external_commit` 提供不开本地模式的标点翻译。`crates/host-api/src/rime_tests.rs` 的 11 条操作序列测试在 JSON 与零拷贝入口上核对默认上屏与轮询时机无关、明确改选被记住、过期候选身份被拒绝、部分选词、翻页、标点结束组字、编辑命令与失焦、临时英文归属、数字选词。
+- **完整门禁固定临时目录（`scripts/verify-local.sh`）**：`TMPDIR` 一律设为 `/private/tmp`，与 `eval-tier1.sh` 一致。此前只在路径超过 60 字节时才改，macOS 默认的 `/var/folders/…/T/`（49 字节）下引擎单测 `selecting_a_temporary_english_candidate_does_not_clone_full_ranking_rows` 的分配次数是 69、超过上限 67，完整门禁在未手动设置 `TMPDIR` 时必然失败。
+
 ## 2026-11-29
 
 - **诊断与换核提案（`.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`）**：逐条复现 11-27 至 11-28 报告的现象并与分叉点引擎对照，确认问题来自评分没有共同刻度、首选随神经回包时序变化、学习与呈现脱节、删除再恢复时丢失跨层约定，以及验收范围覆盖不到这些行为；提出把组字、候选、选择、提交和学习交给 librime，项目只保留同步的会话映射、原生宿主和语音。现有内核保持默认，切换需单独确认。

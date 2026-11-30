@@ -465,7 +465,7 @@ pub unsafe extern "C" fn shurufa_session_view(
     unsafe {
         run_snapshot_ptr(error_out, || {
             with_session(session, |session| {
-                let view = session.runtime.view();
+                let view = session.view();
                 Ok(session.view_buffer.pack_view(&view))
             })
         })
@@ -674,7 +674,7 @@ pub unsafe extern "C" fn shurufa_session_poll_neural(
                 let ptr = match polled.view.as_ref() {
                     Some(view) => session.view_buffer.pack_view(view),
                     None => {
-                        let current = session.runtime.view();
+                        let current = session.view();
                         session.view_buffer.pack_view(&current)
                     }
                 };
@@ -705,7 +705,7 @@ pub unsafe extern "C" fn shurufa_session_flush_provisional_neural(
                 if !flushed_out.is_null() {
                     *flushed_out = flushed;
                 }
-                let view = session.runtime.view();
+                let view = session.view();
                 Ok(session.view_buffer.pack_view(&view))
             })
         })

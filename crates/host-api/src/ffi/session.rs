@@ -71,6 +71,7 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
     );
     let edition = options.edition();
     let quick_phrase_candidates_requested = options.quick_phrase_candidates.unwrap_or(false);
+    let rime_options = options.rime.clone();
     let mut options = options.into_engine_options();
     let plugin_tables = plugin_tables::PluginTables::stamp(
         plugin_roots.installed.as_deref(),
@@ -141,13 +142,22 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
         emoji_mru,
     );
 
-    let view = runtime.view();
+    // 设置页的候选预览不打字，不建 librime 会话。
+    let rime = rime_options
+        .filter(|_| usage != SessionUse::Preview)
+        .map(|options| crate::rime_typing::RimeTyping::create(&options))
+        .transpose()?;
+    let view = match rime.as_ref() {
+        Some(rime) => rime.view(runtime.view()),
+        None => runtime.view(),
+    };
     let output = serde_json::to_value(&view).map_err(|e| e.to_string())?;
     SESSIONS.with(|sessions| {
         sessions.borrow_mut().insert(
             view.session,
             HostSession {
                 runtime,
+                rime,
                 options,
                 quick_phrase_candidates_requested,
                 edition,
@@ -229,6 +239,10 @@ pub(crate) fn focus_session_transition(
     session.lifecycle_after(pending, facts, &mut result);
     if focused {
         session.schedule_neural_prefill_if_idle();
+    }
+    if session.rime.is_some() {
+        session.rime_focus(focused);
+        result.view = session.view();
     }
     Ok(result)
 }

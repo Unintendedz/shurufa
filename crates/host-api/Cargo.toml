@@ -17,6 +17,7 @@ msime-client-services = { path = "../client-services" }
 msime-path-trust = { path = "../path-trust" }
 msime-engine = { path = "../engine" }
 msime-input-runtime = { path = "../input-runtime" }
+shurufa-rime-core = { path = "../rime-core" }
 base64 = "0.23"
 hex = "0.4"
 serde.workspace = true

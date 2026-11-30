@@ -533,7 +533,7 @@ pub unsafe extern "C" fn msime_client_apply_translations(
                     .into_iter()
                     .map(|item| (item.text, item.translation, item.gloss)),
             );
-            let view = session.runtime.view();
+            let view = session.view();
             session.lifecycle_view(pending, &view);
             Ok(json!({"applied": applied, "view": view}))
         })

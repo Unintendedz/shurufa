@@ -20,7 +20,7 @@ pub extern "C" fn msime_client_set_candidate_page_size(handle: u64, size: u8) ->
                     .map_err(|e| e.to_string())?;
             }
             session.page_size_override = Some(size);
-            let view = session.runtime.view();
+            let view = session.view();
             Ok(json!({"deferred": view.page_size != usize::from(applied), "view": view}))
         })
     })
@@ -557,7 +557,7 @@ pub unsafe extern "C" fn msime_client_smart_punctuation_decide(
                 .ok_or_else(|| "unknown session or wrong thread".to_owned())?;
             let candidate_count = repeat_snapshot
                 .as_ref()
-                .map(|_| session.runtime.candidate_page_len())
+                .map(|_| session.candidate_page_len())
                 .unwrap_or(0);
             let replace = msime_client_core::punctuation::should_replace_repeat(
                 repeat_snapshot,
@@ -569,7 +569,7 @@ pub unsafe extern "C" fn msime_client_smart_punctuation_decide(
                     smart_punctuation: session.applied.smart_punctuation,
                     repeat_enabled: session.applied.smart_punctuation_repeat
                         && scheme_allows_repeat_punctuation(session.runtime.scheme()),
-                    has_composition: !session.runtime.is_idle(),
+                    has_composition: !session.is_idle(),
                     candidate_count,
                 },
             );
@@ -581,7 +581,7 @@ pub unsafe extern "C" fn msime_client_smart_punctuation_decide(
                 }),
                 value.character,
                 preceding,
-                !session.runtime.is_idle(),
+                !session.is_idle(),
                 value.editor_generation,
             );
             Ok(json!({
@@ -720,7 +720,7 @@ pub extern "C" fn msime_client_clear_candidate_position(
 pub extern "C" fn msime_client_all_candidates(handle: u64) -> *mut c_char {
     response(|| {
         with_session(handle, |session| {
-            serde_json::to_value(session.runtime.all_candidates()).map_err(|e| e.to_string())
+            serde_json::to_value(session.all_candidates()).map_err(|e| e.to_string())
         })
     })
 }

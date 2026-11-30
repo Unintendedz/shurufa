@@ -1,0 +1,514 @@
+//! librime 路径在 C ABI 上的操作序列验收：宿主实际调用的入口、真实 librime、随包的原会话资源。
+//!
+//! 需要 `scripts/prepare_rime.py` 准备好的 `target/rime/`，以及原会话的随包资源目录（环境变量
+//! `SHURUFA_TEST_RESOURCES`，缺省取本机构建产物里的 `EngineResources`）；缺任何一样时每条测试打印
+//! `skipped:` 后通过。librime 是进程级单例：本文件的测试共用一份克隆出来的用户目录，彼此串行，
+//! 各自使用不同的输入。输入取自公开评测集，不含真实用户数据。
+
+use super::*;
+use std::ffi::{c_char, CStr, CString};
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+
+static SERIAL: Mutex<()> = Mutex::new(());
+static USER: OnceLock<Option<tempfile::TempDir>> = OnceLock::new();
+
+/// librime 视图的代次都不小于这个值（`rime_typing::GENERATION_BASE`）。
+const RIME_GENERATION: u64 = 1 << 40;
+
+fn workspace() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn reply(pointer: *mut c_char) -> Value {
+    assert!(!pointer.is_null());
+    // SAFETY: 响应由同一 Host API 分配，只在这里接收和释放一次。
+    let response = unsafe { CString::from_raw(pointer) };
+    serde_json::from_slice(response.as_bytes()).unwrap()
+}
+
+fn value(pointer: *mut c_char) -> Value {
+    let parsed = reply(pointer);
+    assert_eq!(parsed["ok"], true, "{parsed}");
+    parsed["value"].clone()
+}
+
+struct Typing {
+    handle: u64,
+    _state: tempfile::TempDir,
+    _guard: MutexGuard<'static, ()>,
+}
+
+impl Drop for Typing {
+    fn drop(&mut self) {
+        reply(msime_client_destroy(self.handle));
+    }
+}
+
+/// 建一个启用 librime 的会话并聚焦。
+fn typing() -> Option<Typing> {
+    let guard = SERIAL
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let root = workspace().join("target/rime");
+    let resources = std::env::var_os("SHURUFA_TEST_RESOURCES").map_or_else(
+        || workspace().join("target/macos-isolated/Shurufa.app/Contents/Resources/EngineResources"),
+        PathBuf::from,
+    );
+    if !root.join(".ready").is_file() || !resources.is_dir() {
+        eprintln!(
+            "skipped: needs target/rime (scripts/prepare_rime.py) and the staged EngineResources"
+        );
+        return None;
+    }
+    let user = USER
+        .get_or_init(|| {
+            let user = tempfile::tempdir().ok()?;
+            // APFS 克隆，瞬间完成且不占额外空间。
+            std::process::Command::new("cp")
+                .args(["-c", "-R"])
+                .arg(root.join("template"))
+                .arg(user.path().join("user"))
+                .status()
+                .ok()?
+                .success()
+                .then_some(user)
+        })
+        .as_ref()?;
+    let state = tempfile::tempdir().unwrap();
+    let request = json!({
+        "resources": std::fs::canonicalize(resources).unwrap(),
+        "state_root": state.path(),
+        "edition": "shurufa",
+    })
+    .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    options["rime"] = json!({
+        "library": root.join("librime/dist/lib/librime.1.dylib"),
+        "shared_data": root.join("shared"),
+        "user_data": user.path().join("user"),
+        "log": user.path(),
+        "schema": "shurufa",
+    });
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let handle = created["session"].as_u64().unwrap();
+    value(msime_client_focus(handle, true));
+    Some(Typing {
+        handle,
+        _state: state,
+        _guard: guard,
+    })
+}
+
+impl Typing {
+    fn character(&self, byte: u8) -> Value {
+        value(msime_client_character(
+            self.handle,
+            byte,
+            byte.is_ascii_uppercase(),
+        ))
+    }
+
+    /// 逐键键入，返回最后一次的迁移。
+    fn keys(&self, keys: &str) -> Value {
+        let mut last = Value::Null;
+        for byte in keys.bytes() {
+            last = self.character(byte);
+            assert_eq!(last["handled"], true, "{keys}: {last}");
+            assert!(last["commit"].is_null(), "{keys}: {last}");
+        }
+        last
+    }
+
+    fn command(&self, command: u32) -> Value {
+        value(msime_client_command(self.handle, command))
+    }
+
+    fn view(&self) -> Value {
+        value(msime_client_view(self.handle))
+    }
+}
+
+fn texts(view: &Value) -> Vec<String> {
+    view["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|candidate| candidate["text"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+fn idle(view: &Value) -> bool {
+    view["candidates"].as_array().unwrap().is_empty()
+        && view["editing_text"] == ""
+        && view["preedit"] == ""
+        && view.get("phrase_prefix").is_none()
+}
+
+const SPACE: u32 = 1;
+const RETURN: u32 = 2;
+const ESCAPE: u32 = 3;
+const BACKSPACE: u32 = 0;
+const NEXT_PAGE: u32 = 100;
+const PREVIOUS_PAGE: u32 = 101;
+const NEXT_CANDIDATE: u32 = 102;
+
+/// 键入拼音后视图由 librime 给出：组字、候选、页与身份都齐全，空格上屏高亮项后回到空闲。
+#[test]
+fn composition_view_and_default_commit() {
+    let Some(typing) = typing() else { return };
+    let view = typing.keys("nihao")["view"].clone();
+    assert_eq!(view["preedit"], "ni hao");
+    assert_eq!(view["editing_text"], "nihao");
+    assert_eq!(view["caret_position"], 5);
+    assert_eq!(view["spelling_symbols"], "'");
+    assert_eq!(view["local_mode"], "none");
+    assert_eq!(view["page"], 0);
+    assert!(view.get("provisional").is_none(), "{view}");
+    assert!(view["generation"].as_u64().unwrap() >= RIME_GENERATION);
+    let page_size = view["page_size"].as_u64().unwrap() as usize;
+    let rows = view["candidates"].as_array().unwrap();
+    assert_eq!(rows.len(), page_size);
+    assert_eq!(rows[0]["text"], "你好");
+    for (index, row) in rows.iter().enumerate() {
+        assert_eq!(row["id"]["index"], index);
+        assert_eq!(row["id"]["generation"], view["generation"]);
+        assert_eq!(row["id"]["session"], view["session"]);
+        assert_eq!(row["highlighted"], index == 0);
+    }
+    assert_eq!(typing.view(), view, "读视图不改变视图");
+
+    let committed = typing.command(SPACE);
+    assert_eq!(committed["handled"], true);
+    assert_eq!(committed["commit"], "你好");
+    assert_eq!(committed["commit_context"]["local_mode"], "none");
+    assert!(idle(&committed["view"]), "{committed}");
+    assert!(committed["view"]["generation"].as_u64().unwrap() < RIME_GENERATION);
+}
+
+/// 默认上屏的文字与轮询、冲刷、等待的时机无关：候选是同步给出的，没有后来的结果会改写它。
+#[test]
+fn default_commit_does_not_depend_on_timing() {
+    let Some(typing) = typing() else { return };
+    let shown = typing.keys("yexiao")["view"].clone();
+    for _ in 0..3 {
+        let polled = value(msime_client_poll_neural(typing.handle));
+        assert_eq!(polled["ready"], false);
+        assert_eq!(polled["moved"], false);
+        assert_eq!(polled["provisional"], false);
+        let flushed = value(msime_client_flush_provisional_neural(typing.handle));
+        assert_eq!(flushed["flushed"], false);
+        std::thread::sleep(std::time::Duration::from_millis(40));
+        assert_eq!(typing.view(), shown);
+    }
+    assert!(value(msime_client_take_neural_request(typing.handle)).is_null());
+    assert_eq!(typing.command(SPACE)["commit"], "夜宵");
+
+    // 键入后立刻确认，结果相同。
+    typing.keys("yexiao");
+    assert_eq!(typing.command(SPACE)["commit"], "夜宵");
+}
+
+/// 明确改选：上屏的是选中的那一条，之后重输时它排在默认位置；过期的候选身份被拒绝且不改变组字。
+#[test]
+fn explicit_selection_commits_the_chosen_candidate_and_is_learned() {
+    let Some(typing) = typing() else { return };
+    let first = typing.keys("jika")["view"].clone();
+    let view = typing.character(b'n')["view"].clone();
+    let before = texts(&view);
+    assert_eq!(
+        before[0].chars().count(),
+        before[1].chars().count(),
+        "{before:?}"
+    );
+
+    let stale = reply(msime_client_select(
+        typing.handle,
+        first["generation"].as_u64().unwrap(),
+        1,
+    ));
+    assert_eq!(stale["ok"], false, "{stale}");
+    assert_eq!(
+        stale["error"],
+        "candidate belongs to an expired view or another session"
+    );
+    let unchanged = typing.view();
+    assert_eq!(texts(&unchanged), before);
+    assert_eq!(unchanged["editing_text"], "jikan");
+
+    let chosen = value(msime_client_select(
+        typing.handle,
+        unchanged["generation"].as_u64().unwrap(),
+        1,
+    ));
+    assert_eq!(chosen["commit"], before[1].as_str());
+    assert!(idle(&chosen["view"]));
+    assert_eq!(texts(&typing.keys("jikan")["view"])[0], before[1]);
+    typing.command(ESCAPE);
+}
+
+/// 部分选词：先选的一段进 `phrase_prefix`、不上屏，剩余拼写继续转换；整段确认后一起上屏。
+#[test]
+fn partial_selection_is_held_until_the_phrase_completes() {
+    let Some(typing) = typing() else { return };
+    typing.keys("zenmegeshi");
+    let all = value(msime_client_all_candidates(typing.handle));
+    let row = all["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["text"] == "怎么")
+        .expect("怎么 among the candidates")
+        .clone();
+    let held = value(msime_client_select_any_candidate(
+        typing.handle,
+        all["generation"].as_u64().unwrap(),
+        row["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    assert_eq!(held["handled"], true);
+    assert!(held["commit"].is_null(), "{held}");
+    let view = &held["view"];
+    assert_eq!(view["phrase_prefix"], "怎么");
+    assert_eq!(view["preedit"], "ge shi");
+    assert_eq!(view["editing_text"], "geshi");
+    assert_eq!(view["caret_position"], 5);
+    assert_eq!(view["page"], 0);
+    assert_eq!(view["candidates"][0]["highlighted"], true);
+
+    let committed = typing.command(SPACE);
+    let commit = committed["commit"].as_str().unwrap();
+    assert!(commit.starts_with("怎么"), "{commit}");
+    assert_eq!(commit.chars().count(), 4, "{commit}");
+    assert!(idle(&committed["view"]));
+}
+
+/// 翻页与移动高亮按宿主的页大小进行，候选身份是整代里的绝对下标；空格上屏新高亮的那一条。
+#[test]
+fn paging_follows_the_host_page_size() {
+    let Some(typing) = typing() else { return };
+    value(msime_client_set_candidate_page_size(typing.handle, 4));
+    let first = typing.keys("shi")["view"].clone();
+    assert_eq!(first["page_size"], 4);
+    assert_eq!(texts(&first).len(), 4);
+    assert_eq!(first["page_count"], 2);
+
+    let second = typing.command(NEXT_PAGE)["view"].clone();
+    assert_eq!(second["page"], 1);
+    assert_eq!(second["page_count"], 3);
+    assert_eq!(second["candidates"][0]["id"]["index"], 4);
+    assert_eq!(second["candidates"][0]["highlighted"], true);
+    assert_ne!(second["generation"], first["generation"]);
+    let all = value(msime_client_all_candidates(typing.handle));
+    let all = texts(&all);
+    assert_eq!(all[..4], texts(&first)[..]);
+    assert_eq!(all[4..8], texts(&second)[..]);
+
+    let moved = typing.command(NEXT_CANDIDATE)["view"].clone();
+    assert_eq!(moved["page"], 1);
+    assert_eq!(moved["candidates"][1]["highlighted"], true);
+    let back = typing.command(PREVIOUS_PAGE)["view"].clone();
+    assert_eq!(back["page"], 0);
+    assert_eq!(texts(&back), texts(&first));
+    assert_eq!(typing.command(PREVIOUS_PAGE)["view"]["page"], 0);
+
+    typing.command(NEXT_PAGE);
+    typing.command(NEXT_CANDIDATE);
+    assert_eq!(typing.command(SPACE)["commit"], all[5].as_str());
+}
+
+/// 组字中的标点先结束组字，再按原有的标点设置给出标点；分隔符留在组字里。
+#[test]
+fn punctuation_finishes_the_composition() {
+    let Some(typing) = typing() else { return };
+    typing.keys("wocang");
+    let chinese = value(msime_client_punctuation(typing.handle, b','));
+    assert_eq!(chinese["handled"], true);
+    assert_eq!(chinese["commit"], "窝藏，");
+    assert!(idle(&chinese["view"]));
+
+    typing.keys("wocang");
+    let literal = value(msime_client_punctuation_ascii(typing.handle, b','));
+    assert_eq!(literal["commit"], "窝藏,");
+    assert!(idle(&literal["view"]));
+
+    // 空闲时的标点仍由原会话处理。
+    assert_eq!(
+        value(msime_client_punctuation(typing.handle, b','))["commit"],
+        "，"
+    );
+
+    typing.keys("xi");
+    let split = value(msime_client_punctuation(typing.handle, b'\''));
+    assert!(split["commit"].is_null(), "{split}");
+    assert_eq!(split["view"]["preedit"], "xi'");
+    assert_eq!(texts(&typing.keys("an")["view"])[0], "西安");
+    typing.command(ESCAPE);
+}
+
+/// 回车上屏原始输入，退格删一个字母，取消与失焦丢弃组字，都不留下残余状态。
+#[test]
+fn editing_commands_and_focus_loss() {
+    let Some(typing) = typing() else { return };
+    typing.keys("bianchui");
+    let erased = typing.command(BACKSPACE);
+    assert_eq!(erased["handled"], true);
+    assert_eq!(erased["view"]["editing_text"], "bianchu");
+    let raw = typing.command(RETURN);
+    assert_eq!(raw["commit"], "bianchu");
+    assert!(idle(&raw["view"]));
+
+    typing.keys("bianchui");
+    let cancelled = typing.command(ESCAPE);
+    assert_eq!(cancelled["handled"], true);
+    assert!(cancelled["commit"].is_null());
+    assert!(idle(&cancelled["view"]));
+
+    typing.keys("bianchui");
+    let blurred = value(msime_client_focus(typing.handle, false));
+    assert!(blurred["commit"].is_null(), "{blurred}");
+    assert!(idle(&blurred["view"]));
+    assert_eq!(blurred["view"]["focused"], false);
+    // 没有焦点时不接受按键。
+    assert_eq!(typing.character(b'a')["handled"], false);
+    assert!(idle(
+        &value(msime_client_focus(typing.handle, true))["view"]
+    ));
+    assert_eq!(texts(&typing.keys("bianchui")["view"])[0], "边陲");
+    typing.command(ESCAPE);
+}
+
+/// 零拷贝快照入口与 JSON 入口走同一条路径。
+#[test]
+fn snapshot_entry_points_share_the_path() {
+    let Some(typing) = typing() else { return };
+    let text = |slice: ffi::snapshot::ShurufaStringSlice| {
+        if slice.len == 0 {
+            return String::new();
+        }
+        // SAFETY: 快照借用会话的缓冲区，在下一次调用之前有效；这里立即复制。
+        String::from_utf8(unsafe { std::slice::from_raw_parts(slice.ptr, slice.len) }.to_vec())
+            .unwrap()
+    };
+    let mut error: *mut c_char = std::ptr::null_mut();
+    for byte in *b"juni" {
+        // SAFETY: `error` 可写；返回的快照只在下一次调用之前读取。
+        let snapshot = unsafe {
+            ffi::snapshot::shurufa_session_character(typing.handle, byte, false, &mut error)
+        };
+        assert!(!snapshot.is_null());
+        // SAFETY: 非空快照指向会话缓冲区里的有效结构。
+        assert!(unsafe { (*snapshot).handled });
+    }
+    // SAFETY: 同上。
+    let view = unsafe { &*ffi::snapshot::shurufa_session_view(typing.handle, &mut error) };
+    assert!(view.generation >= RIME_GENERATION);
+    assert!(!view.provisional);
+    assert_eq!(text(view.preedit), "ju ni");
+    assert_eq!(text(view.editing_text), "juni");
+    assert_eq!(text(view.spelling_symbols), "'");
+    assert!(view.candidates_len > 0);
+    // SAFETY: `candidates` 指向 `candidates_len` 个元素。
+    let first = unsafe { &*view.candidates };
+    assert_eq!(text(first.text), "拘泥");
+    assert!(first.highlighted);
+    let (generation, index) = (first.generation, first.index);
+
+    let (mut ready, mut moved) = (true, true);
+    // SAFETY: 输出指针都可写。
+    let polled = unsafe {
+        &*ffi::snapshot::shurufa_session_poll_neural(
+            typing.handle,
+            &mut ready,
+            &mut moved,
+            &mut error,
+        )
+    };
+    assert!(!ready && !moved);
+    assert_eq!(polled.generation, generation);
+
+    // SAFETY: 同上。
+    let selected = unsafe {
+        &*ffi::snapshot::shurufa_session_select(typing.handle, generation, index, &mut error)
+    };
+    assert!(selected.handled && selected.has_commit);
+    assert_eq!(text(selected.commit), "拘泥");
+    assert_eq!(selected.view.candidates_len, 0);
+    assert!(error.is_null(), "{:?}", unsafe { CStr::from_ptr(error) });
+}
+
+/// 同一时刻只有一方持有组字：大写字母开头的临时英文整段留在原会话，结束后小写字母又回到 librime。
+#[test]
+fn uppercase_entry_stays_with_the_original_session() {
+    let Some(typing) = typing() else { return };
+    let started = typing.character(b'A');
+    assert_eq!(started["handled"], true);
+    assert_eq!(started["view"]["editing_text"], "A");
+    assert!(started["view"]["generation"].as_u64().unwrap() < RIME_GENERATION);
+    let continued = typing.character(b'b');
+    assert_eq!(continued["view"]["editing_text"], "Ab");
+    assert!(continued["view"]["generation"].as_u64().unwrap() < RIME_GENERATION);
+    assert_eq!(typing.command(SPACE)["commit"], "Ab");
+
+    let pinyin = typing.character(b'b');
+    assert!(pinyin["view"]["generation"].as_u64().unwrap() >= RIME_GENERATION);
+    assert_eq!(pinyin["view"]["spelling_symbols"], "'");
+    typing.command(ESCAPE);
+    assert!(idle(&typing.view()));
+}
+
+/// 组字中遇到不属于拼写的键：先上屏组字，键本身接在后面，一次上屏、顺序不乱；
+/// 空闲时这些键与原来一样不归输入法处理。
+#[test]
+fn keys_outside_the_spelling() {
+    let Some(typing) = typing() else { return };
+    typing.keys("ni");
+    let pushed = typing.character(b'H');
+    assert_eq!(pushed["handled"], true);
+    assert_eq!(pushed["commit"], "你H");
+    assert!(idle(&pushed["view"]));
+
+    // `/` 在组字中只是标点，不打开原会话的任何模式；之后的字母照常是拼音。
+    typing.keys("ta");
+    let slash = value(msime_client_punctuation(typing.handle, b'/'));
+    assert_eq!(slash["commit"], "他/");
+    assert!(idle(&slash["view"]));
+    assert_eq!(texts(&typing.keys("ta")["view"])[0], "他");
+    typing.command(ESCAPE);
+
+    for unhandled in [
+        typing.character(b'1'),
+        typing.command(SPACE),
+        typing.command(BACKSPACE),
+        typing.command(RETURN),
+    ] {
+        assert_eq!(unhandled["handled"], false, "{unhandled}");
+        assert!(unhandled["commit"].is_null());
+    }
+}
+
+/// 数字键选当前页的候选，结束组字的命令按高亮与默认候选上屏；开着生命周期反馈时路径相同。
+#[test]
+fn digit_selection_finish_and_lifecycle() {
+    let Some(typing) = typing() else { return };
+    assert_eq!(msime_client_set_lifecycle(typing.handle, 0x1), 0x1);
+    let shown = texts(&typing.keys("tamen")["view"]);
+    assert_eq!(
+        shown[0].chars().count(),
+        shown[1].chars().count(),
+        "{shown:?}"
+    );
+    let picked = typing.character(b'2');
+    assert_eq!(picked["handled"], true);
+    assert_eq!(picked["commit"], shown[1].as_str());
+    assert!(idle(&picked["view"]));
+
+    typing.keys("haode");
+    // 9 是「结束组字」（`MSIME_FINISH_COMPOSITION`）。
+    let finished = typing.command(9);
+    assert_eq!(finished["handled"], true);
+    assert_eq!(finished["commit"], "好的");
+    assert!(idle(&finished["view"]));
+}
