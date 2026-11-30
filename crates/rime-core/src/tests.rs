@@ -43,6 +43,12 @@ fn fixture() -> Option<(&'static Arc<Rime>, MutexGuard<'static, ()>)> {
         if !cloned.success() {
             return None;
         }
+        // 用户目录里的静态词库包：启动时由 librime 编译并挂到主词库旁边。词是合成的，万象词库里没有。
+        std::fs::write(
+            target.join("shurufa_user.dict.yaml"),
+            "---\nname: shurufa_user\nversion: \"1\"\nsort: by_weight\n...\n鲲鹏甲乙\tkūn péng jiǎ yǐ\t1\n",
+        )
+        .ok()?;
         let log = user.path().join("log");
         std::fs::create_dir(&log).ok()?;
         let rime = Rime::start(&Directories {
@@ -268,6 +274,17 @@ fn deleting_a_learned_candidate_restores_the_default() {
     assert!(learned.delete(0));
     drop(learned);
     assert_eq!(texts(&typed(rime, "baozi"), 2), before);
+}
+
+/// 用户目录里的词库包在启动时编译并生效：包里的词可以直接打出来，主词库原有的结果不受影响。
+#[test]
+fn a_user_pack_adds_its_words() {
+    let Some((rime, _guard)) = fixture() else {
+        return;
+    };
+    assert_eq!(texts(&typed(rime, "kunpengjiayi"), 1), ["鲲鹏甲乙"]);
+    assert_eq!(texts(&typed(rime, "kunpeng"), 1), ["鲲鹏"]);
+    assert_eq!(texts(&typed(rime, "nihao"), 1), ["你好"]);
 }
 
 /// 没有部署的方案建不出会话：librime 自己会给出一个什么键都不处理的空会话，这里拦下来。

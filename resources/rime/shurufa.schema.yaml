@@ -55,6 +55,10 @@ speller:
 
 translator:
   dictionary: wanxiang
+  # 可选的静态词库包：用户目录里有 shurufa_user.dict.yaml 时编译并挂载，没有就不挂。
+  # 由 scripts/migrate_rime_user_pack.py 从原有内核批量导入的词生成；包里只能使用主词库已有的（带声调的）音节。
+  packs:
+    - shurufa_user
   prism: shurufa
   user_dict: shurufa
   enable_user_dict: true
