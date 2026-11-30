@@ -523,6 +523,18 @@ impl HostSession {
         rime.dispatch(action, base, dictionary.as_deref())
     }
 
+    /// 选中的是显示出来的第几个候选（从 1 数），供选词位置统计。librime 路径上候选的身份不是显示位置
+    /// （前面可能插了英文词、Emoji，或按固定排位挪过），按它在显示序列里的位置算。
+    fn selected_position(&self, action: &Action) -> Option<usize> {
+        let position = selected_position(action)?;
+        match self.rime.as_ref() {
+            Some(rime) if self.runtime.is_idle() && rime.is_composing() => {
+                rime.display_position(position - 1, self.runtime.view().page_size)
+            }
+            _ => Some(position),
+        }
+    }
+
     fn pinyin_after_v(&mut self, action: Action) -> Result<Transition, String> {
         self.runtime
             .dispatch(Action::Command(Command::Cancel))
@@ -1028,6 +1040,10 @@ impl HostSession {
         let inline_emoji = self.edition.id == "shurufa" && preferences.mixed_input.emoji;
         if let Some(rime) = self.rime.as_mut() {
             rime.set_inline_emoji(inline_emoji, emoji_mru.clone());
+            rime.set_inline_english(
+                rime_typing::english_options(&options),
+                std::path::Path::new(&options.resources),
+            );
         }
         self.runtime
             .set_inline_emoji_projection(inline_emoji, emoji_mru);
@@ -2639,7 +2655,7 @@ pub(crate) fn dispatch_session_transition(
     // relative to is gone afterwards. Every platform host routes candidate selection
     // through here, so counting it here covers all of them without a line of platform
     // code; doing it per host would have meant six chances to forget.
-    let position = selected_position(&action);
+    let position = session.selected_position(&action);
     let efficiency = position.and_then(|_| session.efficiency_candidate(&action));
     if session.is_private_or_secure() {
         session.runtime.set_app_scope_key("general");

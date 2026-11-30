@@ -4,6 +4,7 @@ pub mod assets;
 mod cache;
 pub mod diagnostics;
 mod dictionary;
+pub mod english_words;
 mod error;
 pub mod format;
 pub mod glyph_filter;

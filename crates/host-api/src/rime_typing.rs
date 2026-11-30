@@ -11,12 +11,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+use msime_engine::english_words::{EnglishRows, EnglishWords};
 use msime_engine::glyph_filter::{GlyphDictionary, GlyphMatcher};
-use msime_engine::host::Command;
+use msime_engine::host::{Command, EngineOptions};
 use msime_engine::slot_allocator::{
     allocate_slots, AllocatedSlot, SlotBudget, SlotCandidate, SlotCandidateKind,
 };
-use msime_engine::CandidateSource;
+use msime_engine::{CandidateSource, EnglishInputOptions};
 use msime_input_runtime::{
     Action, Candidate, CandidateId, CandidateSnapshot, EmojiMruStore, OutputContext, RuntimeError,
     Transition, View, MAX_CANDIDATE_PAGE_SIZE,
@@ -52,8 +53,8 @@ const ALL_CANDIDATES_LIMIT: usize = 512;
 /// 「最后一条候选」用的下标：librime 把越界的高亮落在最后一条上。
 const LAST_CANDIDATE: usize = 1 << 20;
 
-/// 内联 Emoji 行的身份：它们不是 librime 的候选，下标取这个基数加上各自在本次投影里的序号。
-const EMOJI_BASE: usize = 1 << 32;
+/// 附加行（英文词、内联 Emoji）的身份：它们不是 librime 的候选，下标取这个基数加上各自在本次显示序列里的序号。
+const EXTRA_BASE: usize = 1 << 32;
 
 /// 固定排位只在前这么多条候选里找被固定的文本；这之后显示位置与 librime 的下标相同。
 const ARRANGE_SCAN: usize = 512;
@@ -86,7 +87,9 @@ struct GlyphFilter {
 enum Seat {
     /// librime 当前片段里绝对下标为它的候选。
     Candidate(usize, shurufa_rime_core::Candidate),
-    /// 由锚定词投影出的内联 Emoji；`ordinal` 是它在本次投影里的序号。
+    /// 英文单词补全；`ordinal` 是它在本次显示序列的附加行里的序号。
+    English { ordinal: usize, word: String },
+    /// 由锚定词投影出的内联 Emoji；`ordinal` 同上。
     Emoji {
         ordinal: usize,
         anchor: String,
@@ -94,7 +97,25 @@ enum Seat {
     },
 }
 
-/// 显示序列：`head` 是与 librime 的顺序不同的开头一段（筛选过、按固定排位排过或插了 Emoji）。
+impl Seat {
+    fn text(&self) -> &str {
+        match self {
+            Self::Candidate(_, candidate) => &candidate.text,
+            Self::English { word, .. } => word,
+            Self::Emoji { emoji, .. } => emoji,
+        }
+    }
+
+    /// 附加行的序号；librime 的候选没有。
+    fn ordinal(&self) -> Option<usize> {
+        match self {
+            Self::Candidate(..) => None,
+            Self::English { ordinal, .. } | Self::Emoji { ordinal, .. } => Some(*ordinal),
+        }
+    }
+}
+
+/// 显示序列：`head` 是与 librime 的顺序不同的开头一段（筛选过、按固定排位排过或插了附加行）。
 /// `tail` 为 `Some(shift)` 时后面接着 librime 的其余候选，显示位置 `p` 对应 librime 下标 `p - shift`；
 /// 为 `None` 时序列到 `head` 为止（字形筛选）。
 struct Display {
@@ -110,6 +131,26 @@ struct InlineEmoji {
     preferences: EmojiMruStore,
     /// 当前组字的前两格里盖住整段输入的候选（librime 绝对下标）；组字一变就重算。
     complete: Vec<usize>,
+}
+
+/// 英文单词补全（规则是 `msime_engine::english_words` 那一份）：librime 给出的中文候选顺序不动，英文行按固定的
+/// 位置规则插进首页——输入拆不成拼音、又正好是个英文词时它占首位，否则从第 2 位起，至多三条。
+/// 英文行不是 librime 的候选：它的身份、高亮和上屏都由会话层负责，不进学习。
+struct InlineEnglish {
+    words: EnglishWords,
+    options: EnglishInputOptions,
+    /// 当前组字对应的英文行；组字一变就重算。
+    rows: EnglishRows,
+}
+
+/// 原会话选项里的英文混输设置；混输或其中的英文关着时为 `None`。
+pub(crate) fn english_options(options: &EngineOptions) -> Option<EnglishInputOptions> {
+    (options.mixed_candidates && options.mixed_english).then(|| EnglishInputOptions {
+        mixed_candidates: true,
+        minimum_prefix: usize::from(options.english_minimum_prefix),
+        first_page_count: usize::from(options.english_first_page_count),
+        short_prefix_completion: options.english_short_prefix_completion,
+    })
 }
 
 /// 准备 librime 的用户目录：建好目录，并让其中的语法模型指向已安装的资源包。
@@ -153,8 +194,10 @@ pub(crate) struct RimeTyping {
     user_data: PathBuf,
     /// 内联 Emoji；开关关着时为 `None`。
     emoji: Option<InlineEmoji>,
-    /// 高亮落在第几个 Emoji 行上。librime 的高亮只能指向它自己的候选，这一格由这里记。
-    emoji_highlight: Option<usize>,
+    /// 英文单词补全；开关关着或词典打不开时为 `None`。
+    english: Option<InlineEnglish>,
+    /// 高亮落在第几个附加行上。librime 的高亮只能指向它自己的候选，这一格由这里记。
+    extra_highlight: Option<usize>,
 }
 
 impl RimeTyping {
@@ -181,13 +224,32 @@ impl RimeTyping {
             glyphs: None,
             user_data: PathBuf::from(&options.user_data),
             emoji: None,
-            emoji_highlight: None,
+            english: None,
+            extra_highlight: None,
         })
+    }
+
+    /// 英文单词补全的开关与规则；`resources` 是原会话的随包资源目录，英文词典在里面。
+    pub(crate) fn set_inline_english(
+        &mut self,
+        options: Option<EnglishInputOptions>,
+        resources: &Path,
+    ) {
+        self.extra_highlight = None;
+        // 词典只开一次，之后改设置时沿用。
+        let opened = self.english.take().map(|english| english.words);
+        self.english = options.and_then(|options| {
+            Some(InlineEnglish {
+                words: opened.or_else(|| EnglishWords::open(resources))?,
+                options,
+                rows: EnglishRows::default(),
+            })
+        });
     }
 
     /// 内联 Emoji 的开关与偏好表文件。
     pub(crate) fn set_inline_emoji(&mut self, enabled: bool, preferences: Option<PathBuf>) {
-        self.emoji_highlight = None;
+        self.extra_highlight = None;
         self.emoji = enabled.then(|| {
             let mut store = EmojiMruStore::default();
             store.configure(preferences);
@@ -211,14 +273,21 @@ impl RimeTyping {
                 candidate.text,
                 candidate.comment,
                 CandidateSource::Database,
-                self.emoji_highlight.is_none() && index == highlighted,
+                self.extra_highlight.is_none() && index == highlighted,
+            ),
+            Seat::English { ordinal, word } => (
+                EXTRA_BASE + ordinal,
+                word,
+                String::new(),
+                CandidateSource::EnglishDictionary,
+                self.extra_highlight == Some(ordinal),
             ),
             Seat::Emoji { ordinal, emoji, .. } => (
-                EMOJI_BASE + ordinal,
+                EXTRA_BASE + ordinal,
                 emoji.to_owned(),
                 String::new(),
                 CandidateSource::Emoji,
-                self.emoji_highlight == Some(ordinal),
+                self.extra_highlight == Some(ordinal),
             ),
         };
         Candidate {
@@ -323,41 +392,107 @@ impl RimeTyping {
             .cloned()
     }
 
-    /// 固定排位下显示序列的头部：固定的文本在候选里找得到的，放到各自的格子上，其余按 librime 的顺序补位。
-    /// 只看前 [`ARRANGE_SCAN`] 条，头部之后显示位置与 librime 的下标相同。没有固定项找得到时为 `None`。
-    fn arranged_head(&self) -> Option<Vec<(usize, shurufa_rime_core::Candidate)>> {
-        let slots = self.slots()?;
+    /// 按固定排位摆好：文本被固定的候选放到各自的格子上，其余各格按原来的顺序补位；候选不够排到某个固定的
+    /// 格子时，那些固定项接在最后。只有 librime 的候选可以被固定。
+    fn arrange(seats: Vec<Seat>, slots: &Slots) -> Vec<Seat> {
         let mut fixed = BTreeMap::new();
         let mut rest = Vec::new();
-        for row in self.numbered(0, ARRANGE_SCAN) {
-            let slot = slots
-                .iter()
-                .find(|(_, text)| **text == row.1.text)
-                .map(|(position, _)| usize::from(*position).saturating_sub(1));
+        for seat in seats {
+            let slot = match &seat {
+                Seat::Candidate(_, candidate) => slots
+                    .iter()
+                    .find(|(_, text)| **text == candidate.text)
+                    .map(|(position, _)| usize::from(*position).saturating_sub(1)),
+                _ => None,
+            };
             match slot {
                 Some(slot) if !fixed.contains_key(&slot) => {
-                    fixed.insert(slot, row);
+                    fixed.insert(slot, seat);
                 }
-                _ => rest.push(row),
+                _ => rest.push(seat),
             }
         }
-        if fixed.is_empty() {
-            return None;
-        }
-        let mut head = Vec::with_capacity(rest.len() + fixed.len());
+        let mut arranged = Vec::with_capacity(rest.len() + fixed.len());
         let mut rest = rest.into_iter();
         loop {
-            if let Some(row) = fixed.remove(&head.len()) {
-                head.push(row);
-            } else if let Some(row) = rest.next() {
-                head.push(row);
+            if let Some(seat) = fixed.remove(&arranged.len()) {
+                arranged.push(seat);
+            } else if let Some(seat) = rest.next() {
+                arranged.push(seat);
             } else {
                 break;
             }
         }
-        // 候选不够排到某个固定的格子时，那些固定项接在最后。
-        head.extend(fixed.into_values());
-        Some(head)
+        arranged.extend(fixed.into_values());
+        arranged
+    }
+
+    /// 显示序列开头与 librime 的顺序不同的那一段，还没有投影 Emoji：librime 的候选里插进英文行，再按固定排位
+    /// 摆好（固定排位优先，与原会话的先后一致）。返回各格和其中附加行的格数；没有英文行也没有固定排位时为 `None`。
+    /// 有固定排位时看前 [`ARRANGE_SCAN`] 条候选，否则只看前两页。
+    fn layout(&self, page_size: usize) -> Option<(Vec<Seat>, usize)> {
+        let slots = self.slots();
+        // 字形筛选里（即便还没打码）不混英文。
+        let english = self
+            .english
+            .as_ref()
+            .map(|english| &english.rows)
+            .filter(|rows| !rows.words.is_empty() && self.active_filter().is_none());
+        if slots.is_none() && english.is_none() {
+            return None;
+        }
+        let scan = if slots.is_some() {
+            ARRANGE_SCAN
+        } else {
+            2 * page_size
+        };
+        let mut seats: Vec<Seat> = self
+            .numbered(0, scan)
+            .into_iter()
+            .map(|(index, candidate)| Seat::Candidate(index, candidate))
+            .collect();
+        let mut extras = 0;
+        if let Some(rows) = english {
+            // 与已有候选文字相同的英文词不加。
+            let fresh: Vec<&String> = rows
+                .words
+                .iter()
+                .filter(|word| !seats.iter().any(|seat| seat.text() == word.as_str()))
+                .collect();
+            // 领先的只能是正好拼出输入的那一条，也就是词典给出的第一条；它因为重复被去掉时就没有领先的了。
+            let leads = rows.leads
+                && fresh
+                    .first()
+                    .is_some_and(|word| Some(*word) == rows.words.first());
+            let at = if leads { 0 } else { seats.len().min(1) };
+            // 英文行连着放，不超过规则给的条数，也不超出首页。
+            let room = rows.first_page.min(page_size.saturating_sub(at));
+            // librime 的候选在这一段里就到头了（列表很短）：其余的英文词接在整张列表末尾，与原会话一致。
+            // 列表更长时末尾翻不到那里，其余的就不出了。
+            let ended = seats.len() < scan;
+            let mut fresh = fresh.into_iter();
+            for word in fresh.by_ref().take(room) {
+                seats.insert(
+                    at + extras,
+                    Seat::English {
+                        ordinal: extras,
+                        word: word.clone(),
+                    },
+                );
+                extras += 1;
+            }
+            for word in fresh.filter(|_| ended) {
+                seats.push(Seat::English {
+                    ordinal: extras,
+                    word: word.clone(),
+                });
+                extras += 1;
+            }
+        }
+        if let Some(slots) = &slots {
+            seats = Self::arrange(seats, slots);
+        }
+        Some((seats, extras))
     }
 
     /// librime 里绝对下标为 `index` 的候选是否盖住当前片段的全部输入（选中它组字就结束）。
@@ -376,25 +511,44 @@ impl RimeTyping {
         complete
     }
 
-    /// 组字或固定排位变了之后：高亮回到显示序列的第 0 格（固定在第 1 位的候选要成为空格上屏的那一条），
-    /// 并重新确定 Emoji 可以锚在前两格的哪几条候选上。
-    fn settle(&mut self) {
-        self.emoji_highlight = None;
-        let arranged = self.arranged_head();
-        if let Some((index, _)) = arranged.as_ref().and_then(|head| head.first()) {
-            self.session.highlight(*index);
-        }
-        // 与原会话一致：光标在末尾、输入至少两个字母时才投影。
-        let eligible = self.emoji.is_some()
-            && self.composing_at_end().is_some()
-            && self.segment_input().len() >= 2;
-        let complete = if eligible {
-            let first_two: Vec<usize> = match &arranged {
-                Some(head) => head.iter().take(2).map(|(index, _)| *index).collect(),
-                None => vec![0, 1],
+    /// 组字或固定排位变了之后：重算这段输入的英文行，高亮回到显示序列的第 0 格（固定在第 1 位的候选、
+    /// 领先的英文词要成为空格上屏的那一条），并重新确定 Emoji 可以锚在前两格的哪几条候选上。
+    fn settle(&mut self, page_size: usize) {
+        self.extra_highlight = None;
+        let at_end = self.composing_at_end();
+        if let Some(english) = self.english.as_mut() {
+            // 与原会话一致：整段输入都还没有确认、光标在末尾时才混英文。
+            english.rows = match &at_end {
+                Some((input, confirmed)) if confirmed.is_empty() => {
+                    english.words.rows(input, english.options)
+                }
+                _ => EnglishRows::default(),
             };
-            first_two
+        }
+        let first_two: Vec<Seat> = match self.layout(page_size) {
+            Some((seats, _)) => seats.into_iter().take(2).collect(),
+            None => self
+                .numbered(0, 2)
                 .into_iter()
+                .map(|(index, candidate)| Seat::Candidate(index, candidate))
+                .collect(),
+        };
+        match first_two.first() {
+            Some(Seat::Candidate(index, _)) => {
+                self.session.highlight(*index);
+            }
+            Some(seat) => self.extra_highlight = seat.ordinal(),
+            None => {}
+        }
+        // 与原会话一致：光标在末尾、输入至少两个字母时才投影 Emoji。
+        let eligible = self.emoji.is_some() && at_end.is_some() && self.segment_input().len() >= 2;
+        let complete = if eligible {
+            first_two
+                .iter()
+                .filter_map(|seat| match seat {
+                    Seat::Candidate(index, _) => Some(*index),
+                    _ => None,
+                })
                 .filter(|index| self.completes(*index))
                 .collect()
         } else {
@@ -411,6 +565,7 @@ impl RimeTyping {
         id: &CandidateId,
         session: u64,
         position: Option<u8>,
+        page_size: usize,
     ) -> Result<bool, String> {
         let candidate = (!self.stale(id, session))
             .then(|| self.session.candidates(id.index, 1).into_iter().next())
@@ -427,11 +582,11 @@ impl RimeTyping {
             }
         }
         self.session.highlight(0);
-        self.settle();
+        self.settle(page_size);
         Ok(true)
     }
 
-    /// 当前的显示序列。`page_size` 决定 Emoji 的备选落在哪里（第 2 页开头）。
+    /// 当前的显示序列。`page_size` 决定首页放得下几条英文、Emoji 的备选落在哪里（第 2 页开头）。
     fn display(&self, page_size: usize) -> Display {
         let seat = |(index, candidate)| Seat::Candidate(index, candidate);
         let filter = self.active_filter();
@@ -449,9 +604,15 @@ impl RimeTyping {
         let emoji = self.emoji.as_ref().filter(|emoji| {
             !emoji.complete.is_empty() && filter.is_none() && self.composing_at_end().is_some()
         });
-        let base = match (self.arranged_head(), emoji) {
-            (Some(head), _) => head,
-            (None, Some(_)) => self.numbered(0, 2 * page_size),
+        let (seats, extras) = match (self.layout(page_size), emoji) {
+            (Some(layout), _) => layout,
+            (None, Some(_)) => (
+                self.numbered(0, 2 * page_size)
+                    .into_iter()
+                    .map(seat)
+                    .collect(),
+                0,
+            ),
             (None, None) => {
                 return Display {
                     head: Vec::new(),
@@ -461,24 +622,36 @@ impl RimeTyping {
         };
         let Some(emoji) = emoji else {
             return Display {
-                head: base.into_iter().map(seat).collect(),
-                tail: Some(0),
+                head: seats,
+                tail: Some(extras),
             };
         };
         let slots = self.slots().unwrap_or_default();
-        let candidates: Vec<SlotCandidate<'_>> = base
+        let candidates: Vec<SlotCandidate<'_>> = seats
             .iter()
             .enumerate()
-            .map(|(position, (index, candidate))| SlotCandidate {
-                id: position,
-                text: &candidate.text,
-                kind: SlotCandidateKind::PrimaryChinese,
-                answers_key: emoji.complete.contains(index),
-                pinned_first: false,
-                fixed_position: slots
-                    .iter()
-                    .find(|(_, text)| **text == candidate.text)
-                    .map_or(0, |(position, _)| *position),
+            .map(|(position, seat)| {
+                let (kind, answers_key) = match seat {
+                    Seat::Candidate(index, _) => (
+                        SlotCandidateKind::PrimaryChinese,
+                        emoji.complete.contains(index),
+                    ),
+                    Seat::English { .. } => (SlotCandidateKind::English, false),
+                    Seat::Emoji { .. } => (SlotCandidateKind::Other, false),
+                };
+                SlotCandidate {
+                    id: position,
+                    text: seat.text(),
+                    kind,
+                    answers_key,
+                    pinned_first: false,
+                    fixed_position: slots
+                        .iter()
+                        .find(|(_, text)| {
+                            matches!(seat, Seat::Candidate(..)) && text.as_str() == seat.text()
+                        })
+                        .map_or(0, |(position, _)| *position),
+                }
             })
             .collect();
         let budget = SlotBudget {
@@ -488,16 +661,16 @@ impl RimeTyping {
         let allocated = allocate_slots(&candidates, budget, true, |word| {
             emoji.preferences.preferred(word)
         });
-        let mut base: Vec<_> = base.into_iter().map(Some).collect();
-        let mut emojis = 0;
+        let mut seats: Vec<_> = seats.into_iter().map(Some).collect();
+        let mut extras = extras;
         let head = allocated
             .into_iter()
             .filter_map(|slot| match slot {
-                AllocatedSlot::Base(position) => base.get_mut(position)?.take().map(seat),
+                AllocatedSlot::Base(position) => seats.get_mut(position)?.take(),
                 AllocatedSlot::ProjectedEmoji { anchor_word, emoji } => {
-                    emojis += 1;
+                    extras += 1;
                     Some(Seat::Emoji {
-                        ordinal: emojis - 1,
+                        ordinal: extras - 1,
                         anchor: anchor_word,
                         emoji,
                     })
@@ -506,7 +679,7 @@ impl RimeTyping {
             .collect();
         Display {
             head,
-            tail: Some(emojis),
+            tail: Some(extras),
         }
     }
 
@@ -530,10 +703,9 @@ impl RimeTyping {
         let found = display
             .head
             .iter()
-            .position(|seat| match (seat, self.emoji_highlight) {
-                (Seat::Emoji { ordinal, .. }, Some(wanted)) => *ordinal == wanted,
+            .position(|seat| match (seat, self.extra_highlight) {
                 (Seat::Candidate(index, _), None) => *index == highlighted,
-                _ => false,
+                (seat, wanted) => wanted.is_some() && seat.ordinal() == wanted,
             });
         match (found, display.tail) {
             (Some(position), _) => position,
@@ -542,14 +714,26 @@ impl RimeTyping {
         }
     }
 
+    /// 身份下标为 `index` 的那一行显示在第几个（从 1 数），供选词位置统计用；不在前
+    /// [`ALL_CANDIDATES_LIMIT`] 格里时为 `None`。
+    pub(crate) fn display_position(&self, index: usize, page_size: usize) -> Option<usize> {
+        self.seats(self.display(page_size.max(1)), 0, ALL_CANDIDATES_LIMIT)
+            .iter()
+            .position(|seat| match seat {
+                Seat::Candidate(candidate, _) => *candidate == index,
+                seat => seat.ordinal().map(|ordinal| EXTRA_BASE + ordinal) == Some(index),
+            })
+            .map(|position| position + 1)
+    }
+
     /// 把高亮移到显示序列的 `position` 上；那里没有东西时不动。
     fn highlight_position(&mut self, display: Display, position: usize) {
         match self.seats(display, position, 1).pop() {
             Some(Seat::Candidate(index, _)) => {
-                self.emoji_highlight = None;
+                self.extra_highlight = None;
                 self.session.highlight(index);
             }
-            Some(Seat::Emoji { ordinal, .. }) => self.emoji_highlight = Some(ordinal),
+            Some(seat) => self.extra_highlight = seat.ordinal(),
             None => {}
         }
     }
@@ -701,9 +885,12 @@ impl RimeTyping {
     /// 组字结束了：会话层挂在这段组字上的状态一并清掉。
     fn leave_composition(&mut self) {
         self.filter = None;
-        self.emoji_highlight = None;
+        self.extra_highlight = None;
         if let Some(emoji) = self.emoji.as_mut() {
             emoji.complete.clear();
+        }
+        if let Some(english) = self.english.as_mut() {
+            english.rows = EnglishRows::default();
         }
     }
 
@@ -720,24 +907,33 @@ impl RimeTyping {
         commit
     }
 
-    /// 上屏第 `ordinal` 个 Emoji 行并记下它的锚定词偏爱它；没有这一行时为 `None`。
-    fn commit_emoji(&mut self, ordinal: usize, page_size: usize) -> Option<String> {
-        let (anchor, emoji) =
-            self.display(page_size)
-                .head
-                .into_iter()
-                .find_map(|seat| match seat {
-                    Seat::Emoji {
-                        ordinal: found,
-                        anchor,
-                        emoji,
-                    } if found == ordinal => Some((anchor, emoji)),
-                    _ => None,
-                })?;
-        if let Some(inline) = self.emoji.as_mut() {
-            inline.preferences.record(&anchor, emoji);
+    /// 上屏显示序列里序号为 `ordinal` 的附加行：英文词直接上屏；Emoji 另记下它的锚定词偏爱它，`emoji` 为假时
+    /// 不上屏 Emoji。返回上屏文本和它是不是 Emoji；没有这一行或不让上屏时为 `None`。
+    fn commit_extra(
+        &mut self,
+        ordinal: usize,
+        page_size: usize,
+        emoji: bool,
+    ) -> Option<(String, bool)> {
+        let seat = self
+            .display(page_size)
+            .head
+            .into_iter()
+            .find(|seat| seat.ordinal() == Some(ordinal))?;
+        match seat {
+            Seat::English { word, .. } => Some((self.commit_directly(&word), false)),
+            Seat::Emoji {
+                anchor,
+                emoji: text,
+                ..
+            } if emoji => {
+                if let Some(inline) = self.emoji.as_mut() {
+                    inline.preferences.record(&anchor, text);
+                }
+                Some((self.commit_directly(text), true))
+            }
+            _ => None,
         }
-        Some(self.commit_directly(emoji))
     }
 
     fn key(&self, code: u32) -> bool {
@@ -826,7 +1022,7 @@ impl RimeTyping {
                         self.glyphs = GlyphDictionary::open(path).ok();
                     }
                     if self.glyphs.is_some() {
-                        self.emoji_highlight = None;
+                        self.extra_highlight = None;
                         self.filter = Some(GlyphFilter {
                             input,
                             confirmed,
@@ -898,17 +1094,20 @@ impl RimeTyping {
                 view: self.view(base, dictionary.is_some()),
             });
         }
-        // Emoji 行的上屏由会话层给出：点选它，或高亮在它上面时按空格、结束组字。
-        // 失焦时不替用户上屏 Emoji，照常按 librime 的高亮收尾。
-        let mut finished = match &action {
+        // 附加行（英文词、Emoji）的上屏由会话层给出：点选它，或高亮在它上面时按空格、结束组字。
+        // 失焦时不替用户上屏 Emoji；高亮在英文词上（它是这段输入的默认候选）时照样上屏它。
+        let extra = match &action {
             Action::SelectHighlighted
             | Action::Command(Command::CommitCandidate)
             | Action::Finish => self
-                .emoji_highlight
-                .and_then(|ordinal| self.commit_emoji(ordinal, page_size)),
-            Action::Select(id) | Action::SelectAnyCandidate(id) if id.index >= EMOJI_BASE => {
+                .extra_highlight
+                .and_then(|ordinal| self.commit_extra(ordinal, page_size, true)),
+            Action::FinishOnFocusLoss => self
+                .extra_highlight
+                .and_then(|ordinal| self.commit_extra(ordinal, page_size, false)),
+            Action::Select(id) | Action::SelectAnyCandidate(id) if id.index >= EXTRA_BASE => {
                 let committed = (!self.stale(id, base.session))
-                    .then(|| self.commit_emoji(id.index - EMOJI_BASE, page_size))
+                    .then(|| self.commit_extra(id.index - EXTRA_BASE, page_size, true))
                     .flatten();
                 if committed.is_none() {
                     return stale();
@@ -918,7 +1117,8 @@ impl RimeTyping {
             _ => None,
         };
         // 上屏的是不是 Emoji：它是挑出来的，不是打出来的，不计入打字统计（和不进学习一样）。
-        let mut emoji = finished.is_some();
+        let mut emoji = extra.as_ref().is_some_and(|(_, emoji)| *emoji);
+        let mut finished = extra.map(|(text, _)| text);
         // librime 没处理、却要接在本次上屏文本后面的那个键。
         let mut literal = None;
         let handled = match action {
@@ -937,9 +1137,14 @@ impl RimeTyping {
                         Some(Seat::Candidate(index, _)) => {
                             self.session.select(index);
                         }
-                        Some(Seat::Emoji { ordinal, .. }) => {
-                            finished = self.commit_emoji(ordinal, page_size);
-                            emoji = finished.is_some();
+                        Some(seat) => {
+                            let extra = seat
+                                .ordinal()
+                                .and_then(|ordinal| self.commit_extra(ordinal, page_size, true));
+                            if let Some((text, picked)) = extra {
+                                finished = Some(text);
+                                emoji = picked;
+                            }
                         }
                         None => {}
                     }
@@ -1011,7 +1216,7 @@ impl RimeTyping {
                 }
             }
             Action::LastCandidate => {
-                self.emoji_highlight = None;
+                self.extra_highlight = None;
                 match self.display(page_size) {
                     Display { tail: Some(_), .. } => self.session.highlight(LAST_CANDIDATE),
                     Display { head, .. } => match head.last() {
@@ -1032,13 +1237,13 @@ impl RimeTyping {
                 }
                 true
             }
-            // Emoji 行不是词条：删词、以词定字、置顶和固定排位对它不起作用，与原会话一致。
+            // 附加行不是 librime 的词条：删词、以词定字、置顶和固定排位对它不起作用。
             Action::RemoveCandidate(id)
             | Action::SelectEdge(id, _)
             | Action::PinCandidate(id)
             | Action::FixCandidatePosition(id, _)
             | Action::ClearCandidatePosition(id)
-                if id.index >= EMOJI_BASE =>
+                if id.index >= EXTRA_BASE =>
             {
                 if self.stale(&id, base.session) {
                     return stale();
@@ -1067,16 +1272,18 @@ impl RimeTyping {
                 finished.is_some()
             }
             // 置顶就是固定到第 1 位。
-            Action::PinCandidate(id) => self.reposition(&id, base.session, Some(1))?,
+            Action::PinCandidate(id) => self.reposition(&id, base.session, Some(1), page_size)?,
             Action::FixCandidatePosition(id, position) => {
-                self.reposition(&id, base.session, Some(position))?
+                self.reposition(&id, base.session, Some(position), page_size)?
             }
-            Action::ClearCandidatePosition(id) => self.reposition(&id, base.session, None)?,
+            Action::ClearCandidatePosition(id) => {
+                self.reposition(&id, base.session, None, page_size)?
+            }
             Action::ResetCache => true,
         };
         // 组字变了（多打了一个字母、确认了一段、移了光标）：挂在它上面的显示状态重新来过。
         if self.composition() != composition {
-            self.settle();
+            self.settle(page_size);
         }
         let mut commit = finished.or_else(|| self.session.take_commit());
         let mut handled = handled;

@@ -160,6 +160,10 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
         });
     if let Some(rime) = rime.as_mut() {
         rime.set_inline_emoji(inline_emoji, emoji_mru);
+        rime.set_inline_english(
+            crate::rime_typing::english_options(&options),
+            std::path::Path::new(&options.resources),
+        );
     }
     let view = match rime.as_ref() {
         Some(rime) => rime.view(runtime.view(), options.tab_stroke_filter),

@@ -166,6 +166,8 @@ const MOVE_LEFT: u32 = 4;
 
 /// 候选行的 `source`：内联 Emoji（`CandidateSource::Emoji`）。
 const EMOJI: u8 = 6;
+/// 候选行的 `source`：英文单词补全（`CandidateSource::EnglishDictionary`）。
+const ENGLISH: u8 = 4;
 
 /// 键入拼音后视图由 librime 给出：组字、候选、页与身份都齐全，空格上屏高亮项后回到空闲。
 #[test]
@@ -534,16 +536,23 @@ fn keys_outside_the_spelling() {
 fn digit_selection_finish_and_lifecycle() {
     let Some(typing) = typing() else { return };
     assert_eq!(msime_client_set_lifecycle(typing.handle, 0x1), 0x1);
-    let shown = texts(&typing.keys("tamen")["view"]);
+    let view = typing.keys("tamen")["view"].clone();
+    let shown = texts(&view);
+    // 第 2 格是英文补全，第 3 格是 librime 的候选：数字键选的都是页面上那一格。
+    assert_eq!(view["candidates"][1]["source"], ENGLISH, "{shown:?}");
     assert_eq!(
         shown[0].chars().count(),
-        shown[1].chars().count(),
+        shown[2].chars().count(),
         "{shown:?}"
     );
-    let picked = typing.character(b'2');
-    assert_eq!(picked["handled"], true);
-    assert_eq!(picked["commit"], shown[1].as_str());
-    assert!(idle(&picked["view"]));
+    for (key, row) in [(b'2', 1), (b'3', 2)] {
+        typing.command(ESCAPE);
+        typing.keys("tamen");
+        let picked = typing.character(key);
+        assert_eq!(picked["handled"], true);
+        assert_eq!(picked["commit"], shown[row].as_str());
+        assert!(idle(&picked["view"]));
+    }
 
     typing.keys("haode");
     // 9 是「结束组字」（`MSIME_FINISH_COMPOSITION`）。
@@ -1253,4 +1262,181 @@ fn inline_emoji_respects_the_filter_the_caret_and_the_switch() {
     assert_eq!(view["candidates"][0]["text"], "你好");
     assert_eq!(emojis(&view), 0);
     reply(msime_client_destroy(handle));
+}
+
+/// 第一页上的英文行：（位置，文字，是否高亮）。
+fn english_rows(view: &Value) -> Vec<(usize, String, bool)> {
+    view["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .enumerate()
+        .filter(|(_, row)| row["source"] == ENGLISH)
+        .map(|(position, row)| {
+            (
+                position,
+                row["text"].as_str().unwrap().to_owned(),
+                row["highlighted"] == true,
+            )
+        })
+        .collect()
+}
+
+/// 英文单词补全的词和位置与原有内核是同一份规则：同一批输入在两条路径上，第一页的英文行逐条相同
+/// （中文候选来自不同的内核，不比）。
+#[test]
+fn english_words_follow_the_original_placement() {
+    let Some(typing) = typing() else { return };
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let state = tempfile::tempdir().unwrap();
+    let request = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let original = created["session"].as_u64().unwrap();
+    value(msime_client_focus(original, true));
+    let mut with_english = 0;
+    for input in [
+        "github", "githu", "women", "docker", "hello", "app", "ok", "upda", "nice", "feature",
+        "ni", "nihao", "ta", "tamen", "shijie", "panda", "bug", "iphone",
+    ] {
+        let rime = typing.keys(input)["view"].clone();
+        typing.command(ESCAPE);
+        let mut view = Value::Null;
+        for byte in input.bytes() {
+            view = value(msime_client_character(original, byte, false))["view"].clone();
+        }
+        value(msime_client_command(original, ESCAPE));
+        assert!(rime["generation"].as_u64().unwrap() >= RIME_GENERATION);
+        assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
+        assert_eq!(english_rows(&rime), english_rows(&view), "{input}");
+        with_english += usize::from(!english_rows(&rime).is_empty());
+    }
+    assert!(with_english >= 10, "{with_english}");
+    reply(msime_client_destroy(original));
+}
+
+/// 输入拆不成拼音、又正好是个英文词：它占首位，空格上屏的就是它；宿主在焦点离开前替用户收尾时也是它。
+#[test]
+fn english_word_leads_when_the_input_is_not_pinyin() {
+    let Some(typing) = typing() else { return };
+    let view = typing.keys("github")["view"].clone();
+    assert_eq!(english_rows(&view), [(0, "GitHub".to_owned(), true)]);
+    assert_eq!(view["editing_text"], "github");
+    assert_eq!(typing.view(), view, "读视图不改变视图");
+    let committed = typing.command(SPACE);
+    assert_eq!(committed["commit"], "GitHub");
+    assert_eq!(committed["commit_context"]["typing_statistics"], true);
+    assert!(idle(&committed["view"]));
+
+    // 还差一个字母时它只是第 2 位的补全，空格上屏的仍是 librime 的首选。
+    let partial = typing.keys("githu")["view"].clone();
+    assert_eq!(english_rows(&partial), [(1, "GitHub".to_owned(), false)]);
+    assert_eq!(partial["candidates"][0]["highlighted"], true);
+    let led = typing.character(b'b')["view"].clone();
+    assert_eq!(english_rows(&led), [(0, "GitHub".to_owned(), true)]);
+
+    // 20 是「焦点即将离开，宿主替用户结束组字」（`MSIME_FINISH_ON_FOCUS_LOSS`）：上屏的是高亮的英文词。
+    let finished = typing.command(20);
+    assert_eq!(finished["commit"], "GitHub", "{finished}");
+    assert!(idle(&finished["view"]));
+    // 直接失焦则与中文组字一样丢弃，不上屏。
+    typing.keys("github");
+    let blurred = value(msime_client_focus(typing.handle, false));
+    assert!(blurred["commit"].is_null(), "{blurred}");
+    value(msime_client_focus(typing.handle, true));
+    assert!(idle(&typing.view()));
+}
+
+/// 输入本身是拼音时英文从第 2 位起，首选不变；英文行按身份点选、按数字或把高亮移上去上屏，
+/// 字形筛选里没有它，固定排位优先于它，翻页不重不漏，选词位置按显示出来的位置算。
+#[test]
+fn english_rows_sit_after_the_first_candidate() {
+    let Some(typing) = typing() else { return };
+    let generation = |view: &Value| view["generation"].as_u64().unwrap();
+    let view = typing.keys("women")["view"].clone();
+    let english: Vec<String> = english_rows(&view)
+        .into_iter()
+        .map(|(_, text, _)| text)
+        .collect();
+    assert_eq!(english, ["women", "womens", "womenfolk"]);
+    assert_eq!(view["candidates"][0]["text"], "我们");
+    assert_eq!(view["candidates"][0]["highlighted"], true);
+    assert_eq!(view["candidates"][4]["id"]["index"], 1);
+    let positions = SESSIONS.with(|sessions| {
+        let sessions = sessions.borrow();
+        let rime = sessions[&typing.handle].rime.as_ref().unwrap();
+        let english = view["candidates"][1]["id"]["index"].as_u64().unwrap() as usize;
+        [0, 1, english].map(|index| rime.display_position(index, 6))
+    });
+    assert_eq!(positions, [Some(1), Some(5), Some(2)]);
+
+    let mut pages = texts(&view);
+    pages.extend(texts(&typing.command(NEXT_PAGE)["view"]));
+    assert_eq!(pages, all_texts(&typing)[..pages.len()]);
+    assert_eq!(texts(&typing.command(PREVIOUS_PAGE)["view"]), texts(&view));
+    assert_eq!(typing.command(SPACE)["commit"], "我们");
+
+    typing.keys("women");
+    assert_eq!(typing.character(b'2')["commit"], "women");
+    typing.keys("women");
+    let moved = typing.command(NEXT_CANDIDATE)["view"].clone();
+    assert_eq!(moved["candidates"][1]["highlighted"], true);
+    assert_eq!(moved["candidates"][0]["highlighted"], false);
+    assert_eq!(typing.command(SPACE)["commit"], "women");
+
+    // 按身份点选；针对旧视图的身份被拒绝；置顶对英文行不起作用。
+    let old = typing.keys("wome")["view"].clone();
+    let view = typing.character(b'n')["view"].clone();
+    let row = view["candidates"][2].clone();
+    let index = row["id"]["index"].as_u64().unwrap() as usize;
+    assert_eq!(row["source"], ENGLISH);
+    let stale = reply(msime_client_select(typing.handle, generation(&old), index));
+    assert_eq!(stale["ok"], false, "{stale}");
+    let pinned = value(msime_client_pin_candidate(
+        typing.handle,
+        generation(&view),
+        index,
+    ));
+    assert_eq!(texts(&pinned["view"]), texts(&view));
+    let selected = value(msime_client_select(
+        typing.handle,
+        generation(&pinned["view"]),
+        index,
+    ));
+    assert_eq!(selected["commit"], row["text"]);
+    assert!(idle(&selected["view"]));
+
+    // 字形筛选里没有英文行；退出后回来。
+    let view = typing.keys("women")["view"].clone();
+    assert!(english_rows(&typing.character(TAB)["view"]).is_empty());
+    assert_eq!(english_rows(&typing.command(BACKSPACE)["view"]).len(), 3);
+    // 固定排位优先：把一条中文候选固定到第 2 位，英文行顺延。
+    let chinese = view["candidates"][4].clone();
+    let fixed = value(msime_client_fix_candidate_position(
+        typing.handle,
+        generation(&typing.view()),
+        chinese["id"]["index"].as_u64().unwrap() as usize,
+        2,
+    ))["view"]
+        .clone();
+    assert_eq!(fixed["candidates"][1]["text"], chinese["text"]);
+    assert_eq!(fixed["candidates"][1]["fixed_position"], 2);
+    assert_eq!(
+        english_rows(&fixed)
+            .into_iter()
+            .map(|(position, _, _)| position)
+            .collect::<Vec<_>>(),
+        [2, 3, 4]
+    );
+    value(msime_client_clear_candidate_position(
+        typing.handle,
+        generation(&fixed),
+        fixed["candidates"][1]["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    typing.command(ESCAPE);
 }
