@@ -11,8 +11,9 @@ if [[ -d "/opt/homebrew/opt/python@3.14/bin" ]]; then
   export PATH="/opt/homebrew/opt/python@3.14/bin:$PATH"
 fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$root/target/macos-cargo}"
-# 防止长路径 TMPDIR 超过 Unix 域套接字 `SUN_LEN`（104 字节）上限导致本地 IPC 单测失败。
-if [[ -d "/private/tmp" && "${#TMPDIR}" -gt 60 ]]; then
+# 临时目录固定为 /private/tmp，结果不随调用者的 TMPDIR 变化：长路径会超过 Unix 域套接字 `SUN_LEN`（104 字节）上限，
+# 分配次数类单测（如 `selecting_a_temporary_english_candidate_does_not_clone_full_ranking_rows`）的计数也随临时路径长度变。
+if [[ -d "/private/tmp" ]]; then
   export TMPDIR="/private/tmp"
 fi
 

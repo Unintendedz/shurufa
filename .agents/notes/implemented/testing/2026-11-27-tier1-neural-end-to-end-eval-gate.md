@@ -38,7 +38,7 @@ Status: implemented
 
 3. **新增一键执行入口 `scripts/eval-tier1.sh` 并接入 `scripts/verify-local.sh`**：
    - 自动发现已暂存 `EngineResources`、万象 `.gram`、`ShurufaNeuralService` 与本机 `neural-lm/*.gguf` 模型，一次串联 `spoken-v1`（120 例）+ `guardrails-v1`（205 例）+ `sentences-v2-4char`（92 例）共 `417` 例端到端评测并写出 `target/tier1-eval-latest.json`；
-   - 完整 `scripts/verify-local.sh`（及 `verify-local.sh --quick --tier1`）默认执行该门禁（无本地 GGUF 模型环境若未指定 `--require` 则显式打印 `skipped:`）；同时在 `verify-local.sh` 自动将超长 `TMPDIR` 收敛至 `/private/tmp`，根除长临时路径触发 UDS `SUN_LEN` 上限误报。
+   - 完整 `scripts/verify-local.sh`（及 `verify-local.sh --quick --tier1`）默认执行该门禁（无本地 GGUF 模型环境若未指定 `--require` 则显式打印 `skipped:`）；同时 `verify-local.sh` 与 `eval-tier1.sh` 一样把 `TMPDIR` 固定为 `/private/tmp`：长临时路径会触发 UDS `SUN_LEN` 上限误报，引擎里按分配次数断言的单测计数也随临时路径长度变化（macOS 默认的 `/var/folders/…/T/` 下 `selecting_a_temporary_english_candidate_does_not_clone_full_ranking_rows` 是 69 次，超过上限 67）。
 
 ## Historical audit
 
