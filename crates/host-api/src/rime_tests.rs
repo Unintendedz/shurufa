@@ -1482,3 +1482,97 @@ fn a_capital_letter_moves_the_letters_to_the_original_session() {
     assert!(pinyin["generation"].as_u64().unwrap() >= RIME_GENERATION);
     typing.command(ESCAPE);
 }
+
+/// 分段选出来再上屏的词记作造出来的词，并出现在语音词表的聚合里（拼音按字切好）；一次选中的整词不记；
+/// 把它从候选里删掉时一并不再给语音用。
+#[test]
+fn made_words_reach_the_voice_vocabulary() {
+    let Some(typing) = typing() else { return };
+    let user = USER
+        .get()
+        .and_then(Option::as_ref)
+        .unwrap()
+        .path()
+        .join("user");
+    let made = |word: &str| crate::rime_words::store(&user).get(word).cloned();
+
+    // 一次选中的整词不是造出来的。
+    typing.keys("yexiao");
+    let whole = typing.command(SPACE)["commit"].as_str().unwrap().to_owned();
+    assert_eq!(made(&whole), None);
+
+    // 先选「天气」，再接受剩下那段的首选：整段是分段选出来的。
+    let compose = || {
+        typing.keys("tianqihenhao");
+        let all = value(msime_client_all_candidates(typing.handle));
+        let row = all["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|row| row["text"] == "天气")
+            .expect("天气 among the candidates")
+            .clone();
+        value(msime_client_select_any_candidate(
+            typing.handle,
+            all["generation"].as_u64().unwrap(),
+            row["id"]["index"].as_u64().unwrap() as usize,
+        ));
+        typing.command(SPACE)["commit"].as_str().unwrap().to_owned()
+    };
+    let word = compose();
+    assert!(
+        word.starts_with("天气") && word.chars().count() == 4,
+        "{word}"
+    );
+    let first = made(&word).expect("the composed word is recorded");
+    assert_eq!(first.input, "tianqihenhao");
+    assert_eq!(compose(), word);
+    assert_eq!(made(&word).unwrap().count, first.count + 1);
+
+    // 语音词表的聚合里有它，拼音一字一个音节。
+    let state = tempfile::tempdir().unwrap();
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let prepare = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let options = value(unsafe { msime_client_prepare_host(prepare.as_ptr(), prepare.len()) });
+    let vocabulary = |options: &Value| {
+        let request = json!({"options": options}).to_string();
+        // SAFETY: 同上。
+        value(unsafe { msime_client_voice_vocabulary(request.as_ptr(), request.len()) })
+    };
+    let listed = vocabulary(&options);
+    let term = listed["terms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|term| term["canonical"] == word.as_str())
+        .expect("the made word among the voice terms")
+        .clone();
+    assert_eq!(term["pinyin"], "tian qi hen hao");
+    assert_eq!(term["weight"], 10_000 + made(&word).unwrap().count as i64);
+
+    // 从候选里删掉它：librime 忘掉这个词，语音词表里也没有了。
+    typing.keys("tianqihenhao");
+    let all = value(msime_client_all_candidates(typing.handle));
+    let row = all["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["text"] == word.as_str())
+        .expect("the learned word among the candidates")
+        .clone();
+    value(msime_client_remove_candidate(
+        typing.handle,
+        all["generation"].as_u64().unwrap(),
+        row["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    typing.command(ESCAPE);
+    assert_eq!(made(&word), None);
+    assert!(!vocabulary(&options)["terms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|term| term["canonical"] == word.as_str()));
+}

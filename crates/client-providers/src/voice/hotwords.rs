@@ -70,11 +70,12 @@ pub fn hotwords_from_entries<'a>(
         }
         let syllables = match normalized_syllables(stored) {
             Some(syllables) if syllables.len() == characters.len() => syllables,
-            _ => match characters
-                .iter()
-                .map(|&ch| readings(ch).into_iter().next())
-                .collect::<Option<Vec<_>>>()
-            {
+            _ => match aligned_readings(stored, &characters).or_else(|| {
+                characters
+                    .iter()
+                    .map(|&ch| readings(ch).into_iter().next())
+                    .collect()
+            }) {
                 Some(syllables) => syllables,
                 None => continue,
             },
@@ -162,6 +163,31 @@ fn is_han(ch: char) -> bool {
         | 0x20000..=0x2A6DF
         | 0x2A700..=0x2EBEF
         | 0x30000..=0x3134F)
+}
+
+/// 存下来的拼音是一整串没有分隔的字母时，把它按字切开：每个字取它的一个读音，连起来正好是这串字母。
+/// 切不出来（读音表里没有键入的那个读音）时为 `None`。
+fn aligned_readings(stored: &str, characters: &[char]) -> Option<Vec<String>> {
+    fn fit(letters: &str, characters: &[char], syllables: &mut Vec<String>) -> bool {
+        let Some((first, rest)) = characters.split_first() else {
+            return letters.is_empty();
+        };
+        for reading in readings(*first) {
+            if let Some(remaining) = letters.strip_prefix(reading.as_str()) {
+                syllables.push(reading);
+                if fit(remaining, rest, syllables) {
+                    return true;
+                }
+                syllables.pop();
+            }
+        }
+        false
+    }
+    if stored.is_empty() || !stored.bytes().all(|byte| byte.is_ascii_lowercase()) {
+        return None;
+    }
+    let mut syllables = Vec::with_capacity(characters.len());
+    fit(stored, characters, &mut syllables).then_some(syllables)
 }
 
 /// Every toneless reading of one character, most common first.
@@ -381,6 +407,18 @@ mod tests {
             hotwords_from_entries(entries.iter().map(|(text, pinyin)| (*text, *pinyin)), 200);
         assert!(hotwords.is_empty());
         assert_eq!(hotwords.capacity(), 0);
+    }
+
+    #[test]
+    fn unseparated_letters_are_cut_by_the_readings_of_each_character() {
+        // 「行」的第一个读音是 xing；键入的是 hang，按键入的切。
+        let cut = hotwords_from_entries([("银行", "yinhang"), ("重庆", "chongqing")], 10);
+        assert_eq!(cut[0].pinyin, "yin hang");
+        assert_eq!(cut[1].pinyin, "chong qing");
+        // 切不出来时退回每个字的第一个读音。
+        let fallback = hotwords_from_entries([("银行", "abc")], 10);
+        assert_eq!(fallback[0].pinyin.split(' ').count(), 2);
+        assert_ne!(fallback[0].pinyin, cut[0].pinyin.replace("hang", "abc"));
     }
 
     #[test]

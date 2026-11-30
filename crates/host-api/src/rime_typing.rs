@@ -26,6 +26,7 @@ use serde::{Deserialize, Serialize};
 use shurufa_rime_core::{keys, Directories, Rime, Session};
 
 use crate::rime_positions::{self, Slots};
+use crate::rime_words;
 
 /// 选项文档里的 `rime` 对象。
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -58,6 +59,9 @@ const EXTRA_BASE: usize = 1 << 32;
 
 /// 固定排位只在前这么多条候选里找被固定的文本；这之后显示位置与 librime 的下标相同。
 const ARRANGE_SCAN: usize = 512;
+
+/// 造出来的词至多这么多个字，与方案里的 `translator/max_word_length` 一致：更长的是句子，不是词。
+const MADE_WORD_MAX_CHARS: usize = 7;
 
 /// 字形筛选时至多扫过的 librime 候选条数。
 const FILTER_SCAN_LIMIT: usize = 4096;
@@ -861,8 +865,25 @@ impl RimeTyping {
         }
     }
 
+    /// 记下一个造出来的词：`word` 是用字母 `input` 分段选出来、连成一段上屏的。只记两个字以上、不含
+    /// 英文数字的词（是不是纯汉字由用它的语音一侧把关），存不上不影响上屏。
+    fn remember_made_word(&self, input: &str, word: &str) {
+        let letters: String = input.chars().filter(char::is_ascii_lowercase).collect();
+        if letters.is_empty()
+            || !(2..=MADE_WORD_MAX_CHARS).contains(&word.chars().count())
+            || word.chars().any(|character| character.is_ascii())
+        {
+            return;
+        }
+        if let Err(error) = rime_words::store(&self.user_data).record(word, &letters) {
+            crate::diagnostics::report("made word not saved", &error);
+        }
+    }
+
     /// 结束组字：确认当前高亮的候选，剩余部分逐段取默认候选，直到全部上屏。返回上屏文本。
     pub(crate) fn finish(&mut self) -> Option<String> {
+        // 已经确认过一段：整段上屏的就是分段选出来的词。
+        let made = (self.session.context().selection.start > 0).then(|| self.session.input());
         let mut commit: Option<String> = None;
         let mut take = |session: &Session| {
             if let Some(text) = session.take_commit() {
@@ -882,6 +903,9 @@ impl RimeTyping {
         }
         self.leave_composition();
         self.generation += 1;
+        if let (Some(input), Some(word)) = (made, commit.as_deref()) {
+            self.remember_made_word(&input, word);
+        }
         commit
     }
 
@@ -1261,8 +1285,15 @@ impl RimeTyping {
                 true
             }
             Action::RemoveCandidate(id) => {
+                let candidate = self.session.candidates(id.index, 1).pop();
                 if self.stale(&id, base.session) || !self.session.delete(id.index) {
                     return stale();
+                }
+                // 删掉的若是造出来的词，语音那边也不再用它。
+                if let Some(candidate) = candidate {
+                    if let Err(error) = rime_words::store(&self.user_data).remove(&candidate.text) {
+                        crate::diagnostics::report("made word not removed", &error);
+                    }
                 }
                 true
             }
@@ -1295,7 +1326,12 @@ impl RimeTyping {
         if self.composition() != composition {
             self.settle(page_size);
         }
+        // librime 自己上屏的一段，如果上屏前已经确认过一部分，就是分段选出来的词（结束组字的那条路在 `finish` 里记）。
+        let composed = finished.is_none() && composition.1 > 0;
         let mut commit = finished.or_else(|| self.session.take_commit());
+        if let (true, Some(word)) = (composed, commit.as_deref()) {
+            self.remember_made_word(&composition.0, word);
+        }
         let mut handled = handled;
         // librime 上屏了组字却没有处理这个键（不属于拼写的字符）：把键本身接在上屏文本后面，
         // 宿主按一次上屏处理，顺序不会乱。

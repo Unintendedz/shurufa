@@ -1210,8 +1210,12 @@ pub unsafe extern "C" fn msime_client_voice_vocabulary(
             let (pinyin, english, quick_phrase) = match req.options.as_ref() {
                 Some(options) if options.is_object() => {
                     // 单类词库读取失败（如词库维护租约忙或该类词库暂未就绪）时局部降级，不拖垮自定义词表与其他词库。
-                    let pinyin = collect_voice_vocabulary_dictionary_kind(options, "pinyin")
-                        .unwrap_or_default();
+                    // librime 路径上造出来的词排在前面：聚合按给出的顺序收词，收满就停。
+                    let mut pinyin = crate::rime_words::voice_entries();
+                    pinyin.extend(
+                        collect_voice_vocabulary_dictionary_kind(options, "pinyin")
+                            .unwrap_or_default(),
+                    );
                     let english = collect_voice_vocabulary_dictionary_kind(options, "english")
                         .unwrap_or_default();
                     let quick_phrase =

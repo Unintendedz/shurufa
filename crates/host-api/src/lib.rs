@@ -144,6 +144,7 @@ pub mod lifecycle;
 mod plugin_tables;
 mod rime_positions;
 mod rime_typing;
+mod rime_words;
 mod voice_capture;
 
 /// Capture endpoint identities paired with labels. Neither belongs in logs.
