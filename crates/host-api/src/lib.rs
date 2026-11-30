@@ -290,8 +290,10 @@ fn apply_shurufa_input_policy(preferences: &mut Preferences, edition: &Edition) 
         symbol: false,
         shift_letter_entry: false,
     };
-    preferences.word_character.enabled = false;
-    preferences.navigation.brackets = true;
+    // 方括号用来以词定字，不翻页；翻页用减号/等号（以及方向键和滚轮）。
+    preferences.word_character.enabled = true;
+    preferences.word_character.keys = msime_client_core::preferences::WordCharacterKeys::Brackets;
+    preferences.navigation.brackets = false;
     preferences.navigation.minus_equal = true;
     preferences.navigation.comma_period = false;
     preferences.navigation.arrows = true;

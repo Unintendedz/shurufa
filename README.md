@@ -30,7 +30,7 @@ Shurufa 是我自己用的 macOS 中文输入法，结合了[水杉输入法](ht
 
 - **纯 macOS 单产品与原生宿主**：仓库只保留 8 个核心 Rust crate（另有 `crates/rime-core`：librime 的封装，配合随包的 librime 提供一条默认关闭的内核路径，见下文「librime 内核（试用）」）、`platforms/macos` 原生 `Shurufa.app` 宿主与 `ShurufaNeuralService`，物理移除其余五个平台、Tauri/React 外壳、脚本插件、非拼音语种方案、8 套全拼辅助码表、包内 4.5 MB / 25 MB 旧 `safetensors` 模型以及 Sparkle 自动更新，强制关闭使用统计和云联想。
 - **系统输入源作为唯一权威**：去掉输入法内部的中英文切换状态与中英角标，英文直接交给系统 ABC，`Caps Lock` 原样交还系统。
-- **输入能力白名单聚焦高频刚需**：仅保留全拼 + 双拼、OpenCC 简繁转换、基本中文标点与全半角、全拼/双拼 `Tab` 笔画（`h/s/p/n/z/d/x`）与偏旁部件筛选、英文单词自动补全、精选内联 Emoji 投影、小写 `v` 数字与算式、候选第 1–5 位固定排位、个人学习与自造词闭环及本地/云端语音；保留单一语音快捷键，去掉多套冲突热键。
+- **输入能力白名单聚焦高频刚需**：仅保留全拼 + 双拼、OpenCC 简繁转换、基本中文标点与全半角、全拼/双拼 `Tab` 笔画（`h/s/p/n/z/d/x`）与偏旁部件筛选、英文单词自动补全、精选内联 Emoji 投影、小写 `v` 数字与算式、候选第 1–5 位固定排位、方括号以词定字、个人学习与自造词闭环及本地/云端语音；保留单一语音快捷键，去掉多套冲突热键。
 - **固定本机签名身份**：使用登录钥匙串里自动生成的自签名证书 `Shurufa Local Signing` 签名，重编重装后麦克风、辅助功能、输入监控授权不丢失。
 - **单一 `config.json` 与零拷贝 `ShurufaViewSnapshot`**：废除历史双进程遗留的 `NSUserDefaults + options.json` 双存储合并层，全部设置收敛至 `~/Library/Application Support/Shurufa/config.json`（首次启动幂等迁移旧偏好）；按键与翻页热路径通过只读 C 结构体 `ShurufaViewSnapshot` 零拷贝跨层传递，移除宿主侧 `_adaptiveCandidates` 影子分页状态。
 
@@ -114,6 +114,7 @@ killall Shurufa                                                            # 重
 - **Tab 字形筛选**：组字时按 `Tab` 进入，之后的小写字母按笔画（`h/s/p/n/z/d/x`）或部件筛候选的第一个字，规则和笔画词库与原有内核是同一份；先选过一段词之后按 `Tab` 同样进入筛选。
 - **自己的词库**：`python3 scripts/migrate_rime_user_pack.py` 把原有内核里批量导入的词（万象词库没有的那些）生成为 `~/Library/Application Support/Shurufa/rime/shurufa_user.dict.yaml`，重启输入法后由 librime 编译挂载；这个文件可以手工增删。原有内核逐条学到的词和调频记录不迁移，librime 从实际选择重新学。
 - **固定排位与置顶**：候选可以固定在某段拼音的第 1–5 位（置顶即第 1 位），存在 `~/Library/Application Support/Shurufa/rime/fixed_positions.json`；这是显示上的摆放，不改变 librime 的排序与学习。
+- **以词定字**：候选窗显示时，`[` 上屏高亮候选的第一个汉字，`]` 上屏最后一个汉字，并结束组字；先选过一段词时，已确认的字一起上屏。翻页用 `-` `=`、方向键和滚轮，方括号不翻页。
 - **小写 `v` 快捷工具**：空闲时打小写 `v` 仍进入原有的算式、数字与日期入口（`v1+2*3`、`v123`、`v2026.11.4`）；`v` 后直接接字母时按拼音交给 librime。
 - **只接管全拼**：方案选双拼时，拼音照旧由原有内核处理，开关不影响它。
 - **内联 Emoji**：规则与原有内核是同一份——前两条候选里有精选表里的词、并且它盖住整段输入时，主推 Emoji 放在第 3 位，同词的备选放在第 2 页开头，选过的备选下次成为主推；Emoji 永不占第 1 位，固定排位优先，字形筛选时不出现。

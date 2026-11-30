@@ -3452,7 +3452,8 @@ static NSString *SkinFilesIdentity(const std::vector<std::string> &paths) {
     return value == 1 || value == 2 ? value : 0;
 }
 - (BOOL)navigationEnabled:(NSString *)key {
-    if (MSIMEEditionIsShurufa()) return [@[@"brackets", @"minus_equal", @"arrows", @"left_right", @"mouse_wheel", @"tab", @"page_up_down"] containsObject:key];
+    // Shurufa 的候选导航是固定的：减号/等号翻页，方括号留给以词定字（见 -wordCharacterOptions）。
+    if (MSIMEEditionIsShurufa()) return [@[@"minus_equal", @"arrows", @"left_right", @"mouse_wheel", @"tab", @"page_up_down"] containsObject:key];
     // Tab / Shift-Tab 和 Page Up / Page Down 固定开启，不读存着的值：候选窗显示时这几个键总归由输入法处理（关掉的也返回已处理），关掉只会让它们什么也不做，并不会还给应用。候选窗没显示时 Tab 一律交给应用；关掉的 Page Up / Page Down 原本直接交给应用，固定开启后先作为翻页命令交给会话，会话不处理才交给应用。设置页也不再给这两组的开关（HostCapabilities.tab_page_paging_switches）。
     if ([key isEqual:@"tab"] || [key isEqual:@"page_up_down"]) return YES;
     id value = _sharedNavigation[key] ?: [_defaults dictionaryForKey:NavigationKey][key];
@@ -3462,7 +3463,7 @@ static NSString *SkinFilesIdentity(const std::vector<std::string> &paths) {
     return [@[@"comma_period", @"arrows", @"left_right"] containsObject:key];
 }
 - (NSDictionary *)wordCharacterOptions {
-    if (MSIMEEditionIsShurufa()) return @{@"enabled":@NO, @"keys":@"brackets"};
+    if (MSIMEEditionIsShurufa()) return @{@"enabled":@YES, @"keys":@"brackets"};
     NSDictionary *value = _sharedWordCharacter ?: [_defaults dictionaryForKey:WordCharacterKey];
     return LocalModeBoolean(value[@"enabled"]) && [@[@"brackets", @"minus_equal"] containsObject:value[@"keys"]] ? value : @{@"enabled": @YES, @"keys": @"brackets"};
 }

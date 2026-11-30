@@ -236,8 +236,18 @@ fn removed_input_modes_stay_unreachable_after_legacy_preferences_and_updates() {
                     && !session.options.mixed_symbols
                     && !session.options.quick_phrase_candidates
             );
-            assert!(!session.applied.smart_punctuation && !session.applied.word_character.enabled);
-            assert!(session.applied.navigation.brackets && session.applied.navigation.mouse_wheel);
+            assert!(!session.applied.smart_punctuation);
+            // 方括号以词定字，减号/等号翻页。
+            assert!(
+                session.applied.word_character.enabled
+                    && session.applied.word_character.keys
+                        == msime_client_core::preferences::WordCharacterKeys::Brackets
+            );
+            assert!(
+                !session.applied.navigation.brackets
+                    && session.applied.navigation.minus_equal
+                    && session.applied.navigation.mouse_wheel
+            );
         });
         for key in b"UTKEMJYRVCS/@" {
             value(msime_client_command(handle, 3));

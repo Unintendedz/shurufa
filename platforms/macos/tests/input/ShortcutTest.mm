@@ -2961,9 +2961,11 @@ static void TestShurufaCompositionPolicy() {
         [appearance setLocalMode:mode enabled:YES];
         assert(![appearance localModeEnabled:mode]);
     }
-    for (NSString *key in @[@"brackets",@"minus_equal",@"arrows",@"left_right",@"mouse_wheel"])
+    for (NSString *key in @[@"minus_equal",@"arrows",@"left_right",@"mouse_wheel"])
         assert([appearance navigationEnabled:key]);
-    assert(![[appearance wordCharacterOptions][@"enabled"] boolValue]);
+    // 方括号以词定字，不翻页。
+    assert(![appearance navigationEnabled:@"brackets"]);
+    assert([[appearance wordCharacterOptions][@"enabled"] boolValue] && [[appearance wordCharacterOptions][@"keys"] isEqual:@"brackets"]);
     ShurufaSystemSourceController *controller = [ShurufaSystemSourceController alloc];
     ModeSelectingClient *client = [ModeSelectingClient new];
     ShortcutSession *session = [ShortcutSession new];
@@ -2975,7 +2977,7 @@ static void TestShurufaCompositionPolicy() {
     [controller setValue:client forKey:@"activeClient"];
     [controller setValue:session forKey:@"session"];
     [controller setValue:panel forKey:@"panel"];
-    for (NSArray *key in @[@[@33,@"[",@(MSIME_PREVIOUS_PAGE)],@[@30,@"]",@(MSIME_NEXT_PAGE)],
+    for (NSArray *key in @[@[@27,@"-",@(MSIME_PREVIOUS_PAGE)],@[@24,@"=",@(MSIME_NEXT_PAGE)],
         @[@123,@"",@(MSIME_PREVIOUS_CANDIDATE)],@[@124,@"",@(MSIME_NEXT_CANDIDATE)],
         @[@126,@"",@(MSIME_PREVIOUS_CANDIDATE)],@[@125,@"",@(MSIME_NEXT_CANDIDATE)],
         @[@49,@" ",@(MSIME_COMMIT_CANDIDATE)]]) {
@@ -2984,6 +2986,16 @@ static void TestShurufaCompositionPolicy() {
             windowNumber:0 context:nil characters:key[1] charactersIgnoringModifiers:key[1] isARepeat:NO keyCode:[key[0] unsignedShortValue]];
         assert([controller handleEvent:event client:client]);
         assert(session.lastCommand == [key[2] unsignedIntValue] && session.edgeCalls == 0);
+    }
+    // 方括号对高亮候选以词定字：`[` 取首字，`]` 取末字，不发翻页命令。
+    for (NSArray *key in @[@[@33,@"[",@(MSIME_FIRST_HAN)],@[@30,@"]",@(MSIME_LAST_HAN)]]) {
+        [controller setValue:view forKey:@"view"]; panel.visible = YES;
+        session.lastCommand = UINT32_MAX;
+        const NSUInteger edges = session.edgeCalls;
+        NSEvent *event = [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+            windowNumber:0 context:nil characters:key[1] charactersIgnoringModifiers:key[1] isARepeat:NO keyCode:[key[0] unsignedShortValue]];
+        assert([controller handleEvent:event client:client]);
+        assert(session.edgeCalls == edges + 1 && session.lastEdge == [key[2] unsignedIntValue] && session.lastCommand == UINT32_MAX);
     }
     [controller setValue:view forKey:@"view"]; panel.visible = YES;
     NSView *content = [[NSView alloc] initWithFrame:NSMakeRect(0,0,200,40)];
@@ -3036,7 +3048,7 @@ static void TestShurufaCompositionPolicy() {
     assert(session.lastCommand == MSIME_COMMIT_RAW);
     assert([rawClient.committed isEqual:@"nihao"]);
     MSIMERemoveTestPreferenceSuite(defaults, suite);
-    puts("Shurufa composition: legacy features disabled; bracket/arrows/digits/space navigation preserved");
+    puts("Shurufa composition: legacy features disabled; minus-equal/arrows/digits/space navigation preserved; brackets pick a character");
 }
 
 static void TestShurufaLegacyPreferenceSave() {
@@ -3059,7 +3071,7 @@ static void TestShurufaLegacyPreferenceSave() {
     assert(saved && !error);
     assert([saved[@"preferences"][@"word_character"][@"enabled"] boolValue]);
     assert(![saved[@"preferences"][@"navigation"][@"brackets"] boolValue]);
-    assert([appearance navigationEnabled:@"brackets"] && ![[appearance wordCharacterOptions][@"enabled"] boolValue]);
+    assert(![appearance navigationEnabled:@"brackets"] && [[appearance wordCharacterOptions][@"enabled"] boolValue]);
     appearance.inputModeStatusItem = YES;
     assert(!appearance.inputModeStatusItem);
     MSIMERemoveTestPreferenceSuite(defaults, suite);
