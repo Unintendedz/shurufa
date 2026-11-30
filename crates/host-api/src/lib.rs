@@ -466,8 +466,13 @@ impl HostSession {
             {
                 Route::Legacy
             }
-            // 空闲时只有小写字母开始拼音组字；大写字母仍按原会话的规则处理（Shift 字母进临时英文等）。
-            Action::Character { value, .. } if composing || value.is_ascii_lowercase() => {
+            // 空闲时只有全拼下的小写字母开始拼音组字：librime 的方案只有全拼，双拼仍由原会话处理；
+            // 大写字母也按原会话的规则处理（Shift 字母进临时英文等）。
+            Action::Character { value, .. }
+                if composing
+                    || (value.is_ascii_lowercase()
+                        && self.options.scheme == SchemeType::Quanpin as u8) =>
+            {
                 Route::Rime
             }
             Action::Punctuation(value) | Action::PunctuationAscii(value) if composing => {

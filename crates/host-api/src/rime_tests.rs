@@ -45,6 +45,18 @@ impl Drop for Typing {
     }
 }
 
+/// 选项文档里的 `rime` 对象；`user` 是本文件共用的那份克隆目录。
+fn rime_options(user: &Path) -> Value {
+    let root = workspace().join("target/rime");
+    json!({
+        "library": root.join("librime/dist/lib/librime.1.dylib"),
+        "shared_data": root.join("shared"),
+        "user_data": user.join("user"),
+        "log": user,
+        "schema": "shurufa",
+    })
+}
+
 /// 建一个启用 librime 的会话并聚焦。
 fn typing() -> Option<Typing> {
     let guard = SERIAL
@@ -84,13 +96,7 @@ fn typing() -> Option<Typing> {
     .to_string();
     // SAFETY: UTF-8 缓冲区在同步调用期间有效。
     let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
-    options["rime"] = json!({
-        "library": root.join("librime/dist/lib/librime.1.dylib"),
-        "shared_data": root.join("shared"),
-        "user_data": user.path().join("user"),
-        "log": user.path(),
-        "schema": "shurufa",
-    });
+    options["rime"] = rime_options(user.path());
     let document = options.to_string();
     // SAFETY: 同上。
     let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
@@ -651,6 +657,32 @@ fn a_session_falls_back_when_librime_cannot_start() {
     }
     assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
     assert_eq!(view["candidates"][0]["text"], "你好");
+    reply(msime_client_destroy(handle));
+}
+
+/// librime 的方案只有全拼：会话用双拼时，拼音照旧由原有内核处理。
+#[test]
+fn shuangpin_stays_with_the_original_session() {
+    let Some(typing) = typing() else { return };
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let user = USER.get().and_then(Option::as_ref).unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let request = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    options["rime"] = rime_options(user.path());
+    options["preferences"]["scheme"] = json!("shuangpin");
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let handle = created["session"].as_u64().unwrap();
+    value(msime_client_focus(handle, true));
+    assert_eq!(created["scheme"], SchemeType::Shuangpin as u8);
+    let view = value(msime_client_character(handle, b'n', false))["view"].clone();
+    assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
+    assert_eq!(view["editing_text"], "n");
     reply(msime_client_destroy(handle));
 }
 
