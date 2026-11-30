@@ -6,6 +6,7 @@ pub mod diagnostics;
 mod dictionary;
 mod error;
 pub mod format;
+pub mod glyph_filter;
 pub mod host;
 mod ime;
 mod lattice;

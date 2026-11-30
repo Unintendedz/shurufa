@@ -14,7 +14,7 @@ mod literal;
 mod online;
 pub mod options;
 mod prediction;
-mod stroke_filter;
+pub(crate) mod stroke_filter;
 #[cfg(test)]
 mod tests;
 

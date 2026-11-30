@@ -164,8 +164,8 @@ fn composition_view_and_default_commit() {
     assert_eq!(view["preedit"], "ni'hao");
     assert_eq!(view["editing_text"], "nihao");
     assert_eq!(view["caret_position"], 5);
-    // 与原会话的拼音视图一致：分隔符不列进 spelling_symbols，reading 两项留空。
-    assert_eq!(view["spelling_symbols"], "");
+    // 与原会话的拼音视图一致：分隔符不列进 spelling_symbols（只有字形筛选的 Tab），reading 两项留空。
+    assert_eq!(view["spelling_symbols"], "\t");
     assert_eq!(view["reading"], "");
     assert_eq!(view["display_reading"], "");
     assert_eq!(view["local_mode"], "none");
@@ -428,7 +428,7 @@ fn snapshot_entry_points_share_the_path() {
     assert!(!view.provisional);
     assert_eq!(text(view.preedit), "ju'ni");
     assert_eq!(text(view.editing_text), "juni");
-    assert_eq!(text(view.spelling_symbols), "");
+    assert_eq!(text(view.spelling_symbols), "\t");
     assert_eq!(text(view.reading), "");
     assert!(view.candidates_len > 0);
     // SAFETY: `candidates` 指向 `candidates_len` 个元素。
@@ -652,4 +652,177 @@ fn a_session_falls_back_when_librime_cannot_start() {
     assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
     assert_eq!(view["candidates"][0]["text"], "你好");
     reply(msime_client_destroy(handle));
+}
+
+const TAB: u8 = b'\t';
+
+fn all_texts(typing: &Typing) -> Vec<String> {
+    texts(&value(msime_client_all_candidates(typing.handle)))
+}
+
+/// Tab 字形筛选：Tab 进入，小写字母是筛选码，候选只留首字合码的；码不进组字原文，只接在预编辑后面。
+/// 筛不出候选的字母不收，大写字母与 Tab 被吞掉，退格先删码、删光后再按一次退出。
+#[test]
+fn tab_filters_candidates_by_the_first_character() {
+    let Some(typing) = typing() else { return };
+    let before = typing.keys("shi")["view"].clone();
+    assert_eq!(before["spelling_symbols"], "\t");
+    let unfiltered = all_texts(&typing);
+    for word in ["是", "十", "示"] {
+        assert!(unfiltered.iter().any(|text| text == word), "{word}");
+    }
+
+    let entered = typing.character(TAB);
+    assert_eq!(entered["handled"], true);
+    assert!(entered["commit"].is_null());
+    assert_eq!(entered["view"]["preedit"], "shi｜");
+    assert_eq!(entered["view"]["editing_text"], "shi");
+    assert_eq!(entered["view"]["caret_position"], 3);
+    assert_eq!(entered["view"]["spelling_symbols"], "\t");
+    assert_eq!(texts(&entered["view"]), texts(&before));
+
+    // 横起笔：十、示留下，是（竖起笔）被筛掉；高亮落在筛出的第一条上。
+    let horizontal = typing.character(b'h')["view"].clone();
+    assert_eq!(horizontal["preedit"], "shi｜h");
+    assert_eq!(horizontal["editing_text"], "shi");
+    assert_eq!(horizontal["page"], 0);
+    assert_eq!(horizontal["candidates"][0]["highlighted"], true);
+    let kept = all_texts(&typing);
+    assert!(kept.iter().any(|text| text == "十") && kept.iter().any(|text| text == "示"));
+    assert!(!kept.iter().any(|text| text == "是"));
+    assert!(kept.len() < unfiltered.len());
+
+    // 横竖：示（横横）也被筛掉。
+    typing.character(b's');
+    let narrowed = all_texts(&typing);
+    assert!(narrowed.iter().any(|text| text == "十"));
+    assert!(!narrowed.iter().any(|text| text == "示"));
+
+    // 大写字母和 Tab 不改变筛选；一条都筛不出的字母不收。
+    for swallowed in [b'H', TAB] {
+        let view = typing.character(swallowed)["view"].clone();
+        assert_eq!(view["preedit"], "shi｜hs");
+        assert_eq!(texts(&view), texts(&typing.view()));
+    }
+    let mut longest = String::new();
+    for _ in 0..12 {
+        longest = typing.character(b'z')["view"]["preedit"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+    }
+    assert!(
+        longest.chars().count() < "shi｜hs".chars().count() + 12,
+        "{longest}"
+    );
+    assert!(!texts(&typing.view()).is_empty());
+
+    // 退格逐个删码，删光后再按一次退出筛选；组字原文始终没变。
+    let mut view = typing.view();
+    while view["preedit"] != "shi｜" {
+        view = typing.command(BACKSPACE)["view"].clone();
+        assert_eq!(view["editing_text"], "shi");
+    }
+    assert_eq!(texts(&view), texts(&before));
+    let left = typing.command(BACKSPACE)["view"].clone();
+    assert_eq!(left["preedit"], "shi");
+    assert_eq!(left["editing_text"], "shi");
+    assert_eq!(typing.command(BACKSPACE)["view"]["editing_text"], "sh");
+    typing.command(ESCAPE);
+}
+
+/// 筛选里的空格上屏筛出的高亮项，翻页与移动高亮都在筛过的序列上，候选身份仍是 librime 的绝对下标。
+#[test]
+fn filtered_candidates_page_and_commit() {
+    let Some(typing) = typing() else { return };
+    value(msime_client_set_candidate_page_size(typing.handle, 3));
+    typing.keys("shi");
+    typing.character(TAB);
+    let first = typing.character(b'h')["view"].clone();
+    let kept = all_texts(&typing);
+    assert_eq!(texts(&first), kept[..3]);
+    let indices = |view: &Value| -> Vec<u64> {
+        view["candidates"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["id"]["index"].as_u64().unwrap())
+            .collect()
+    };
+    assert!(indices(&first).windows(2).all(|pair| pair[0] < pair[1]));
+    assert!(indices(&first)[2] > 2, "筛过的候选不是连续的前三条");
+
+    let second = typing.command(NEXT_PAGE)["view"].clone();
+    assert_eq!(second["page"], 1);
+    assert_eq!(texts(&second), kept[3..6]);
+    assert_eq!(second["candidates"][0]["highlighted"], true);
+    assert_eq!(second["preedit"], "shi｜h");
+    let moved = typing.command(NEXT_CANDIDATE)["view"].clone();
+    assert_eq!(moved["candidates"][1]["highlighted"], true);
+    assert_eq!(texts(&typing.command(PREVIOUS_PAGE)["view"]), kept[..3]);
+
+    typing.command(NEXT_PAGE);
+    let committed = typing.command(SPACE);
+    assert_eq!(committed["commit"], kept[3].as_str());
+    assert!(idle(&committed["view"]));
+
+    // 数字键选的是筛过的这一页上的候选。
+    typing.keys("shi");
+    typing.character(TAB);
+    typing.character(b'h');
+    let kept = all_texts(&typing);
+    assert_eq!(typing.character(b'2')["commit"], kept[1].as_str());
+}
+
+/// 先选过一段词之后按 Tab 仍然进入筛选，筛的是剩余拼音的候选——这是最初报告的「Tab 变翻页」。
+#[test]
+fn tab_filters_after_a_partial_selection() {
+    let Some(typing) = typing() else { return };
+    typing.keys("zenmegeshi");
+    let all = value(msime_client_all_candidates(typing.handle));
+    let row = all["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["text"] == "怎么")
+        .expect("怎么 among the candidates")
+        .clone();
+    let held = value(msime_client_select_any_candidate(
+        typing.handle,
+        all["generation"].as_u64().unwrap(),
+        row["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    assert_eq!(held["view"]["phrase_prefix"], "怎么");
+    assert_eq!(held["view"]["spelling_symbols"], "\t");
+    let rest = all_texts(&typing);
+    assert!(rest.iter().any(|text| text == "格式"), "{rest:?}");
+
+    let entered = typing.character(TAB)["view"].clone();
+    assert_eq!(entered["phrase_prefix"], "怎么");
+    assert_eq!(entered["preedit"], "ge'shi｜");
+    assert_eq!(entered["page"], 0);
+    // 撇起笔：「个」开头的留下，「格」（横起笔）开头的被筛掉。
+    let filtered = typing.character(b'p')["view"].clone();
+    assert_eq!(filtered["preedit"], "ge'shi｜p");
+    let kept = all_texts(&typing);
+    assert!(kept.iter().all(|text| !text.starts_with('格')), "{kept:?}");
+    assert!(kept.iter().any(|text| text.starts_with('个')), "{kept:?}");
+    let commit = typing.command(SPACE)["commit"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    // 筛出的首条若只盖住一部分拼音，剩下的继续组字；整段上屏时以「怎么」开头。
+    if commit.is_empty() {
+        assert_eq!(
+            typing.view()["phrase_prefix"]
+                .as_str()
+                .unwrap()
+                .chars()
+                .count(),
+            3
+        );
+        typing.command(ESCAPE);
+    } else {
+        assert!(commit.starts_with("怎么"), "{commit}");
+    }
 }

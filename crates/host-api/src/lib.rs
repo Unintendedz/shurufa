@@ -418,7 +418,7 @@ impl HostSession {
     pub(crate) fn view(&self) -> View {
         let base = self.runtime.view();
         match self.rime.as_ref() {
-            Some(rime) if self.runtime.is_idle() => rime.view(base),
+            Some(rime) if self.runtime.is_idle() => rime.view(base, self.options.tab_stroke_filter),
             _ => base,
         }
     }
@@ -488,8 +488,13 @@ impl HostSession {
         } else {
             base
         };
+        // Tab 字形筛选沿用原会话的开关与笔画词库（偏好、版本与文件是否存在已在建选项时合并）。
+        let dictionary = self
+            .options
+            .tab_stroke_filter
+            .then(|| std::path::PathBuf::from(&self.options.stroke_dictionary));
         let rime = self.rime.as_mut().ok_or("librime session is not active")?;
-        rime.dispatch(action, base)
+        rime.dispatch(action, base, dictionary.as_deref())
     }
 
     /// 展开网格用的整代候选，随当前归属取。

@@ -4,6 +4,7 @@ Shurufa 从水杉输入法 tag `fork-point/msime-2026-10-27` 分出来之后的�
 
 ## 2026-11-30
 
+- **librime 路径上的 Tab 字形筛选**：组字且光标在末尾时按 `Tab` 进入筛选，之后的小写字母是筛选码，候选只留第一个字合码的（笔顺前缀或部件），码接在预编辑的拼音后面、不进组字原文；筛不出候选的字母不收，大写字母与 `Tab` 被吞掉，退格先删码、删光后再按一次退出，方向键先退出再照常处理；空格上屏筛出的高亮项，翻页、移动高亮和数字选词都在筛过的序列上。先选过一段词之后按 `Tab` 同样进入筛选（最初报告的「Tab 变翻页」）。匹配规则经新的 `msime_engine::glyph_filter` 与原会话共用同一份笔画词库和部件表。
 - **librime 内核可在装机产物里试用（默认关闭）**：`build-shurufa.sh` 把 librime 1.17.0、语法模型插件 octagram、自有方案和万象词库的预编译结果装进 `Shurufa.app`（`Contents/Frameworks/librime.1.dylib`、`Contents/Frameworks/rime-plugins/`、`Contents/Resources/Rime/`），签名后用包内载荷和空用户目录跑冒烟用例。宿主读 `NSUserDefaults` 的 `ShurufaRimeCore`：`defaults write dev.shurufa.inputmethod.Shurufa ShurufaRimeCore -bool YES` 后重启输入法，拼音组字改由 librime 负责；缺省关闭，行为不变。建会话前在状态目录的 `rime/` 下准备用户目录并链接已安装的万象语法模型；这条路径上不拉起神经服务。librime 起不来时会话退回原有内核并记诊断，`Rime::create_session` 拒绝没有部署的方案（librime 自己会给出一个什么键都不处理的空会话）。新增 librime、其第三方库、octagram 插件（GPL-3.0）与万象词库（CC BY 4.0）的许可证声明。
 - **librime 视图与原会话对齐**：`reading`、`display_reading` 留空（宿主见到 `reading` 非空会把它当作组字文本），音节边界照旧显示为 `'`，组字期间 `spelling_symbols` 为空、分隔符经标点入口进入组字；新增两个内核的视图逐字段对照测试。
 - **`host-api` 的 librime 会话路径（开关默认关，装机产物未启用）**：`msime_client_create` 的选项带 `rime` 对象时，拼音组字交给 librime，其余入口不变；宿主目前不发送该键。同一时刻只有一方持有组字：原会话处在临时英文等自己的模式里时动作归它，librime 组字时归 librime（标点先结束组字、再按原有标点设置给出标点），两边空闲时只有小写字母交给 librime。视图统一经 `HostSession::view()` 返回，页码按宿主页大小从 librime 的高亮下标推导，这条路径不发神经请求。`Runtime::punctuation_after_external_commit` 提供不开本地模式的标点翻译。`crates/host-api/src/rime_tests.rs` 的 11 条操作序列测试在 JSON 与零拷贝入口上核对默认上屏与轮询时机无关、明确改选被记住、过期候选身份被拒绝、部分选词、翻页、标点结束组字、编辑命令与失焦、临时英文归属、数字选词。

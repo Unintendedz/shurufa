@@ -161,7 +161,7 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
             None
         });
     let view = match rime.as_ref() {
-        Some(rime) => rime.view(runtime.view()),
+        Some(rime) => rime.view(runtime.view(), options.tab_stroke_filter),
         None => runtime.view(),
     };
     let output = serde_json::to_value(&view).map_err(|e| e.to_string())?;

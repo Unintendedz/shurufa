@@ -83,7 +83,7 @@ impl StrokeDictionary {
     }
 
     /// 找出 `msime-stroke.db` 中笔顺前缀匹配 `pattern`（`x` 匹配任意一笔）的全部单字。
-    fn characters_with_stroke_prefix(&self, pattern: &str) -> Result<HashSet<char>> {
+    pub(crate) fn characters_with_stroke_prefix(&self, pattern: &str) -> Result<HashSet<char>> {
         let texts = self.texts_matching_key_prefix(pattern, WILDCARD)?;
         Ok(texts
             .into_iter()
@@ -175,7 +175,7 @@ impl StrokeFilter {
 }
 
 /// 码当笔顺读时的笔画键串（`d` 换成 `n`）；码里有笔画以外的字母、或只有通配符 `x` 时为 `None`。
-fn stroke_keys(code: &str) -> Option<String> {
+pub(crate) fn stroke_keys(code: &str) -> Option<String> {
     let keys: String = code
         .bytes()
         .map(|key| match key {
