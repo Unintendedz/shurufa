@@ -417,6 +417,9 @@ enum Route {
     /// 原会话停在小写 `v` 的计算与数字入口上、紧接着来了小写字母：这不是算式而是拼音，
     /// 取消入口，把 `v` 连同这个字母交给 librime。
     PinyinAfterV,
+    /// librime 的组字还只是一串小写字母时来了大写字母：这是在打带大写的英文（`macOS`、`iPhone`），
+    /// 整串字母连同这个大写字母交回原会话——含大写的字母串一向由它处理。
+    CapitalInLetters,
 }
 
 impl HostSession {
@@ -460,6 +463,11 @@ impl HostSession {
         }
         let composing = rime.is_composing();
         match action {
+            Action::Character { value, .. }
+                if value.is_ascii_uppercase() && rime.plain_letters().is_some() =>
+            {
+                Route::CapitalInLetters
+            }
             // 空闲时的小写 `v` 是原会话的计算与数字入口（`v1+2*3`、`v123`、`v2026.11.4`）：全拼里没有以 v 开头的音节。
             Action::Character { value: b'v', .. }
                 if !composing
@@ -533,6 +541,24 @@ impl HostSession {
             }
             _ => Some(position),
         }
+    }
+
+    /// 把 librime 里那串小写字母丢掉，在原会话里重打一遍，再交给它这个大写字母。
+    fn capital_in_letters(&mut self, action: Action) -> Result<Transition, String> {
+        let rime = self.rime.as_mut().ok_or("librime session is not active")?;
+        let letters = rime.plain_letters().unwrap_or_default();
+        rime.discard();
+        for value in letters.bytes() {
+            self.runtime
+                .dispatch(Action::Character {
+                    value,
+                    shift: false,
+                })
+                .map_err(|error| error.to_string())?;
+        }
+        self.runtime
+            .dispatch(action)
+            .map_err(|error| error.to_string())
     }
 
     fn pinyin_after_v(&mut self, action: Action) -> Result<Transition, String> {
@@ -2673,6 +2699,9 @@ pub(crate) fn dispatch_session_transition(
         Route::PinyinAfterV => session
             .pinyin_after_v(action)
             .map(|transition| (transition, Some(DispatchFacts::default()))),
+        Route::CapitalInLetters => session
+            .capital_in_letters(action)
+            .map(|transition| (transition, None)),
         Route::FinishRimeThenPunctuation => {
             session
                 .finish_rime_with_punctuation(action)

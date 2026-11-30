@@ -265,6 +265,16 @@ impl RimeTyping {
         self.session.status().is_composing
     }
 
+    /// 眼下的组字如果只是一串还没确认过的小写字母、光标在末尾，也不在字形筛选里，就是这串字母；
+    /// 这样的组字可以原样交回原会话重打。
+    pub(crate) fn plain_letters(&self) -> Option<String> {
+        let (input, confirmed) = self.composing_at_end()?;
+        (confirmed.is_empty()
+            && self.filter.is_none()
+            && input.bytes().all(|byte| byte.is_ascii_lowercase()))
+        .then_some(input)
+    }
+
     /// 把显示序列里的一格写成宿主的候选行；`highlighted` 是 librime 高亮的绝对下标。
     fn row(&self, session: u64, seat: Seat, highlighted: usize) -> Candidate {
         let (index, text, annotation, source, highlighted) = match seat {

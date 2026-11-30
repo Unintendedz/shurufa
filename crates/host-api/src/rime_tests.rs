@@ -506,10 +506,28 @@ fn uppercase_entry_stays_with_the_original_session() {
 #[test]
 fn keys_outside_the_spelling() {
     let Some(typing) = typing() else { return };
-    typing.keys("ni");
+    // 已经确认过一段词之后来了大写字母：先上屏组字，字母接在后面。
+    typing.keys("zenmegeshi");
+    let all = value(msime_client_all_candidates(typing.handle));
+    let row = all["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["text"] == "怎么")
+        .expect("怎么 among the candidates")
+        .clone();
+    value(msime_client_select_any_candidate(
+        typing.handle,
+        all["generation"].as_u64().unwrap(),
+        row["id"]["index"].as_u64().unwrap() as usize,
+    ));
     let pushed = typing.character(b'H');
     assert_eq!(pushed["handled"], true);
-    assert_eq!(pushed["commit"], "你H");
+    let commit = pushed["commit"].as_str().unwrap();
+    assert!(
+        commit.starts_with("怎么") && commit.ends_with('H'),
+        "{commit}"
+    );
     assert!(idle(&pushed["view"]));
 
     // `/` 在组字中只是标点，不打开原会话的任何模式；之后的字母照常是拼音。
@@ -1438,5 +1456,29 @@ fn english_rows_sit_after_the_first_candidate() {
         generation(&fixed),
         fixed["candidates"][1]["id"]["index"].as_u64().unwrap() as usize,
     ));
+    typing.command(ESCAPE);
+}
+
+/// 还只是一串小写字母的组字里来了大写字母：这是在打带大写的英文，整串交回原会话继续组字，
+/// 和开关关着时一样（`macOS`、`iPhone` 原样上屏），不会把中文候选连同大写字母上屏。
+#[test]
+fn a_capital_letter_moves_the_letters_to_the_original_session() {
+    let Some(typing) = typing() else { return };
+    for word in ["macOS", "iPhone", "gitHub"] {
+        let mut last = Value::Null;
+        for byte in word.bytes() {
+            last = typing.character(byte);
+            assert_eq!(last["handled"], true, "{word}: {last}");
+            assert!(last["commit"].is_null(), "{word}: {last}");
+        }
+        assert_eq!(last["view"]["editing_text"], word);
+        assert!(last["view"]["generation"].as_u64().unwrap() < RIME_GENERATION);
+        assert_eq!(texts(&last["view"])[0], word);
+        assert_eq!(typing.command(SPACE)["commit"], word);
+        assert!(idle(&typing.view()));
+    }
+    // 之后的小写字母照常归 librime。
+    let pinyin = typing.keys("ni")["view"].clone();
+    assert!(pinyin["generation"].as_u64().unwrap() >= RIME_GENERATION);
     typing.command(ESCAPE);
 }
