@@ -89,6 +89,12 @@ pub(crate) struct RimeStatus {
     pub is_ascii_punct: Bool,
 }
 
+/// 一份打开的配置；用完交还 `config_close`。
+#[repr(C)]
+pub(crate) struct RimeConfig {
+    pub ptr: *mut c_void,
+}
+
 /// 带 `data_size` 的结构体按 librime 的约定初始化：`data_size` 是其后内容的字节数。
 pub(crate) fn data_size<T>() -> c_int {
     (std::mem::size_of::<T>() - std::mem::size_of::<c_int>()) as c_int
@@ -115,6 +121,9 @@ pub(crate) mod slot {
     pub const SET_OPTION: usize = 27;
     pub const GET_OPTION: usize = 28;
     pub const SELECT_SCHEMA: usize = 34;
+    pub const SCHEMA_OPEN: usize = 35;
+    pub const CONFIG_CLOSE: usize = 37;
+    pub const CONFIG_GET_CSTRING: usize = 42;
     pub const GET_INPUT: usize = 69;
     pub const GET_CARET_POS: usize = 70;
     pub const SELECT_CANDIDATE: usize = 71;
@@ -157,6 +166,9 @@ pub(crate) struct Functions {
     pub set_option: unsafe extern "C" fn(SessionId, *const c_char, Bool),
     pub get_option: unsafe extern "C" fn(SessionId, *const c_char) -> Bool,
     pub select_schema: unsafe extern "C" fn(SessionId, *const c_char) -> Bool,
+    pub schema_open: unsafe extern "C" fn(*const c_char, *mut RimeConfig) -> Bool,
+    pub config_close: unsafe extern "C" fn(*mut RimeConfig) -> Bool,
+    pub config_get_cstring: unsafe extern "C" fn(*mut RimeConfig, *const c_char) -> *const c_char,
     pub get_input: unsafe extern "C" fn(SessionId) -> *const c_char,
     pub get_caret_pos: unsafe extern "C" fn(SessionId) -> usize,
     pub get_version: unsafe extern "C" fn() -> *const c_char,
@@ -226,6 +238,9 @@ impl Functions {
                 set_option: entry_at(slots, slot::SET_OPTION)?,
                 get_option: entry_at(slots, slot::GET_OPTION)?,
                 select_schema: entry_at(slots, slot::SELECT_SCHEMA)?,
+                schema_open: entry_at(slots, slot::SCHEMA_OPEN)?,
+                config_close: entry_at(slots, slot::CONFIG_CLOSE)?,
+                config_get_cstring: entry_at(slots, slot::CONFIG_GET_CSTRING)?,
                 get_input: entry_at(slots, slot::GET_INPUT)?,
                 get_caret_pos: entry_at(slots, slot::GET_CARET_POS)?,
                 get_version: entry_at(slots, slot::GET_VERSION)?,

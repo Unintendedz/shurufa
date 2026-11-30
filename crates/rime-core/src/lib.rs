@@ -151,9 +151,35 @@ impl Rime {
         owned(unsafe { (self.functions.get_version)() })
     }
 
-    /// 新建一个使用 `schema` 方案的会话。
+    /// 已部署的方案里有没有 `schema`：打开它编译后的配置，核对里面记的方案名。
+    ///
+    /// librime 选用一个不存在的方案也报成功，得到的是一个什么键都不处理的会话，所以建会话前先查。
+    #[allow(unsafe_code)]
+    fn has_schema(&self, schema: &CStr) -> bool {
+        let mut config = ffi::RimeConfig {
+            ptr: std::ptr::null_mut(),
+        };
+        // SAFETY: 两个字符串都以 NUL 结尾；`config` 只在打开成功后使用并且只关闭一次；
+        // 取回的字符串归配置所有，在关闭之前比较完。
+        unsafe {
+            if (self.functions.schema_open)(schema.as_ptr(), &mut config) == 0 {
+                return false;
+            }
+            let recorded =
+                (self.functions.config_get_cstring)(&mut config, c"schema/schema_id".as_ptr());
+            let found = !recorded.is_null() && CStr::from_ptr(recorded) == schema;
+            (self.functions.config_close)(&mut config);
+            found
+        }
+    }
+
+    /// 新建一个使用 `schema` 方案的会话；方案没有部署时报 [`Error::Schema`]。
     #[allow(unsafe_code)]
     pub fn create_session(self: &Arc<Self>, schema: &str) -> Result<Session, Error> {
+        let name = CString::new(schema).map_err(|_| Error::Schema(schema.to_owned()))?;
+        if !self.has_schema(&name) {
+            return Err(Error::Schema(schema.to_owned()));
+        }
         // SAFETY: librime 已启动。
         let id = unsafe { (self.functions.create_session)() };
         if id == 0 {
@@ -164,7 +190,6 @@ impl Rime {
             id,
             single_thread: PhantomData,
         };
-        let name = CString::new(schema).map_err(|_| Error::Schema(schema.to_owned()))?;
         // SAFETY: `id` 是刚创建的会话，`name` 是有效的 C 字符串。
         if unsafe { (self.functions.select_schema)(id, name.as_ptr()) } == 0 {
             return Err(Error::Schema(schema.to_owned()));

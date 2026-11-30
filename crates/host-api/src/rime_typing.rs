@@ -7,7 +7,7 @@
 //! 哪些动作归 librime、哪些仍归原会话，由 `HostSession::route` 决定；这里只处理归 librime 的那部分。
 //! 决策见 `.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md`。
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
 use msime_engine::host::Command;
@@ -31,7 +31,7 @@ pub(crate) struct RimeOptions {
 }
 
 /// 组字时仍交给 librime 的标点键：方案里可以手动键入的音节分隔符（`speller/delimiter` 的第二位）。
-/// 组字期间的视图在 `spelling_symbols` 里列出它，宿主据此把它当字符送来。
+/// 与原会话一样不列进 `spelling_symbols`，宿主照旧经标点入口送来。
 pub(crate) const COMPOSITION_SYMBOLS: &str = "'";
 
 /// librime 视图的代次起点。原会话的代次从小数往上数，两者不会相等，宿主比较代次时不会把
@@ -45,6 +45,35 @@ const ALL_CANDIDATES_LIMIT: usize = 512;
 const LAST_CANDIDATE: usize = 1 << 20;
 
 static RIME: OnceLock<Result<Arc<Rime>, String>> = OnceLock::new();
+
+/// 准备 librime 的用户目录：建好目录，并让其中的语法模型指向已安装的资源包。
+///
+/// 方案按 `grammar/language` 在用户目录里找 `<language>.gram`。`grammar` 是已安装的万象语法模型文件，
+/// 没装时为 `None`：这时方案照常工作，只是整句不带搭配分。这里只维护自己建的符号链接，
+/// 用户目录里同名的普通文件不动。
+pub(crate) fn prepare_user_data(
+    options: &RimeOptions,
+    grammar: Option<&Path>,
+) -> Result<(), String> {
+    let user = Path::new(&options.user_data);
+    for directory in [user, Path::new(&options.log)] {
+        std::fs::create_dir_all(directory)
+            .map_err(|error| format!("cannot create {}: {error}", directory.display()))?;
+    }
+    let Some((grammar, name)) = grammar.and_then(|path| Some((path, path.file_name()?))) else {
+        return Ok(());
+    };
+    let link = user.join(name);
+    match std::fs::symlink_metadata(&link) {
+        Ok(existing) if !existing.file_type().is_symlink() => return Ok(()),
+        Ok(_) if std::fs::read_link(&link).is_ok_and(|target| target == grammar) => return Ok(()),
+        Ok(_) => std::fs::remove_file(&link)
+            .map_err(|error| format!("cannot replace {}: {error}", link.display()))?,
+        Err(_) => {}
+    }
+    std::os::unix::fs::symlink(grammar, &link)
+        .map_err(|error| format!("cannot link {}: {error}", link.display()))
+}
 
 /// 一个会话的 librime 打字状态。
 pub(crate) struct RimeTyping {
@@ -141,13 +170,15 @@ impl RimeTyping {
 
         base.prediction = false;
         base.local_mode = "none".to_owned();
-        base.spelling_symbols = COMPOSITION_SYMBOLS.to_owned();
+        base.spelling_symbols.clear();
         base.dedicated_english = false;
         base.generation = self.generation;
         base.phrase_prefix = prefix.to_owned();
-        base.preedit = rest.to_owned();
-        base.reading = editing.to_owned();
-        base.display_reading = rest.to_owned();
+        // librime 用空格显示自动切分的音节边界；宿主一直显示的是 `'`，照旧。
+        base.preedit = rest.replace(' ', "'");
+        // `reading` 只给日文、韩文方案用（宿主见到它非空会拿它当组字文本），拼音留空。
+        base.reading.clear();
+        base.display_reading.clear();
         base.caret_position = self
             .session
             .caret()

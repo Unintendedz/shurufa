@@ -184,7 +184,10 @@ pub unsafe extern "C" fn msime_client_configure_neural_service(
                 .map_err(|error| format!("invalid neural configuration JSON: {error}"))?
         };
         with_session(handle, |session| {
-            let want_enabled = parsed.enabled.unwrap_or(true) && session.edition.id == "shurufa";
+            // librime 路径上候选由 librime 同步给出：不建神经服务客户端，也就不拉起服务进程。
+            let want_enabled = parsed.enabled.unwrap_or(true)
+                && session.edition.id == "shurufa"
+                && session.rime.is_none();
             let session_id = session.runtime.session_id();
             if !want_enabled {
                 session.runtime.set_neural_v2_enabled(false);

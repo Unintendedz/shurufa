@@ -270,6 +270,19 @@ fn deleting_a_learned_candidate_restores_the_default() {
     assert_eq!(texts(&typed(rime, "baozi"), 2), before);
 }
 
+/// 没有部署的方案建不出会话：librime 自己会给出一个什么键都不处理的空会话，这里拦下来。
+#[test]
+fn an_undeployed_schema_is_rejected() {
+    let Some((rime, _guard)) = fixture() else {
+        return;
+    };
+    assert!(matches!(
+        rime.create_session("no-such-schema"),
+        Err(Error::Schema(name)) if name == "no-such-schema"
+    ));
+    assert!(rime.create_session("shurufa").is_ok());
+}
+
 /// 本进程只能启动一次；重复启动报错而不是破坏已有状态。
 #[test]
 fn second_start_is_rejected() {

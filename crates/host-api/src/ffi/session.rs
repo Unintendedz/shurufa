@@ -145,8 +145,21 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
     // 设置页的候选预览不打字，不建 librime 会话。
     let rime = rime_options
         .filter(|_| usage != SessionUse::Preview)
-        .map(|options| crate::rime_typing::RimeTyping::create(&options))
-        .transpose()?;
+        .map(|options| {
+            let pack = ResourcePack::GrammarWanxiang;
+            let grammar = state_root.as_deref().and_then(|root| {
+                let artifact = pack.set().artifacts.first()?;
+                resource_packs::installed_file(root, pack, &artifact.name)
+            });
+            crate::rime_typing::prepare_user_data(&options, grammar.as_deref())?;
+            crate::rime_typing::RimeTyping::create(&options)
+        })
+        .transpose()
+        // librime 起不来（载荷缺失或损坏）时退回原有内核：换内核是可选项，不能因此打不了字。
+        .unwrap_or_else(|error| {
+            crate::diagnostics::report("librime core not started", &error);
+            None
+        });
     let view = match rime.as_ref() {
         Some(rime) => rime.view(runtime.view()),
         None => runtime.view(),

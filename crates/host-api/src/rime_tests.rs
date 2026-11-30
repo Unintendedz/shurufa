@@ -161,10 +161,13 @@ const NEXT_CANDIDATE: u32 = 102;
 fn composition_view_and_default_commit() {
     let Some(typing) = typing() else { return };
     let view = typing.keys("nihao")["view"].clone();
-    assert_eq!(view["preedit"], "ni hao");
+    assert_eq!(view["preedit"], "ni'hao");
     assert_eq!(view["editing_text"], "nihao");
     assert_eq!(view["caret_position"], 5);
-    assert_eq!(view["spelling_symbols"], "'");
+    // 与原会话的拼音视图一致：分隔符不列进 spelling_symbols，reading 两项留空。
+    assert_eq!(view["spelling_symbols"], "");
+    assert_eq!(view["reading"], "");
+    assert_eq!(view["display_reading"], "");
     assert_eq!(view["local_mode"], "none");
     assert_eq!(view["page"], 0);
     assert!(view.get("provisional").is_none(), "{view}");
@@ -205,6 +208,23 @@ fn default_commit_does_not_depend_on_timing() {
         assert_eq!(typing.view(), shown);
     }
     assert!(value(msime_client_take_neural_request(typing.handle)).is_null());
+    // 宿主照常请求启用神经服务：这条路径上不建客户端，也不拉起服务进程。
+    let config = br#"{"enabled":true}"#;
+    // SAFETY: 缓冲区在同步调用期间有效，不注册唤醒回调。
+    let neural = value(unsafe {
+        ffi::neural::msime_client_configure_neural_service(
+            typing.handle,
+            config.as_ptr(),
+            config.len(),
+            None,
+            std::ptr::null_mut(),
+        )
+    });
+    assert_eq!(
+        neural,
+        json!({"available": false, "enabled": false, "pid": 0})
+    );
+    assert_eq!(typing.view(), shown);
     assert_eq!(typing.command(SPACE)["commit"], "夜宵");
 
     // 键入后立刻确认，结果相同。
@@ -272,7 +292,7 @@ fn partial_selection_is_held_until_the_phrase_completes() {
     assert!(held["commit"].is_null(), "{held}");
     let view = &held["view"];
     assert_eq!(view["phrase_prefix"], "怎么");
-    assert_eq!(view["preedit"], "ge shi");
+    assert_eq!(view["preedit"], "ge'shi");
     assert_eq!(view["editing_text"], "geshi");
     assert_eq!(view["caret_position"], 5);
     assert_eq!(view["page"], 0);
@@ -406,9 +426,10 @@ fn snapshot_entry_points_share_the_path() {
     let view = unsafe { &*ffi::snapshot::shurufa_session_view(typing.handle, &mut error) };
     assert!(view.generation >= RIME_GENERATION);
     assert!(!view.provisional);
-    assert_eq!(text(view.preedit), "ju ni");
+    assert_eq!(text(view.preedit), "ju'ni");
     assert_eq!(text(view.editing_text), "juni");
-    assert_eq!(text(view.spelling_symbols), "'");
+    assert_eq!(text(view.spelling_symbols), "");
+    assert_eq!(text(view.reading), "");
     assert!(view.candidates_len > 0);
     // SAFETY: `candidates` 指向 `candidates_len` 个元素。
     let first = unsafe { &*view.candidates };
@@ -454,7 +475,7 @@ fn uppercase_entry_stays_with_the_original_session() {
 
     let pinyin = typing.character(b'b');
     assert!(pinyin["view"]["generation"].as_u64().unwrap() >= RIME_GENERATION);
-    assert_eq!(pinyin["view"]["spelling_symbols"], "'");
+    assert_eq!(pinyin["view"]["editing_text"], "b");
     typing.command(ESCAPE);
     assert!(idle(&typing.view()));
 }
@@ -511,4 +532,124 @@ fn digit_selection_finish_and_lifecycle() {
     assert_eq!(finished["handled"], true);
     assert_eq!(finished["commit"], "好的");
     assert!(idle(&finished["view"]));
+}
+
+/// 用户目录的准备：建目录，把语法模型链接到已安装的资源包；资源包换了位置就改链接，
+/// 用户自己放的同名文件不动，没装资源包时不留链接。
+#[test]
+fn user_data_is_prepared_before_librime_starts() {
+    let root = tempfile::tempdir().unwrap();
+    let options = rime_typing::RimeOptions {
+        library: String::new(),
+        shared_data: String::new(),
+        user_data: root.path().join("rime").to_str().unwrap().to_owned(),
+        log: root.path().join("rime/log").to_str().unwrap().to_owned(),
+        schema: "shurufa".to_owned(),
+    };
+    let link = root.path().join("rime/model.gram");
+    rime_typing::prepare_user_data(&options, None).unwrap();
+    assert!(root.path().join("rime/log").is_dir());
+    assert!(std::fs::symlink_metadata(&link).is_err());
+
+    let (first, second) = (
+        root.path().join("a/model.gram"),
+        root.path().join("b/model.gram"),
+    );
+    for pack in [&first, &second] {
+        std::fs::create_dir_all(pack.parent().unwrap()).unwrap();
+        std::fs::write(pack, pack.to_str().unwrap()).unwrap();
+    }
+    rime_typing::prepare_user_data(&options, Some(&first)).unwrap();
+    assert_eq!(std::fs::read_link(&link).unwrap(), first);
+    rime_typing::prepare_user_data(&options, Some(&first)).unwrap();
+    rime_typing::prepare_user_data(&options, Some(&second)).unwrap();
+    assert_eq!(std::fs::read_link(&link).unwrap(), second);
+
+    std::fs::remove_file(&link).unwrap();
+    std::fs::write(&link, "own").unwrap();
+    rime_typing::prepare_user_data(&options, Some(&first)).unwrap();
+    assert_eq!(std::fs::read_to_string(&link).unwrap(), "own");
+}
+
+/// 同一串拼音在两个内核上给宿主的视图：除了代次、会话号、总页数、拼写符号和候选编码，逐字段相同。
+/// 宿主按这些字段画组字与候选，哪一项对不上都会表现为显示或光标错位。
+#[test]
+fn composition_view_matches_the_original_session() {
+    let Some(typing) = typing() else { return };
+    let rime = typing.keys("nihao")["view"].clone();
+    typing.command(ESCAPE);
+
+    // 同一份随包资源上的原会话，作对照。
+    let state = tempfile::tempdir().unwrap();
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let request = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let handle = created["session"].as_u64().unwrap();
+    value(msime_client_focus(handle, true));
+    let mut legacy = Value::Null;
+    for byte in *b"nihao" {
+        legacy = value(msime_client_character(handle, byte, false))["view"].clone();
+    }
+    reply(msime_client_destroy(handle));
+
+    let differing = [
+        "generation",
+        "session",
+        "page_count",
+        "spelling_symbols",
+        "candidates",
+    ];
+    for (key, expected) in legacy.as_object().unwrap() {
+        if !differing.contains(&key.as_str()) {
+            assert_eq!(&rime[key], expected, "{key}");
+        }
+    }
+    assert_eq!(
+        rime.as_object().unwrap().keys().collect::<Vec<_>>(),
+        legacy.as_object().unwrap().keys().collect::<Vec<_>>()
+    );
+    let (first, expected) = (&rime["candidates"][0], &legacy["candidates"][0]);
+    for key in ["text", "annotation", "corrected", "highlighted", "source"] {
+        assert_eq!(first[key], expected[key], "{key}");
+    }
+    assert_eq!(first["id"]["index"], expected["id"]["index"]);
+}
+
+/// librime 起不来时会话照样建成，拼音由原有内核处理：换内核是可选项，不能因此打不了字。
+#[test]
+fn a_session_falls_back_when_librime_cannot_start() {
+    let Some(typing) = typing() else { return };
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let state = tempfile::tempdir().unwrap();
+    let request = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    // 本进程的 librime 已经启动，方案名不存在时建会话失败。
+    options["rime"] = json!({
+        "library": "/nonexistent/librime.1.dylib",
+        "shared_data": state.path(),
+        "user_data": state.path().join("rime"),
+        "log": state.path().join("rime/log"),
+        "schema": "no-such-schema",
+    });
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let handle = created["session"].as_u64().unwrap();
+    value(msime_client_focus(handle, true));
+    let mut view = Value::Null;
+    for byte in *b"nihao" {
+        view = value(msime_client_character(handle, byte, false))["view"].clone();
+    }
+    assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
+    assert_eq!(view["candidates"][0]["text"], "你好");
+    reply(msime_client_destroy(handle));
 }

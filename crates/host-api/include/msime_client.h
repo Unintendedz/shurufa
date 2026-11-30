@@ -89,7 +89,7 @@ char *msime_client_refresh_host(const uint8_t *path, size_t length);
  * 可选 rime={library, shared_data, user_data, log, schema}（前四项是绝对路径，library 指向 librime.1.dylib）：
  * 给出时本会话的拼音组字交给 librime——小写字母开始组字，组字期间的编辑、候选、选择、上屏与学习都在 librime 里，
  * 每次调用返回的视图就是最终结果，poll_neural 恒为未就绪。标点（先结束组字再按标点设置给出标点）、大写字母开头的
- * 临时英文、全半角与其余入口不变。组字期间 View.spelling_symbols 是音节分隔符 "'"，View.generation 不小于 2^40，
+ * 临时英文、全半角与其余入口不变。组字期间音节分隔符 "'" 照旧经标点入口送来并留在组字里，View.generation 不小于 2^40，
  * 候选的 id.index 是整代里的绝对序号。librime 在进程里只启动一次，路径以第一个带 rime 的会话为准。缺省时行为与此前相同。
  */
 char *msime_client_create(const uint8_t *options, size_t length);
