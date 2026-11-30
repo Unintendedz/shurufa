@@ -9,14 +9,14 @@ use std::path::{Path, PathBuf};
 const MAX_MRU_ENTRIES: usize = 512;
 
 #[derive(Default)]
-pub(crate) struct EmojiMruStore {
+pub struct EmojiMruStore {
     path: Option<PathBuf>,
     loaded: bool,
     entries: HashMap<String, String>,
 }
 
 impl EmojiMruStore {
-    pub(crate) fn configure(&mut self, path: Option<PathBuf>) {
+    pub fn configure(&mut self, path: Option<PathBuf>) {
         if self.path != path {
             self.path = path;
             self.loaded = false;
@@ -24,7 +24,7 @@ impl EmojiMruStore {
         }
     }
 
-    pub(crate) fn ensure_loaded(&mut self) {
+    pub fn ensure_loaded(&mut self) {
         if self.loaded {
             return;
         }
@@ -40,11 +40,11 @@ impl EmojiMruStore {
         }
     }
 
-    pub(crate) fn preferred(&self, anchor_word: &str) -> Option<&str> {
+    pub fn preferred(&self, anchor_word: &str) -> Option<&str> {
         self.entries.get(anchor_word).map(String::as_str)
     }
 
-    pub(crate) fn record(&mut self, anchor_word: &str, emoji: &str) {
+    pub fn record(&mut self, anchor_word: &str, emoji: &str) {
         if anchor_word.is_empty() || emoji.is_empty() {
             return;
         }

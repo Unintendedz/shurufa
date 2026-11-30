@@ -79,6 +79,7 @@ fn needs_dangling_segment_delimiter_backspace(raw: &str, caret: usize) -> bool {
 }
 
 mod emoji_mru;
+pub use emoji_mru::EmojiMruStore;
 mod engine;
 #[cfg(unix)]
 mod neural_client;

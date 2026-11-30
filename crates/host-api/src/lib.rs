@@ -536,7 +536,7 @@ impl HostSession {
     pub(crate) fn all_candidates(&mut self) -> msime_input_runtime::CandidateSnapshot {
         match self.rime.as_ref() {
             Some(rime) if self.runtime.is_idle() && rime.is_composing() => {
-                rime.all_candidates(self.runtime.session_id())
+                rime.all_candidates(self.runtime.session_id(), self.runtime.view().page_size)
             }
             _ => self.runtime.all_candidates(),
         }
@@ -1023,10 +1023,12 @@ impl HostSession {
         }
         let emoji_mru = (!options.user_data.is_empty())
             .then(|| std::path::PathBuf::from(&options.user_data).join("emoji_mru.json"));
-        self.runtime.set_inline_emoji_projection(
-            self.edition.id == "shurufa" && preferences.mixed_input.emoji,
-            emoji_mru,
-        );
+        let inline_emoji = self.edition.id == "shurufa" && preferences.mixed_input.emoji;
+        if let Some(rime) = self.rime.as_mut() {
+            rime.set_inline_emoji(inline_emoji, emoji_mru.clone());
+        }
+        self.runtime
+            .set_inline_emoji_projection(inline_emoji, emoji_mru);
         self.runtime
             .set_punctuation_marks(msime_client_core::punctuation::punctuation_marks(
                 &preferences,

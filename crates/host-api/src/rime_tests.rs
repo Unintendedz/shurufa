@@ -161,6 +161,11 @@ const BACKSPACE: u32 = 0;
 const NEXT_PAGE: u32 = 100;
 const PREVIOUS_PAGE: u32 = 101;
 const NEXT_CANDIDATE: u32 = 102;
+const PREVIOUS_CANDIDATE: u32 = 103;
+const MOVE_LEFT: u32 = 4;
+
+/// 候选行的 `source`：内联 Emoji（`CandidateSource::Emoji`）。
+const EMOJI: u8 = 6;
 
 /// 键入拼音后视图由 librime 给出：组字、候选、页与身份都齐全，空格上屏高亮项后回到空闲。
 #[test]
@@ -182,11 +187,19 @@ fn composition_view_and_default_commit() {
     let rows = view["candidates"].as_array().unwrap();
     assert_eq!(rows.len(), page_size);
     assert_eq!(rows[0]["text"], "你好");
-    for (index, row) in rows.iter().enumerate() {
-        assert_eq!(row["id"]["index"], index);
+    // 第 3 格是「你好」投影出的 Emoji：它不是 librime 的候选，身份另算；其余各格的绝对下标连续。
+    let mut index = 0;
+    for (position, row) in rows.iter().enumerate() {
+        if position == 2 {
+            assert_eq!(row["source"], EMOJI, "{row}");
+            assert!(row["id"]["index"].as_u64().unwrap() >= 1 << 32);
+        } else {
+            assert_eq!(row["id"]["index"], index);
+            index += 1;
+        }
         assert_eq!(row["id"]["generation"], view["generation"]);
         assert_eq!(row["id"]["session"], view["session"]);
-        assert_eq!(row["highlighted"], index == 0);
+        assert_eq!(row["highlighted"], position == 0);
     }
     assert_eq!(typing.view(), view, "读视图不改变视图");
 
@@ -1074,4 +1087,170 @@ fn lowercase_v_opens_the_calculator() {
     assert_eq!(composing["view"]["local_mode"], "none");
     assert_eq!(composing["view"]["editing_text"], "lv");
     typing.command(ESCAPE);
+}
+
+fn emojis(view: &Value) -> usize {
+    view["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|row| row["source"] == EMOJI)
+        .count()
+}
+
+/// 内联 Emoji：主推的那个投影在第 3 位，首位仍是中文，空格上屏的还是首选。Emoji 行不是 librime 的候选，
+/// 数字键、点选或把高亮移上去再按空格都上屏它并结束组字；置顶、以词定字对它不起作用。
+#[test]
+fn inline_emoji_is_projected_to_the_third_seat() {
+    let Some(typing) = typing() else { return };
+    let generation = |view: &Value| view["generation"].as_u64().unwrap();
+    let view = typing.keys("nihao")["view"].clone();
+    assert_eq!(emojis(&view), 1);
+    assert_eq!(view["candidates"][0]["text"], "你好");
+    assert_eq!(view["candidates"][0]["highlighted"], true);
+    assert_eq!(view["candidates"][2]["text"], "👋");
+    assert_eq!(view["candidates"][2]["source"], EMOJI);
+    assert_eq!(view["candidates"][2]["highlighted"], false);
+    assert_eq!(typing.command(SPACE)["commit"], "你好");
+
+    typing.keys("nihao");
+    let picked = typing.character(b'3');
+    assert_eq!(picked["commit"], "👋");
+    assert_eq!(picked["commit_context"]["typing_statistics"], false);
+    assert!(idle(&picked["view"]));
+
+    // 高亮可以移到 Emoji 行上，这时空格上屏它；再往后是 librime 的下一条候选。
+    typing.keys("nihao");
+    typing.command(NEXT_CANDIDATE);
+    let on_emoji = typing.command(NEXT_CANDIDATE)["view"].clone();
+    let highlighted: Vec<bool> = on_emoji["candidates"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["highlighted"] == true)
+        .collect();
+    assert_eq!(highlighted, [false, false, true, false, false, false]);
+    let past = typing.command(NEXT_CANDIDATE)["view"].clone();
+    assert_eq!(past["candidates"][3]["highlighted"], true);
+    assert_eq!(past["candidates"][3]["id"]["index"], 2);
+    typing.command(PREVIOUS_CANDIDATE);
+    assert_eq!(typing.command(SPACE)["commit"], "👋");
+
+    // 置顶、以词定字对 Emoji 行不起作用；按身份选择把它上屏，针对旧视图的身份被拒绝。
+    let old = typing.keys("nihao")["view"].clone();
+    let emoji = old["candidates"][2]["id"]["index"].as_u64().unwrap() as usize;
+    let pinned = value(msime_client_pin_candidate(
+        typing.handle,
+        generation(&old),
+        emoji,
+    ));
+    assert_eq!(pinned["handled"], true);
+    assert_eq!(texts(&pinned["view"]), texts(&old));
+    let edge = value(msime_client_select_edge(
+        typing.handle,
+        generation(&pinned["view"]),
+        emoji,
+        0,
+    ));
+    assert!(edge["commit"].is_null());
+    assert_eq!(edge["view"]["editing_text"], "nihao");
+    let stale = reply(msime_client_select(typing.handle, generation(&old), emoji));
+    assert_eq!(stale["ok"], false, "{stale}");
+    let selected = value(msime_client_select(
+        typing.handle,
+        generation(&edge["view"]),
+        emoji,
+    ));
+    assert_eq!(selected["commit"], "👋");
+    assert!(idle(&selected["view"]));
+
+    // 固定排位优先：第 3 位被固定时 Emoji 让到后面最近的空位。
+    let view = typing.keys("nihao")["view"].clone();
+    let third = view["candidates"][3]["text"].as_str().unwrap().to_owned();
+    let fixed = value(msime_client_fix_candidate_position(
+        typing.handle,
+        generation(&view),
+        view["candidates"][3]["id"]["index"].as_u64().unwrap() as usize,
+        3,
+    ))["view"]
+        .clone();
+    assert_eq!(fixed["candidates"][2]["text"], third.as_str());
+    assert_eq!(fixed["candidates"][2]["fixed_position"], 3);
+    assert_eq!(fixed["candidates"][3]["source"], EMOJI);
+    value(msime_client_clear_candidate_position(
+        typing.handle,
+        generation(&fixed),
+        fixed["candidates"][2]["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    typing.command(ESCAPE);
+}
+
+/// 同词的备选 Emoji 放在第 2 页开头，选过的备选下次成为主推；翻页不重不漏。
+/// Emoji 只锚在盖住整段输入的候选上：前缀候选（`xiaogouhenkeai` 里的「小狗」）不带。
+#[test]
+fn inline_emoji_alternates_follow_the_preference() {
+    let Some(typing) = typing() else { return };
+    let first = typing.keys("yijiaren")["view"].clone();
+    assert_eq!(first["candidates"][2]["source"], EMOJI);
+    let primary = first["candidates"][2]["text"].as_str().unwrap().to_owned();
+    let second = typing.command(NEXT_PAGE)["view"].clone();
+    assert_eq!(second["page"], 1);
+    assert_eq!(emojis(&second), 2);
+    assert_eq!(second["candidates"][0]["source"], EMOJI);
+    assert_eq!(second["candidates"][0]["highlighted"], true);
+    let alternate = second["candidates"][0]["text"].as_str().unwrap().to_owned();
+    assert_ne!(alternate, primary);
+    let mut pages = texts(&first);
+    pages.extend(texts(&second));
+    assert_eq!(pages, all_texts(&typing)[..pages.len()]);
+    assert_eq!(texts(&typing.command(PREVIOUS_PAGE)["view"]), texts(&first));
+    typing.command(NEXT_PAGE);
+
+    // 高亮在第 2 页的第一格（备选 Emoji）上：空格上屏它，下次它就是主推。
+    assert_eq!(typing.command(SPACE)["commit"], alternate.as_str());
+    let again = typing.keys("yijiaren")["view"].clone();
+    assert_eq!(again["candidates"][2]["text"], alternate.as_str());
+    typing.command(ESCAPE);
+
+    let partial = typing.keys("xiaogouhenkeai")["view"].clone();
+    assert_eq!(partial["candidates"][1]["text"], "小狗");
+    assert_eq!(emojis(&partial), 0, "{partial}");
+    typing.command(ESCAPE);
+}
+
+/// 字形筛选里、光标不在末尾时没有 Emoji；偏好里关掉内联 Emoji 的会话不投影。
+#[test]
+fn inline_emoji_respects_the_filter_the_caret_and_the_switch() {
+    let Some(typing) = typing() else { return };
+    assert_eq!(emojis(&typing.keys("nihao")["view"]), 1);
+    let filtering = typing.character(TAB)["view"].clone();
+    assert_eq!(emojis(&filtering), 0);
+    assert_eq!(filtering["candidates"][2]["id"]["index"], 2);
+    assert_eq!(emojis(&typing.command(BACKSPACE)["view"]), 1);
+    assert_eq!(emojis(&typing.command(MOVE_LEFT)["view"]), 0);
+    typing.command(ESCAPE);
+
+    let resources =
+        SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
+    let user = USER.get().and_then(Option::as_ref).unwrap();
+    let state = tempfile::tempdir().unwrap();
+    let request = json!({"resources": resources, "state_root": state.path(), "edition": "shurufa"})
+        .to_string();
+    // SAFETY: UTF-8 缓冲区在同步调用期间有效。
+    let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
+    options["rime"] = rime_options(user.path());
+    options["preferences"]["mixed_input"]["emoji"] = json!(false);
+    let document = options.to_string();
+    // SAFETY: 同上。
+    let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
+    let handle = created["session"].as_u64().unwrap();
+    value(msime_client_focus(handle, true));
+    let mut view = Value::Null;
+    for byte in *b"nihao" {
+        view = value(msime_client_character(handle, byte, false))["view"].clone();
+    }
+    assert!(view["generation"].as_u64().unwrap() >= RIME_GENERATION);
+    assert_eq!(view["candidates"][0]["text"], "你好");
+    assert_eq!(emojis(&view), 0);
+    reply(msime_client_destroy(handle));
 }

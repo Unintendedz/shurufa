@@ -137,13 +137,11 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
 
     let emoji_mru = (!options.user_data.is_empty())
         .then(|| std::path::PathBuf::from(&options.user_data).join("emoji_mru.json"));
-    runtime.set_inline_emoji_projection(
-        edition.id == "shurufa" && applied.mixed_input.emoji,
-        emoji_mru,
-    );
+    let inline_emoji = edition.id == "shurufa" && applied.mixed_input.emoji;
+    runtime.set_inline_emoji_projection(inline_emoji, emoji_mru.clone());
 
     // 设置页的候选预览不打字，不建 librime 会话。
-    let rime = rime_options
+    let mut rime = rime_options
         .filter(|_| usage != SessionUse::Preview)
         .map(|options| {
             let pack = ResourcePack::GrammarWanxiang;
@@ -160,6 +158,9 @@ pub(crate) fn create_session(bytes: &[u8], usage: SessionUse) -> Result<Value, S
             crate::diagnostics::report("librime core not started", &error);
             None
         });
+    if let Some(rime) = rime.as_mut() {
+        rime.set_inline_emoji(inline_emoji, emoji_mru);
+    }
     let view = match rime.as_ref() {
         Some(rime) => rime.view(runtime.view(), options.tab_stroke_filter),
         None => runtime.view(),
