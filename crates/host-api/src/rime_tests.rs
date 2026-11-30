@@ -997,3 +997,49 @@ fn select_edge_commits_one_character() {
     );
     assert!(idle(&edge["view"]));
 }
+
+/// 空闲时的小写 `v` 仍是原会话的计算与数字入口；`v` 后紧接字母时是拼音，连同 `v` 一起交给 librime。
+#[test]
+fn lowercase_v_opens_the_calculator() {
+    let Some(typing) = typing() else { return };
+    let entered = typing.character(b'v');
+    assert_eq!(entered["handled"], true);
+    assert_eq!(entered["view"]["local_mode"], "expression");
+    assert!(entered["view"]["generation"].as_u64().unwrap() < RIME_GENERATION);
+    let mut view = Value::Null;
+    for byte in "12*3".bytes() {
+        view = typing.character(byte)["view"].clone();
+    }
+    assert_eq!(view["preedit"], "v12*3");
+    assert_eq!(texts(&view)[0], "36");
+    assert_eq!(typing.command(SPACE)["commit"], "36");
+    assert!(idle(&typing.view()));
+
+    // 日期也从这里来。
+    typing.character(b'v');
+    for byte in "2026.11.4".bytes() {
+        view = typing.character(byte)["view"].clone();
+    }
+    assert!(
+        texts(&view).iter().any(|text| text == "2026年11月4日"),
+        "{view}"
+    );
+    typing.command(ESCAPE);
+    assert!(idle(&typing.view()));
+
+    // `v` 后面直接跟字母：原会话的入口取消，两个字母都在 librime 的组字里。
+    typing.character(b'v');
+    let pinyin = typing.character(b'i');
+    assert_eq!(pinyin["handled"], true);
+    assert_eq!(pinyin["view"]["local_mode"], "none");
+    assert_eq!(pinyin["view"]["editing_text"], "vi");
+    assert!(pinyin["view"]["generation"].as_u64().unwrap() >= RIME_GENERATION);
+    typing.command(ESCAPE);
+    assert!(idle(&typing.view()));
+
+    // 组字里的 v 是 ü，不进入口。
+    let composing = typing.keys("lv");
+    assert_eq!(composing["view"]["local_mode"], "none");
+    assert_eq!(composing["view"]["editing_text"], "lv");
+    typing.command(ESCAPE);
+}

@@ -412,6 +412,9 @@ enum Route {
     Rime,
     /// 组字中的标点：librime 先结束组字，再由原会话的标点设置给出紧随其后的标点。
     FinishRimeThenPunctuation,
+    /// 原会话停在小写 `v` 的计算与数字入口上、紧接着来了小写字母：这不是算式而是拼音，
+    /// 取消入口，把 `v` 连同这个字母交给 librime。
+    PinyinAfterV,
 }
 
 impl HostSession {
@@ -444,10 +447,25 @@ impl HostSession {
             return Route::Legacy;
         };
         if !self.runtime.is_idle() {
-            return Route::Legacy;
+            let letter =
+                matches!(action, Action::Character { value, .. } if value.is_ascii_lowercase());
+            let view = self.runtime.view();
+            return if letter && view.local_mode == "expression" && view.editing_text == "v" {
+                Route::PinyinAfterV
+            } else {
+                Route::Legacy
+            };
         }
         let composing = rime.is_composing();
         match action {
+            // 空闲时的小写 `v` 是原会话的计算与数字入口（`v1+2*3`、`v123`、`v2026.11.4`）：全拼里没有以 v 开头的音节。
+            Action::Character { value: b'v', .. }
+                if !composing
+                    && self.options.local_expression
+                    && self.options.local_expression_lowercase_entry =>
+            {
+                Route::Legacy
+            }
             // 空闲时只有小写字母开始拼音组字；大写字母仍按原会话的规则处理（Shift 字母进临时英文等）。
             Action::Character { value, .. } if composing || value.is_ascii_lowercase() => {
                 Route::Rime
@@ -496,6 +514,17 @@ impl HostSession {
             .then(|| std::path::PathBuf::from(&self.options.stroke_dictionary));
         let rime = self.rime.as_mut().ok_or("librime session is not active")?;
         rime.dispatch(action, base, dictionary.as_deref())
+    }
+
+    fn pinyin_after_v(&mut self, action: Action) -> Result<Transition, String> {
+        self.runtime
+            .dispatch(Action::Command(Command::Cancel))
+            .map_err(|error| error.to_string())?;
+        self.dispatch_rime(Action::Character {
+            value: b'v',
+            shift: false,
+        })?;
+        self.dispatch_rime(action)
     }
 
     /// 展开网格用的整代候选，随当前归属取。
@@ -2615,6 +2644,9 @@ pub(crate) fn dispatch_session_transition(
             .map_err(|e| e.to_string()),
         Route::Rime => session
             .dispatch_rime(action)
+            .map(|transition| (transition, Some(DispatchFacts::default()))),
+        Route::PinyinAfterV => session
+            .pinyin_after_v(action)
             .map(|transition| (transition, Some(DispatchFacts::default()))),
         Route::FinishRimeThenPunctuation => {
             session
