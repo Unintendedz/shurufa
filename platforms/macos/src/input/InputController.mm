@@ -17,6 +17,7 @@
 #import "../core/ClientDictionaryRuntime.h"
 #import "../settings/AppearancePreferences.h"
 #import "InputMenu.h"
+#import "../neural/ChimeSuggestion.h"
 #import "../settings/PreferencesWindowController.h"
 #import "../core/SharedVoicePreferences.h"
 #import "../voice/VoiceProviderOptions.h"
@@ -1365,6 +1366,23 @@ static CGFloat MSIMEPreeditSlotWidth(void *) { return MSIMEPreeditCaretGap; }
 @property(nonatomic, copy) NSColor *lineColor;
 @end
 
+@interface MSIMEChimeButton : NSButton
+@property(nonatomic) BOOL modelHighlighted;
+- (void)applyTokens:(const msime::mac::SkinTokens &)tokens;
+@end
+@implementation MSIMEChimeButton
+- (BOOL)acceptsFirstMouse:(NSEvent *)event { (void)event; return YES; }
+- (BOOL)acceptsFirstResponder { return NO; }
+- (BOOL)isAccessibilitySelected { return self.modelHighlighted; }
+- (void)resetCursorRects { [self addCursorRect:self.bounds cursor:NSCursor.pointingHandCursor]; }
+- (void)applyTokens:(const msime::mac::SkinTokens &)tokens {
+    self.attributedTitle = [[NSAttributedString alloc] initWithString:self.title attributes:@{
+        NSFontAttributeName:self.font, NSForegroundColorAttributeName:SkinColor(self.modelHighlighted ? tokens.selectedText : tokens.text)}];
+    self.layer.backgroundColor = self.modelHighlighted ? SkinColor(tokens.selected).CGColor : nil;
+    self.layer.cornerRadius = tokens.selectedRadius;
+}
+@end
+
 @implementation MSIMECandidateHeaderLineView
 - (void)setLineColor:(NSColor *)value { _lineColor = [value copy]; self.needsDisplay = YES; }
 - (NSView *)hitTest:(NSPoint)point { (void)point; return nil; }
@@ -1555,6 +1573,11 @@ static NSImage *MSIMECandidateLogoImage() {
 
 @implementation MSIMEInputController {
     MSIMEClientSession *_session;
+    NSDictionary *_chimeIdentity;
+    __weak id _chimeClient;
+    NSString *_chimeText;
+    unsigned short _chimeEntryArrow;
+    CGFloat _chimeReservedWidth;
     uint64_t _dictionarySessionLastUse;
     // Stands in for TISEnableInputSource when set, so a test can see which opt-in mode a scheme change enables.
     OSStatus (^_optInInputModeEnabler)(NSString *identifier);
@@ -7797,6 +7820,7 @@ static BOOL MSIMEFrontmostApplicationOwnsFullscreenDisplay(void) {
     if (_focusPending) [self prepareSession];
     [self syncPageSize];
     // 展开的候选网格开着时先归它，它不认的键已经收起网格，往下照常处理。
+    if ([self handleChimeKey:event]) return YES;
     if (_expandedCandidates && [self handleExpandedCandidateEvent:event client:sender]) return YES;
     NSUInteger deletionSlot = MSIMECandidateDeletionSlot(event);
     if (_panel.isVisible && deletionSlot != NSNotFound) {
@@ -9390,6 +9414,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
 
 // 候选窗同步显隐：_panel.isVisible 立即是新状态，键盘和指针路由从不等动画。皮肤包写了的动效只加在图层上，见 MSIMECandidateMotion。
 - (void)hideCandidatePanel:(const char *)reason {
+    [self clearChimeSuggestion];
     [_candidatePointerMenu dismiss];
     _candidateTransitionFrames = nil;
     [self stopCandidateFrameAnimation];
@@ -9405,6 +9430,148 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     if (_candidateMotion) [_candidateMotion hidePanel:_panel animation:_renderedCandidateAnimation allowExit:allowExit];
     else [_panel orderOut:nil];
     if (wasVisible && _candidateMotion) [self logCandidateMotion];
+}
+
+- (void)clearChimeSuggestion {
+    _chimeIdentity = nil;
+    _chimeClient = nil;
+    _chimeText = nil;
+    _chimeEntryArrow = 0;
+    _chimeReservedWidth = 0;
+}
+
+- (BOOL)chimeEligible {
+    // librime 只在持有组字时使用高位代次（rime_typing::GENERATION_BASE）。临时英文等宿主模式走原会话。
+    if (@available(macOS 14.0, *)) {
+        return _activeClient && _session && (!MSIMEFocusedController || MSIMEFocusedController == self) &&
+            _viewState.focused && _viewState.identityValid &&
+            _viewState.generation >= (UINT64_C(1) << 40) && _viewState.editingText.length >= 2 &&
+            !_appearance.englishMode && !_glossSenses && ![_viewState.preedit containsString:@"｜"] &&
+            !(_fieldTraits & MSIME_TRAIT_SECURE) && ![self secureEventInputActive];
+    }
+    return NO;
+}
+
+- (void)requestChime:(NSString *)keys current:(BOOL (^)(void))current reply:(void (^)(NSString *))reply {
+    [[MSIMEChimeSuggestion shared] suggest:keys current:current reply:reply];
+}
+
+- (BOOL)currentChimeIdentity:(NSDictionary *)identity {
+    return identity && identity == _chimeIdentity && _chimeClient == _activeClient && [self chimeEligible] &&
+        _viewState.session == [identity[@"session"] unsignedLongLongValue] &&
+        [_viewState.editingText isEqual:identity[@"keys"]] && [(_viewState.phrasePrefix ?: @"") isEqual:identity[@"prefix"]];
+}
+
+- (void)synchronizeChimeSuggestion {
+    if (![self chimeEligible]) { [self clearChimeSuggestion]; return; }
+    // 移动编号高亮或翻页也会刷新 librime 的代次；拼音、已选前缀和客户程序相同即可沿用整句。
+    if ([self currentChimeIdentity:_chimeIdentity]) return;
+    NSString *keys = _viewState.editingText;
+    NSDictionary *identity = @{@"session": @(_viewState.session), @"keys": keys, @"prefix": _viewState.phrasePrefix ?: @""};
+    if (_chimeClient != _activeClient || ![_chimeIdentity[@"session"] isEqual:identity[@"session"]]) _chimeReservedWidth = 0;
+    _chimeText = nil;
+    _chimeEntryArrow = 0;
+    _chimeIdentity = identity;
+    _chimeClient = _activeClient;
+    __weak MSIMEInputController *weakSelf = self;
+    BOOL (^current)(void) = ^BOOL{ return [weakSelf currentChimeIdentity:identity]; };
+    [self requestChime:keys current:current reply:^(NSString *word) {
+        MSIMEInputController *c = weakSelf;
+        if (!current() || !word.length) return;
+        c->_chimeText = [word copy];
+        if ([c visibleChimeText].length) [c renderCandidates];
+    }];
+}
+
+- (NSString *)visibleChimeText {
+    if (!_chimeText.length) return nil;
+    const BOOL traditional = _appearance.traditionalOutput && _viewState.scriptConversion;
+    NSString *word = MSIMEChineseOutputString(_chimeText, traditional);
+    for (const auto &row : _viewState.candidates) if ([MSIMEChineseOutputString(row.text, traditional) isEqual:word]) return nil;
+    return word;
+}
+
+- (BOOL)acceptChimeSuggestion {
+    if (![self currentChimeIdentity:_chimeIdentity] || !_panel.isVisible || ![self visibleChimeText].length) return NO;
+    const auto *snapshot = [_session selectChime:_chimeText generation:_viewState.generation error:nil];
+    [self clearChimeSuggestion];
+    if (!snapshot || !snapshot->handled) { [self renderCandidates]; return NO; }
+    [self applyTransitionSnapshot:snapshot overrideCommit:nil];
+    return YES;
+}
+
+- (void)chooseChime:(NSButton *)button {
+    if (button.superview == MSIMECandidateControlsView(_panel.contentView) &&
+        button.cell.representedObject == _chimeIdentity) {
+        [self reportPointerToLifecycle];
+        [self acceptChimeSuggestion];
+    }
+}
+
+- (BOOL)handleChimeKey:(NSEvent *)event {
+    if (!_panel.isVisible || ![self visibleChimeText].length || ![self chimeEligible]) return NO;
+    const auto mods = event.modifierFlags & (NSEventModifierFlagShift | NSEventModifierFlagControl |
+                                              NSEventModifierFlagOption | NSEventModifierFlagCommand);
+    const auto key = event.keyCode;
+    if (!mods && _chimeEntryArrow && (key == kVK_Space || key == kVK_Return || key == kVK_ANSI_KeypadEnter)) {
+        [self acceptChimeSuggestion];
+        return YES;
+    }
+    if (!mods && [_appearance navigationEnabled:@"arrows"] && (key == kVK_UpArrow || key == kVK_DownArrow)) {
+        if (event.isARepeat) return _chimeEntryArrow != 0;
+        if (key == kVK_DownArrow && !_chimeEntryArrow && !_expandedCandidates && [self expandedCandidatesOffered]) return NO;
+        NSArray *rows = _viewState.visibleCandidatesArray();
+        NSDictionary *edge = key == kVK_UpArrow ? rows.firstObject : rows.lastObject;
+        const NSUInteger columns = MAX((NSUInteger)1, (NSUInteger)_appearance.pageSize);
+        const BOOL atEdge = _expandedCandidates ? (key == kVK_UpArrow ? _expandedCursor < columns :
+            _expandedCursor + columns >= _expandedCandidates.count) : MSIMEStrictBoolean(edge[@"highlighted"]);
+        if (_chimeEntryArrow) {
+            const BOOL returning = key != _chimeEntryArrow;
+            _chimeEntryArrow = 0;
+            [self renderCandidates];
+            // 反向回到原来那项；沿原方向再按一次就交回原导航，能继续跨页。
+            return returning;
+        }
+        if (atEdge) {
+            _chimeEntryArrow = key;
+            [self renderCandidates];
+            return YES;
+        }
+    }
+    if (_chimeEntryArrow) { _chimeEntryArrow = 0; [self renderCandidates]; }
+    return NO;
+}
+
+- (void)addChimeButton:(NSString *)word to:(NSView *)container frame:(NSRect)frame font:(NSFont *)font
+                   skin:(const msime::mac::ResolvedSkin &)skin {
+    MSIMEChimeButton *button = [[MSIMEChimeButton alloc] initWithFrame:frame];
+    button.identifier = @"chime-suggestion";
+    button.tag = -7;
+    button.bordered = NO;
+    button.alignment = NSTextAlignmentLeft;
+    button.lineBreakMode = NSLineBreakByTruncatingTail;
+    button.target = self;
+    button.action = @selector(chooseChime:);
+    button.cell.representedObject = _chimeIdentity;
+    button.modelHighlighted = _chimeEntryArrow != 0;
+    NSString *label = [@"模型建议　" stringByAppendingString:word];
+    button.title = label;
+    button.font = font;
+    button.wantsLayer = YES;
+    [button applyTokens:skin.tokens];
+    button.accessibilityLabel = label;
+    button.toolTip = label;
+    [container addSubview:button];
+}
+
+- (NSSize)chimeSizeFor:(NSString *)word font:(NSFont *)font scale:(CGFloat)scale inset:(CGFloat)inset available:(CGFloat)available {
+    if (word.length) {
+        CGFloat text = [[@"模型建议　" stringByAppendingString:word] sizeWithAttributes:@{ NSFontAttributeName:font }].width;
+        _chimeReservedWidth = MAX(_chimeReservedWidth, ceil(text) + 2 * inset + 8 * scale);
+    }
+    // 首次出现才留位；继续键入时先清文字，保留本次组字的空间，避免编号行来回移动。
+    if (!_chimeReservedWidth) return NSZeroSize;
+    return NSMakeSize(MIN(floor(available / 2), _chimeReservedWidth), ceil(font.ascender - font.descender + 9 * scale));
 }
 
 - (void)showCandidatePanel {
@@ -9767,7 +9934,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
         frame.origin.x += padding.left - inset;
         frame.origin.y += padding.bottom - verticalInset;
         // 预编辑行距只移动首行控件，列表翻页与分隔线仍贴着候选区域。
-        const BOOL listControl = [child isKindOfClass:MSIMECandidatePagerButton.class] ||
+        const BOOL listControl = [child isKindOfClass:MSIMEChimeButton.class] || [child isKindOfClass:MSIMECandidatePagerButton.class] ||
             [child isKindOfClass:MSIMECandidateExpandToggleButton.class] ||
             [child.identifier isEqual:@"candidate-pager-divider"];
         if (!listControl && ![child.identifier isEqual:@"candidate-expanded-viewport"] &&
@@ -9957,7 +10124,11 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     const CGFloat preeditWidth = preedit.length ? ceil([preedit sizeWithAttributes:@{NSFontAttributeName:preeditFont}].width) + 4 * scale + MSIMEPreeditCaretGap + preeditMargin.left + preeditMargin.right : 0;
     const CGFloat headerWidth = 2 * inset + logoWidth + preeditWidth + (preedit.length && pageControls ? indicatorGap : 0) + controlsWidth;
 
-    const CGFloat width = ceil(MAX(headerWidth, grid.rowsWidth));
+    [self synchronizeChimeSuggestion];
+    NSString *chime = [self visibleChimeText];
+    if (!chime.length) _chimeEntryArrow = 0;
+    const NSSize chimeSize = [self chimeSizeFor:chime font:font scale:scale inset:inset available:NSWidth(rowVisible)];
+    const CGFloat width = ceil(MAX(chimeSize.width, MAX(headerWidth, grid.rowsWidth)));
     const NSUInteger visibleRows = MIN(windowRows, rows - _expandedFirstRow);
     if (!_expandedScrollsViewport) _expandedVisibleRows = visibleRows;
     if (!_expandedScrollsViewport || _expandedViewportHeight <= 0)
@@ -9972,16 +10143,16 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     _panel.opaque = NO;
     _panel.backgroundColor = NSColor.clearColor;
     const CGFloat decorationHeight = decorationImage ? MAX(0.0, skin.decorationTopDip) : 0.0;
-    const CGFloat height = rowsHeight + 2 * verticalInset + decorationHeight + headerHeight + bodyRowGap;
+    const CGFloat height = rowsHeight + chimeSize.height + 2 * verticalInset + decorationHeight + headerHeight + bodyRowGap;
     const CGFloat headerBottom = height - verticalInset - decorationHeight - headerHeight;
     // 候选窗口只在补齐画布与阴影留白后调整尺寸，避免每次组字先缩小再撑高。
     MSIMECandidateChromeView *content = [self candidateChromeWithFrame:NSMakeRect(0, 0, width, height) skin:skin];
     content.candidateContentView.clipsToBounds = YES;
-    content.candidateRowsRect = NSMakeRect(inset, verticalInset,
+    content.candidateRowsRect = NSMakeRect(inset, verticalInset + chimeSize.height,
         MAX(0.0, width - 2 * inset - toggle.column() - scrollerPadding), rowsHeight);
     content.candidateRowsTouchTop = headerHeight == 0 && bodyRowGap == 0;
     MSIMEExpandedCandidateScrollView *viewport = [[MSIMEExpandedCandidateScrollView alloc]
-        initWithFrame:NSMakeRect(0, verticalInset, MAX(0.0, width - toggle.column()), rowsHeight)];
+        initWithFrame:NSMakeRect(0, verticalInset + chimeSize.height, MAX(0.0, width - toggle.column()), rowsHeight)];
     viewport.clipsToBounds = YES;
     [viewport configureRowOffsets:rowOffsets width:NSWidth(viewport.frame)];
     _expandedScrollView = viewport;
@@ -10000,7 +10171,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
             MSIMECandidateButton *button = [controller candidateButtonFor:entries[index] geometry:geometry slot:slot number:number
                 font:font numberFont:numberFont glossFont:glossFont scale:scale vertical:NO action:@selector(selectExpandedCandidate:)];
             button.tag = (NSInteger)index;
-            button.candidateHighlighted = index == controller->_expandedCursor;
+            button.candidateHighlighted = !controller->_chimeEntryArrow && index == controller->_expandedCursor;
             button.frame = NSMakeRect(inset + cell.x, documentHeight - top - cell.y - cell.height, cell.width, cell.height);
             [buttons addObject:button];
         }
@@ -10041,6 +10212,8 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     };
     viewport.hasMoreRows = NO;
     [content.candidateContentView addSubview:viewport];
+    if (chime.length) [self addChimeButton:chime to:content.candidateContentView
+        frame:NSMakeRect(inset, verticalInset, width - 2 * inset, chimeSize.height) font:font skin:skin];
     const CGFloat controlsBottom = headerBottom + preeditMargin.bottom + floor((headerContentHeight - headerRow) / 2);
     const CGFloat collapseLeft = width - inset - arrowWidth;
     if (skinToggle) {
@@ -10288,7 +10461,13 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
                                                              minimumWidth:MAX(0.0, MAX(skin.minWidthDip, skin.decorationWidthDip) - canvasExtra)
                                                             reservesGloss:YES pagerWidth:listPager.column + toggle.column()];
     // 共享窄列可含半点 DIP，先取整总宽，避免 AppKit 调整内容宽度后按钮离右边多出半点。
-    const CGFloat width = skinExpand ? ceil(pageGeometry.width) : pageGeometry.width + (compactExpand ? arrowWidth : 0);
+    [self synchronizeChimeSuggestion];
+    NSString *chime = [self visibleChimeText];
+    if (!chime.length) _chimeEntryArrow = 0;
+    const NSSize chimeSize = [self chimeSizeFor:chime font:font scale:scale inset:inset available:NSWidth(rowVisible)];
+    const CGFloat chimeHeight = chimeSize.height;
+    const CGFloat listWidth = skinExpand ? ceil(pageGeometry.width) : pageGeometry.width + (compactExpand ? arrowWidth : 0);
+    const CGFloat width = MAX(listWidth, chimeSize.width);
     const CGFloat headerArrowWidth = arrowWidth;
     const BOOL headerLogo = logo != nil;
     const CGFloat headerLogoWidth = headerLogo ? logoWidth : 0;
@@ -10303,14 +10482,14 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     _panel.backgroundColor = NSColor.clearColor;
     // The band above the card that the decoration stands in, transparent; none without an image to put there, as on Windows.
     const CGFloat decorationHeight = decorationImage ? MAX(0.0, skin.decorationTopDip) : 0.0;
-    const CGFloat height = pageGeometry.rowsHeight + listPager.row + 2 * verticalInset + decorationHeight + headerHeight + bodyRowGap;
+    const CGFloat height = pageGeometry.rowsHeight + listPager.row + chimeHeight + 2 * verticalInset + decorationHeight + headerHeight + bodyRowGap;
     const CGFloat headerBottom = height - verticalInset - decorationHeight - headerHeight;
     // 释义回复不改变候选身份与窗口结构；尺寸一致时原地重绘，翻页或布局变化仍完整重建并撤下旧按钮。
     const auto previousShadow = [_panel.contentView isKindOfClass:MSIMECandidateChromeView.class]
         ? ((MSIMECandidateChromeView *)_panel.contentView).shadowOuterInsets : msime::mac::SkinInsets{};
     const NSSize previousContentSize = NSMakeSize(_panel.frame.size.width - previousShadow.left - previousShadow.right,
         _panel.frame.size.height - previousShadow.top - previousShadow.bottom);
-    if (!skin.canvas && MSIMEOnlyCandidateTranslationsChanged(previousRenderedState, _viewState) &&
+    if (!chimeHeight && !skin.canvas && MSIMEOnlyCandidateTranslationsChanged(previousRenderedState, _viewState) &&
         [_panel.contentView isKindOfClass:MSIMECandidateChromeView.class] &&
         NSEqualSizes(previousContentSize, NSMakeSize(width, height))) {
         MSIMECandidateChromeView *content = (id)_panel.contentView;
@@ -10384,7 +10563,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     // 候选窗口只在补齐画布与阴影留白后调整尺寸，避免每次组字先缩小再撑高。
     MSIMECandidateChromeView *content = [self candidateChromeWithFrame:NSMakeRect(0, 0, width, height) skin:skin];
     content.candidateContentView.clipsToBounds = NO;
-    content.candidateRowsRect = NSMakeRect(inset, verticalInset + listPager.row, pageGeometry.lineWidth, pageGeometry.rowsHeight);
+    content.candidateRowsRect = NSMakeRect(inset, verticalInset + listPager.row + chimeHeight, pageGeometry.lineWidth, pageGeometry.rowsHeight);
     content.candidateRowsTouchTop = headerHeight == 0 && bodyRowGap == 0;
     NSUInteger slot = 0;
     const CGFloat rowsTop = headerBottom - bodyRowGap;
@@ -10394,6 +10573,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
                                                          number:[NSString stringWithFormat:@"%lu", (unsigned long)(slot + 1)]
                                                            font:font numberFont:numberFont glossFont:glossFont scale:scale
                                                        vertical:vertical action:@selector(selectCandidate:)];
+        if (_chimeEntryArrow) button.candidateHighlighted = NO;
         [self configureCandidateMenu:button candidate:candidate];
         button.tag = (NSInteger)slot;
         // The frame is the laid out row, so a wrapped line is inside the area that takes the click.
@@ -10401,8 +10581,10 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
         ++slot;
         [content.candidateContentView addSubview:button];
     }
+    if (chime.length) [self addChimeButton:chime to:content.candidateContentView
+        frame:NSMakeRect(inset, verticalInset, width - 2 * inset, chimeHeight) font:font skin:skin];
     if (listPageControls) {
-        const CGFloat bottom = vertical ? inset + scale : rowsTop - pageGeometry.rowsHeight + listPager.marginBottom;
+        const CGFloat bottom = vertical ? inset + scale + chimeHeight : rowsTop - pageGeometry.rowsHeight + listPager.marginBottom;
         const CGFloat left = vertical ? inset + pageGeometry.textLeft - (listPager.buttonWidth - listPager.glyphWidth()) / 2
                                      : width - inset - listPager.marginRight - 2 * listPager.buttonWidth - listPager.gap;
         for (NSUInteger direction = 0; direction < 2; ++direction) {
@@ -10612,7 +10794,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
     if (!panelWasVisible) _announcedCandidate = nil;
     NSString *announcement = nil;
     for (NSView *subview in MSIMECandidateControlSubviews(_panel.contentView))
-        if ([subview isKindOfClass:MSIMECandidateButton.class] && subview.isAccessibilitySelected) {
+        if (([subview isKindOfClass:MSIMECandidateButton.class] || [subview isKindOfClass:MSIMEChimeButton.class]) && subview.isAccessibilitySelected) {
             announcement = subview.accessibilityLabel;
             break;
         }
@@ -10698,6 +10880,7 @@ static const char *MSIMEMotionPresetName(msime::mac::SkinAnimationPreset preset)
         if (([child.identifier isEqual:@"candidate-page-indicator"] || [child.identifier isEqual:@"candidate-caret-edit-hint"]) &&
             [child isKindOfClass:NSTextField.class])
             ((NSTextField *)child).textColor = SkinColor(tokens.number);
+        if ([child isKindOfClass:MSIMEChimeButton.class]) { [(MSIMEChimeButton *)child applyTokens:tokens]; continue; }
         // 首行的输入状态和两条细线用次要色，细线再淡一些；装饰和云候选预览用强调色。
         if ([child.identifier isEqual:@"candidate-status"] && [child isKindOfClass:NSTextField.class])
             ((NSTextField *)child).textColor = [SkinColor(tokens.number) colorWithAlphaComponent:tokens.number.a * 0.8];

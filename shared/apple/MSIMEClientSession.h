@@ -83,6 +83,7 @@ typedef void (^MSIMEVoiceProviderPhase)(NSUInteger phase);
                                                      hasPreceding:(BOOL)hasPreceding
                                                      literalASCII:(BOOL)literalASCII
                                                             error:(NSError **)error;
+- (nullable const ShurufaTransitionSnapshot *)selectChime:(NSString *)text generation:(uint64_t)generation error:(NSError **)error;
 - (nullable const ShurufaTransitionSnapshot *)selectSnapshotGeneration:(uint64_t)generation
                                                                  index:(NSUInteger)index
                                                                  error:(NSError **)error;

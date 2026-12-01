@@ -809,6 +809,8 @@ add_executable(candidate-row-layout-test tests/candidate/CandidateRowLayoutTest.
 target_link_libraries(candidate-row-layout-test PRIVATE ${MSIME_CONTROLLER_TEST_LIBS})
 target_compile_options(candidate-row-layout-test PRIVATE -fobjc-arc -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME candidate-row-layout COMMAND candidate-row-layout-test)
+add_test(NAME chime-suggestion-flow COMMAND candidate-row-layout-test --chime "$<TARGET_BUNDLE_DIR:MSIMEClientInputMethod>")
+set_tests_properties(chime-suggestion-flow PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
 add_test(NAME candidate-user-geometry COMMAND candidate-row-layout-test --user-geometry)
 add_test(NAME candidate-host-appearance COMMAND candidate-row-layout-test --host-appearance)
 # 光标后编辑：视图字段、首行右侧的提示和首选开头画淡。
@@ -1100,7 +1102,7 @@ foreach(msime_target IN LISTS MSIME_TYPING_EFFECT_TARGETS)
      AND NOT "src/settings/ShuangpinKeymapPanel.mm" IN_LIST msime_target_sources)
     continue()
   endif()
-  target_sources(${msime_target} PRIVATE src/input/TypingEffectPanel.mm src/candidate/CandidateMotion.mm)
+  target_sources(${msime_target} PRIVATE src/input/TypingEffectPanel.mm src/candidate/CandidateMotion.mm src/neural/ChimeSuggestion.mm)
   # CandidateMotion.mm 用 ImageIO 读 APNG 装饰图的各帧。
   target_link_libraries(${msime_target} PRIVATE "-framework QuartzCore" "-framework ImageIO")
 endforeach()

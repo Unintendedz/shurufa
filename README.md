@@ -99,7 +99,7 @@ Shurufa 是我自己用的 macOS 中文输入法，结合了[水杉输入法](ht
 
 ## librime 内核（试用，默认关闭）
 
-11 月下旬对一批打字问题的诊断结论是：自研内核加异步神经重排这个结构本身不稳——打分没有共同刻度、首选随回包时机变、学习与呈现脱节（详见[决策笔记](.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)）。所以正在把拼音组字换成 [librime](https://github.com/rime/librime)：组字、候选、选择、上屏和学习都由它一处负责，候选是同步给出的，同样的输入每次得到同样的结果。
+11 月下旬的诊断发现，自研内核的首选会随神经回包时机改变，学习记录也可能与实际选择脱节。切换到 librime 后，组字、编号候选、高亮与学习由同一个会话负责，按空格即可确认当前高亮项。[内核决策](.agents/notes/proposed/architecture/2026-11-29-librime-input-core.md)
 
 装机产物里已经带上了这条路径，但默认不启用。打开和关闭：
 
@@ -110,7 +110,8 @@ killall Shurufa                                                            # 重
 ```
 
 - **是什么**：librime 1.17.0 官方构建加自有的最小方案 `resources/rime/shurufa.schema.yaml`（全拼，只用 librime 内置组件和语法模型插件，不装载任何脚本），词库是万象拼音 v18.1.14，语法模型沿用已安装的 `wanxiang-lts-zh-hans.gram`。用户词典在 `~/Library/Application Support/Shurufa/rime/`，与原有内核的学习数据互不影响。
-- **不变的**：标点（中文标点、成对、锁定）、全半角、中英文空格、大写字母开头的临时英文、候选窗、语音，仍走原来的代码。
+- **本地整句建议**。Apple Silicon、macOS 14 及以上在候选窗底部显示独立的「模型建议」行。Chime 使用随包的 12 层权重，根据当前拼音在后台生成整句。建议与当前页候选重复时省略。可以点选该行，也可以从第一项按 `↑` 移入，再按空格或回车确认。末项的 `↓` 在无需展开网格时也可移入。数字键始终选择原来编号的候选。分段选词时，已经确认的前缀一起上屏。
+- **不变的**：标点（中文标点、成对、锁定）、全半角、中英文空格、大写字母开头的临时英文和语音仍走原来的代码。
 - **Tab 字形筛选**：组字时按 `Tab` 进入，之后的小写字母按笔画（`h/s/p/n/z/d/x`）或部件筛候选的第一个字，规则和笔画词库与原有内核是同一份；先选过一段词之后按 `Tab` 同样进入筛选。
 - **自己的词库**：`python3 scripts/migrate_rime_user_pack.py` 把原有内核里批量导入的词（万象词库没有的那些）生成为 `~/Library/Application Support/Shurufa/rime/shurufa_user.dict.yaml`，重启输入法后由 librime 编译挂载；这个文件可以手工增删。原有内核逐条学到的词和调频记录不迁移，librime 从实际选择重新学。
 - **固定排位与置顶**：候选可以固定在某段拼音的第 1–5 位（置顶即第 1 位），存在 `~/Library/Application Support/Shurufa/rime/fixed_positions.json`；这是显示上的摆放，不改变 librime 的排序与学习。

@@ -33,6 +33,8 @@ The speech recognition models are not part of this application; the settings pag
 
 The source tree retains each upstream notice. This collection is not a license-completeness or redistribution-authorization assessment; nested archives and distribution-specific dependencies must retain their own terms. The pinned resource hashes are verified before packaging, and the downloaded resource packs are verified against the same pinned hashes before they are used.
 
+* Chime v0.21.0 的解码器、Qwen3 派生模型和基础词典，以及 Apple MLX 0.32.2、mlx-rs 0.34.0 与 mlx-sys 0.7.0，用于本机整句建议。Chime 的许可、资源署名和 MLX 许可见 Contents/Resources/Chime/licenses。readings.tsv 取自下面万象单字表，按 Shurufa 方案去除声调并保留全拼异写。
+
 * 语法模型查询与编码逻辑移植自 lotem/librime-octagram，提交 57d18b9f58e5284bd891d559f6bdd16cf60341e9，Copyright (c) 2014, RIME Developers，BSD-3-Clause（librime-octagram-BSD-3-Clause.txt）。
 * librime 路径随包的载荷（Contents/Frameworks/librime.1.dylib、Contents/Frameworks/rime-plugins/librime-octagram.dylib、Contents/Resources/Rime）：
   - librime 1.17.0 官方 macOS 构建，Copyright (c) 2014, RIME Developers，BSD-3-Clause（librime-BSD-3-Clause.txt）；其中静态链接的 glog、LevelDB、marisa-trie、yaml-cpp、OpenCC 与 Boost 的许可证见 librime-ThirdPartyNotices.txt。

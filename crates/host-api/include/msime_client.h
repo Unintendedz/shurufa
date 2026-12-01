@@ -1129,6 +1129,8 @@ const ShurufaTransitionSnapshot *shurufa_session_character(uint64_t session, uin
 const ShurufaTransitionSnapshot *shurufa_session_command(uint64_t session, uint32_t command, char **error_out);
 const ShurufaTransitionSnapshot *shurufa_session_punctuation(uint64_t session, uint8_t ascii, uint32_t preceding, bool has_preceding, bool ascii_literal, char **error_out);
 const ShurufaTransitionSnapshot *shurufa_session_select(uint64_t session, uint64_t generation, size_t index, char **error_out);
+/* 点击或键盘确认无编号的 Chime 建议，text 只包含当前待选段。代次失效时拒绝提交。 */
+const ShurufaTransitionSnapshot *shurufa_session_select_chime(uint64_t session, uint64_t generation, const uint8_t *text, size_t length, char **error_out);
 const ShurufaTransitionSnapshot *shurufa_session_select_any(uint64_t session, uint64_t generation, size_t index, char **error_out);
 const ShurufaTransitionSnapshot *shurufa_session_select_edge(uint64_t session, uint64_t generation, size_t index, uint8_t edge, char **error_out);
 const ShurufaTransitionSnapshot *shurufa_session_focus(uint64_t session, bool focused, char **error_out);

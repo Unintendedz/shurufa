@@ -63,6 +63,9 @@ lipo "$rime/librime/dist/lib/rime-plugins/librime-octagram.dylib" -thin arm64 \
   -output "$bundle/Contents/Frameworks/rime-plugins/librime-octagram.dylib"
 rsync -a --delete --exclude '*.gram' "$rime/template/" "$bundle/Contents/Resources/Rime/"
 
+# Chime 使用与权重配套的拼音索引和 Metal 运行库，键入时只访问包内资源。
+"$(brew --prefix python@3.14)/bin/python3.14" scripts/prepare_chime.py "$bundle/Contents"
+
 signing_name="${SHURUFA_SIGNING_NAME:-Shurufa Local Signing}"
 find_identity() { security find-certificate -c "$signing_name" -Z 2>/dev/null | awk '/^SHA-1 hash:/{print $3; exit}'; }
 identity="$(find_identity)"
@@ -83,6 +86,9 @@ if [[ -f "$bundle/Contents/Helpers/ShurufaNeuralService" ]]; then
 fi
 codesign --force --sign "$identity" "$bundle/Contents/Frameworks/rime-plugins/librime-octagram.dylib"
 codesign --force --sign "$identity" "$bundle/Contents/Frameworks/librime.1.dylib"
+codesign --force --sign "$identity" "$bundle/Contents/Frameworks/libjaccl.dylib"
+codesign --force --sign "$identity" "$bundle/Contents/Frameworks/libmlx.dylib"
+codesign --force --sign "$identity" "$bundle/Contents/Helpers/ShurufaChime"
 codesign --force --deep --sign "$identity" --entitlements "$entitlements" "$bundle"
 codesign --verify --deep --strict "$bundle"
 
@@ -99,6 +105,17 @@ rime_check() {
   fi
 }
 rime_check --set resources/eval/rime-smoke-v1.tsv
+"$(brew --prefix python@3.14)/bin/python3.14" - "$bundle/Contents" <<'PY'
+import pathlib, platform, subprocess, sys
+if int(platform.mac_ver()[0].split('.')[0]) < 14:
+    print('skipped: Chime 整句服务需要 macOS 14 或以上')
+    sys.exit(0)
+contents = pathlib.Path(sys.argv[1])
+result = subprocess.run([contents/'Helpers/ShurufaChime', contents/'Resources/Chime'],
+                        input='dangqianma\n', text=True, capture_output=True, check=True, timeout=60)
+if result.stdout.splitlines() != ['当前吗']:
+    raise SystemExit('Chime 装包检查失败，真实模型没有返回预期整句')
+PY
 wanxiang_gram="$HOME/Library/Application Support/Shurufa/resource-packs/grammar-model-wanxiang/wanxiang-lts-zh-hans.gram"
 if [[ -f "$wanxiang_gram" ]]; then
   rime_check --grammar "$wanxiang_gram" --set resources/eval/rime-smoke-grammar-v1.tsv

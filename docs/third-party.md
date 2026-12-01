@@ -1,5 +1,9 @@
 # 第三方组件清单
 
+## Chime 离线拼音模型
+
+`ShurufaChime` 使用 Chime `v0.21.0` 的 Rust 解码器、发行包内的 12 层 Qwen3 派生权重和基础词典。Chime 代码采用 MIT 或 Apache-2.0，基础权重来源和词典的第三方署名随包保存在 `Contents/Resources/Chime/licenses/NOTICE`。Apple MLX `0.32.2` 使用 MIT 许可，`mlx-rs 0.34.0` 与 `mlx-sys 0.7.0` 使用 MIT 或 Apache-2.0。万象单字读音表按 Shurufa 全拼方案转换成无声调拼写，沿用万象词库的 CC BY 4.0 署名。[固定资源](../resources/chime.lock.json) · [Chime 发行版](https://github.com/tyrchen/chime/releases/tag/v0.21.0)
+
 这份清单回答「这个项目用了谁的代码和数据、各自什么许可」。它是仓库级的索引；各平台打包时实际生成的通知文件另有位置，见末尾的[通知文件在哪](#通知文件在哪)。
 
 清单不替代许可证审计。它记录已知的来源与条款，并明确标出尚未记录的部分——后者同样重要，因为一份看起来完整、实则有空白的清单比承认空白更危险。

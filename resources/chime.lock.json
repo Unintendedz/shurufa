@@ -1,0 +1,10 @@
+{
+  "commit": "bf1ba4c5fbcc39d81e44f5bc17c0c1df1577999a",
+  "version": "0.21.0",
+  "artifacts": {
+    "source.tar.gz": ["https://codeload.github.com/tyrchen/chime/tar.gz/bf1ba4c5fbcc39d81e44f5bc17c0c1df1577999a", "f656e9174b14abdb407797b9cc2a5e139743df4b39c3d83c038789d468b9d97c"],
+    "release.zip": ["https://github.com/tyrchen/chime/releases/download/v0.21.0/Chime-v0.21.0-macos-arm64.zip", "22781569aa0f78de805108c477e39f3d40b3291623ecc201ff1f0df3119c2315"],
+    "mlx-sys.crate": ["https://static.crates.io/crates/mlx-sys/mlx-sys-0.7.0.crate", "da965f83ce211b80f9b681d9bbd6fa625fe6bb2e659ba7bc55dd95eea8d3b028"],
+    "mlx-metal.whl": ["https://files.pythonhosted.org/packages/f7/ab/ba1952908c5d2a5070cf1cfbfea0161c4751ea62299e2776819810917483/mlx_metal-0.32.2-py3-none-macosx_14_0_arm64.whl", "3825fff379dbc107dd3413e564a06caeaa24819910ec49c0439e454c06a1b9b8"]
+  }
+}

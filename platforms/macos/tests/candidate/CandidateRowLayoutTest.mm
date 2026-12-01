@@ -2384,11 +2384,193 @@ static void TestCaretEditSuffix(RowLayoutClient *client)
     appearance.showsCandidatePreedit = YES;
 }
 
+@interface ChimeFlowController : MSIMEInputController
+@property(nonatomic, strong) MSIMEChimeSuggestion *service;
+@property(nonatomic) BOOL secure;
+@property(nonatomic) BOOL holdReply;
+@property(nonatomic, copy) void (^delayedReply)(NSString *);
+@end
+@implementation ChimeFlowController
+- (void)requestChime:(NSString *)keys current:(BOOL (^)(void))current reply:(void (^)(NSString *))reply {
+    if (self.holdReply) { self.delayedReply = reply; return; }
+    [self.service suggest:keys current:current reply:reply];
+}
+- (BOOL)secureEventInputActive { return self.secure; }
+- (void)synchronizeCandidateServices {}
+@end
+
+@interface ChimeFlowClient : RowLayoutClient
+@property(nonatomic, strong) NSMutableArray<NSString *> *commits;
+@end
+@implementation ChimeFlowClient
+- (void)insertText:(id)text replacementRange:(NSRange)range {
+    (void)range;
+    [self.commits addObject:[text isKindOfClass:NSAttributedString.class] ? [text string] : text];
+}
+@end
+
+// 用实际随包模型、librime、原生面板和宿主选择路径回放。只有客户程序和它的空用户目录是测试专用的。
+static int TestChimeFlow(NSString *bundlePath) {
+    if (@available(macOS 14.0, *)) {} else { fprintf(stderr, "skipped: Chime 要求 macOS 14 或以上\n"); return 77; }
+    NSString *contents = [bundlePath stringByAppendingPathComponent:@"Contents"];
+    NSFileManager *fm = NSFileManager.defaultManager;
+    if (![fm isExecutableFileAtPath:[contents stringByAppendingPathComponent:@"Helpers/ShurufaChime"]]) {
+        fprintf(stderr, "skipped: 请先构建完整的 Shurufa.app\n"); return 77;
+    }
+    NSString *state = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+    assert([fm createDirectoryAtPath:state withIntermediateDirectories:YES attributes:nil error:nil]);
+    NSError *error = nil;
+    NSString *resources = [contents stringByAppendingPathComponent:@"Resources/EngineResources"];
+    NSData *request = [NSJSONSerialization dataWithJSONObject:@{@"resources":resources, @"state_root":state, @"edition":@"shurufa"} options:0 error:&error];
+    char *prepared = msime_client_prepare_host((const uint8_t *)request.bytes, request.length);
+    assert(prepared);
+    NSData *response = [NSData dataWithBytes:prepared length:strlen(prepared)];
+    msime_client_string_free(prepared);
+    NSDictionary *document = [NSJSONSerialization JSONObjectWithData:response options:0 error:&error];
+    NSMutableDictionary *options = [document[@"value"] mutableCopy];
+    assert(options);
+    options[@"edition"] = @"shurufa";
+    options[@"rime"] = @{@"library":[contents stringByAppendingPathComponent:@"Frameworks/librime.1.dylib"],
+        @"shared_data":[contents stringByAppendingPathComponent:@"Resources/Rime"],
+        @"user_data":[state stringByAppendingPathComponent:@"rime"], @"log":state, @"schema":@"shurufa"};
+    MSIMEClientSession *session = [[MSIMEClientSession alloc] initWithOptions:options error:&error];
+    assert(session && [session setFocused:YES error:&error]);
+    ChimeFlowController *controller = [ChimeFlowController new];
+    controller.service = [[MSIMEChimeSuggestion alloc] initWithContentsURL:[NSURL fileURLWithPath:contents]];
+    ChimeFlowClient *client = [ChimeFlowClient new];
+    client.commits = [NSMutableArray array];
+    NSRect screen = NSScreen.mainScreen.visibleFrame;
+    client.caret = NSMakeRect(NSMidX(screen), NSMidY(screen), 1, 20);
+    NSString *suite = [@"dev.shurufa.test.chime." stringByAppendingString:NSUUID.UUID.UUIDString];
+    NSUserDefaults *prefs = [[NSUserDefaults alloc] initWithSuiteName:suite];
+    MSIMEAppearancePreferences *appearance = [[MSIMEAppearancePreferences alloc] initWithDefaults:prefs];
+    appearance.englishMode = NO;
+    VisibleRowLayoutPanel *panel = [[VisibleRowLayoutPanel alloc] initWithContentRect:NSZeroRect
+        styleMask:NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel backing:NSBackingStoreBuffered defer:NO];
+    [controller setValue:appearance forKey:@"appearance"];
+    [controller setValue:client forKey:@"activeClient"];
+    [controller setValue:panel forKey:@"panel"];
+    [controller setValue:session forKey:@"session"];
+    auto type = [&](const char *keys) {
+        for (; *keys; ++keys) assert([session typeASCII:*keys shift:NO error:nil]);
+        [controller setValue:[session viewWithError:nil] forKey:@"view"];
+        [controller renderCandidates];
+    };
+    auto button = [&]() -> MSIMEChimeButton * {
+        for (NSView *v in MSIMECandidateControlSubviews(panel.contentView)) if ([v.identifier isEqual:@"chime-suggestion"]) return (id)v;
+        return nil;
+    };
+    auto waitRow = [&]() -> MSIMEChimeButton * {
+        NSDate *end = [NSDate dateWithTimeIntervalSinceNow:20];
+        while (!button() && end.timeIntervalSinceNow > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+        assert(button() && [button().accessibilityLabel containsString:@"当前吗"]);
+        return button();
+    };
+    auto key = [&](unsigned short code, NSString *characters, BOOL repeat = NO) {
+        return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+            windowNumber:0 context:nil characters:characters charactersIgnoringModifiers:characters isARepeat:repeat keyCode:code];
+    };
+    type("dangqianma");
+    NSDictionary *before = [session viewWithError:nil];
+    MSIMEChimeButton *old = waitRow();
+    assert([before[@"candidates"] isEqual:[session viewWithError:nil][@"candidates"]]);
+    NSSize reserved = [controller chimeSizeFor:@"合成的较长整句建议" font:old.font scale:1 inset:4 available:160];
+    assert(reserved.width <= 80 && reserved.height > 0);
+    assert(NSEqualSizes(reserved, [controller chimeSizeFor:nil font:old.font scale:1 inset:4 available:160]));
+    MSIMECandidateButton *numbered = CandidateButton(panel.contentView, 0);
+    CGFloat beforeGap = NSMinY(numbered.frame) - NSMaxY(old.frame);
+    auto skin = [appearance candidateWindowSkinForDark:NO];
+    skin.canvas.emplace(); skin.canvas->lineGap = 19;
+    [controller configureCanvasForContent:(MSIMECandidateChromeView *)panel.contentView skin:skin dark:NO inset:4 preeditVisible:YES];
+    assert(NSMinY(numbered.frame) - NSMaxY(old.frame) == beforeGap);
+    [controller renderCandidates];
+    old = waitRow();
+    [old performClick:nil];
+    assert([client.commits.lastObject isEqual:@"当前吗"] && client.commits.count == 1);
+    [controller chooseChime:old];
+    assert(client.commits.count == 1);
+    type("dangqianma"); waitRow();
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700") client:client]);
+    assert(button().isAccessibilitySelected);
+    MSIMEChimeButton *selectedRow = button();
+    selectedRow.attributedTitle = [[NSAttributedString alloc] initWithString:selectedRow.title
+        attributes:@{ NSForegroundColorAttributeName:NSColor.magentaColor }];
+    [controller refreshCandidateSkin];
+    assert(![[selectedRow.attributedTitle attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:nil] isEqual:NSColor.magentaColor]);
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700", YES) client:client] && button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_DownArrow, @"\uf701") client:client] && !button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700") client:client] && button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_Return, @"\r") client:client]);
+    assert([client.commits.lastObject isEqual:@"当前吗"] && client.commits.count == 2);
+    type("dangqianma"); waitRow();
+    NSString *first = [session viewWithError:nil][@"candidates"][0][@"text"];
+    assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client]);
+    assert([client.commits.lastObject isEqual:first] && client.commits.count == 3);
+    type("dangqianma"); waitRow();
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700") client:client]);
+    assert([controller handleKeyEvent:key(kVK_ANSI_2, @"2") client:client]);
+    NSDictionary *partial = [session viewWithError:nil];
+    assert([partial[@"phrase_prefix"] isEqual:before[@"candidates"][1][@"text"]]);
+    assert(client.commits.count == 3);
+    [controller dispatchCommand:MSIME_CANCEL];
+    type("wodangqianma");
+    NSDictionary *wo = nil;
+    for (NSDictionary *row in [session allCandidatesWithError:nil][@"candidates"]) {
+        if ([row[@"text"] isEqual:@"我"]) { wo = row[@"id"]; break; }
+    }
+    assert(wo && [controller dispatchSelectGeneration:[wo[@"generation"] unsignedLongLongValue] index:[wo[@"index"] unsignedIntegerValue]]);
+    assert([[session viewWithError:nil][@"phrase_prefix"] isEqual:@"我"]);
+    [waitRow() performClick:nil];
+    assert([client.commits.lastObject isEqual:@"我当前吗"] && client.commits.count == 4);
+    // 连续同向点按穿过模型行后仍能跨页，反向则回到进来前的编号候选。
+    appearance.vertical = YES;
+    type("dangqianma"); waitRow();
+    NSUInteger slots = [[session viewWithError:nil][@"candidates"] count];
+    for (NSUInteger i = 1; i < slots; ++i) assert([controller dispatchCommand:MSIME_NEXT_CANDIDATE]);
+    assert([controller handleKeyEvent:key(kVK_DownArrow, @"\uf701") client:client] && button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_DownArrow, @"\uf701") client:client]);
+    assert([[session viewWithError:nil][@"page"] integerValue] == 1 && !button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700") client:client] && button().isAccessibilitySelected);
+    assert([controller handleKeyEvent:key(kVK_UpArrow, @"\uf700") client:client]);
+    assert([[session viewWithError:nil][@"page"] integerValue] == 0 && !button().isAccessibilitySelected);
+    [controller dispatchCommand:MSIME_CANCEL];
+    appearance.vertical = NO;
+    controller.holdReply = YES;
+    type("dangqianma");
+    assert(controller.delayedReply && !button());
+    assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client]);
+    controller.delayedReply(@"当前吗");
+    assert(![controller valueForKey:@"chimeText"] && [client.commits.lastObject isEqual:first] && client.commits.count == 5);
+    controller.secure = YES;
+    type("dangqianma");
+    assert(![controller valueForKey:@"chimeIdentity"]);
+    [controller dispatchCommand:MSIME_CANCEL];
+    // 首次进程退出后保持同一串拼音，退避到期应自动得到第二次结果。
+    NSString *mock = [state stringByAppendingPathComponent:@"helper-recovery"];
+    NSString *bin = [mock stringByAppendingPathComponent:@"Helpers"];
+    NSString *data = [mock stringByAppendingPathComponent:@"Resources/Chime"];
+    assert([fm createDirectoryAtPath:bin withIntermediateDirectories:YES attributes:nil error:nil]);
+    assert([fm createDirectoryAtPath:data withIntermediateDirectories:YES attributes:nil error:nil]);
+    NSString *script = @"#!/bin/sh\nIFS= read -r key\nprintf x >> \"$1/starts\"\nif [ ! -f \"$1/once\" ]; then touch \"$1/once\"; exit 1; fi\nprintf '测试\\n'\n";
+    assert([fm createFileAtPath:[bin stringByAppendingPathComponent:@"ShurufaChime"] contents:[script dataUsingEncoding:NSUTF8StringEncoding]
+        attributes:@{NSFilePosixPermissions:@0755}]);
+    MSIMEChimeSuggestion *recovering = [[MSIMEChimeSuggestion alloc] initWithContentsURL:[NSURL fileURLWithPath:mock]];
+    __block NSString *retried = nil;
+    [recovering suggest:@"ceshi" current:^BOOL{return YES;} reply:^(NSString *word){ retried = word; }];
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:12];
+    while (!retried && until.timeIntervalSinceNow > 0) [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    assert([retried isEqual:@"测试"] && [fm contentsAtPath:[data stringByAppendingPathComponent:@"starts"]].length == 2);
+    [prefs removePersistentDomainForName:suite];
+    [fm removeItemAtPath:state error:nil];
+    return 0;
+}
+
 int main(int argc, char **argv)
 {
     @autoreleasepool
     {
         [NSApplication sharedApplication];
+        if (argc == 3 && std::string(argv[1]) == "--chime") return TestChimeFlow(@(argv[2]));
         // 动效需要独立的主事件循环，避免大布局矩阵的旧窗口回调占用计时阶段。
         if (argc == 2 && std::string(argv[1]) == "--declared-motion") {
             RowLayoutClient *client = [RowLayoutClient new];

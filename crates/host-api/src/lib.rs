@@ -2646,6 +2646,16 @@ pub(crate) fn dispatch_session_transition(
     action: Action,
     host: Option<lifecycle::InputClass>,
 ) -> Result<(Transition, Option<u32>), String> {
+    dispatch_with_external_commit(session, action, host, None)
+}
+
+/// 无编号的宿主候选可随清除组字动作提交。上屏上下文、生命周期反馈与普通选词走同一出口。
+fn dispatch_with_external_commit(
+    session: &mut HostSession,
+    action: Action,
+    host: Option<lifecycle::InputClass>,
+    external: Option<(String, OutputContext)>,
+) -> Result<(Transition, Option<u32>), String> {
     // 大写锁定改道先于其余处理，后面看到的都是改道后的动作。
     let action = session.caps_lock_punctuation(action);
     let action = session.runtime.candidate_shortcut(action);
@@ -2717,6 +2727,10 @@ pub(crate) fn dispatch_session_transition(
     };
     // 报错前 runtime 可能已经改了组字，生命周期照样收尾。
     let (mut result, rime_facts) = session.lifecycle_on_error(pending, result)?;
+    if let Some((text, context)) = external.filter(|_| result.handled) {
+        result.commit = Some(text);
+        result.commit_context = Some(context);
+    }
     // Text the Engine generated (a calculator result, a command, a mention) was picked, not typed, and stays out of the statistics the way it stays out of learning.
     let counts_as_typing = result
         .commit_context

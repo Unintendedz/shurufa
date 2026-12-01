@@ -421,6 +421,43 @@ fn editing_commands_and_focus_loss() {
     typing.command(ESCAPE);
 }
 
+/// 建议不占编号，但必须生成有效的选择提交及输出上下文。
+#[test]
+fn chime_commit_observes_generation_and_keeps_output_context() {
+    let Some(typing) = typing() else { return };
+    let current = typing.keys("dangqianma");
+    let generation = current["view"]["generation"].as_u64().unwrap();
+    let text = "当前吗";
+    let pick = |generation| {
+        // SAFETY: 文本在同步调用期间有效，测试不要求分配错误字符串。
+        unsafe {
+            ffi::snapshot::shurufa_session_select_chime(
+                typing.handle,
+                generation,
+                text.as_ptr(),
+                text.len(),
+                std::ptr::null_mut(),
+            )
+        }
+    };
+    assert!(pick(generation - 1).is_null());
+    let selected = pick(generation);
+    assert!(!selected.is_null());
+    // SAFETY: 会话仍在，同一缓冲区尚未收到下一次派发。
+    let selected = unsafe { &*selected };
+    assert!(selected.handled && selected.has_commit && selected.has_commit_context);
+    assert!(selected.commit_context.typing_statistics);
+    assert_eq!(
+        selected.commit_context.scheme,
+        current["view"]["scheme"].as_u64().unwrap() as u8
+    );
+    assert_eq!(
+        unsafe { std::slice::from_raw_parts(selected.commit.ptr, selected.commit.len) },
+        text.as_bytes()
+    );
+    assert!(pick(generation).is_null());
+}
+
 /// 零拷贝快照入口与 JSON 入口走同一条路径。
 #[test]
 fn snapshot_entry_points_share_the_path() {

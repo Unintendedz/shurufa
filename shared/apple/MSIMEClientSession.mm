@@ -743,6 +743,14 @@ static void MSIMEInvokeAnnounce(void *context) {
     if (!snapshot) setSnapshotError(rawError, error);
     return snapshot;
 }
+- (nullable const ShurufaTransitionSnapshot *)selectChime:(NSString *)text generation:(uint64_t)generation error:(NSError **)error {
+    if (![self checkThreadAndHandle:error]) return nullptr;
+    NSData *data = [text dataUsingEncoding:NSUTF8StringEncoding];
+    char *rawError = nullptr;
+    const auto *snapshot = shurufa_session_select_chime(_handle, generation, (const uint8_t *)data.bytes, data.length, &rawError);
+    if (!snapshot) setSnapshotError(rawError, error);
+    return snapshot;
+}
 - (nullable const ShurufaTransitionSnapshot *)selectSnapshotGeneration:(uint64_t)generation
                                                                  index:(NSUInteger)index
                                                                  error:(NSError **)error {

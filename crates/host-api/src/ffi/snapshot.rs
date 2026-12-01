@@ -549,6 +549,55 @@ pub unsafe extern "C" fn shurufa_session_punctuation(
     }
 }
 
+/// 确认当前代次的本地模型建议。提交带输出上下文和反馈；无编号行不产生座位选择事实。
+///
+/// # Safety
+/// `text` 必须指向 `length` 字节的有效内存。返回快照与错误指针的约定同 `shurufa_session_select`。
+#[no_mangle]
+pub unsafe extern "C" fn shurufa_session_select_chime(
+    handle: u64,
+    generation: u64,
+    text: *const u8,
+    length: usize,
+    error_out: *mut *mut c_char,
+) -> *const ShurufaTransitionSnapshot {
+    unsafe {
+        run_snapshot_ptr(error_out, || {
+            if text.is_null() || length == 0 {
+                return Err("empty Chime suggestion".into());
+            }
+            let text = std::str::from_utf8(std::slice::from_raw_parts(text, length))
+                .map_err(|_| "invalid Chime text")?;
+            with_session(handle, |session| {
+                let view = session.view();
+                if !view.focused
+                    || view.generation != generation
+                    || !session
+                        .rime
+                        .as_ref()
+                        .is_some_and(|rime| rime.is_composing())
+                {
+                    return Err("stale Chime suggestion".into());
+                }
+                let context = OutputContext {
+                    scheme: view.scheme,
+                    local_mode: view.local_mode,
+                    script_conversion: view.script_conversion,
+                    typing_statistics: true,
+                };
+                let body = format!("{}{text}", view.phrase_prefix);
+                let (transition, feedback) = dispatch_with_external_commit(
+                    session,
+                    Action::Command(Command::Cancel),
+                    Some(lifecycle::InputClass::Selection),
+                    Some((body, context)),
+                )?;
+                Ok(session.view_buffer.pack_transition(&transition, feedback))
+            })
+        })
+    }
+}
+
 /// 按当前页候选索引选词并返回零拷贝迁移快照。
 ///
 /// # Safety
