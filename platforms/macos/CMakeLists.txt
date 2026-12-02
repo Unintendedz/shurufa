@@ -188,6 +188,10 @@ set(MSIME_LEGAL_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/Licenses")
 file(MAKE_DIRECTORY "${MSIME_LEGAL_DIRECTORY}")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../LICENSE" "${MSIME_LEGAL_DIRECTORY}/GPL-3.0.txt" COPYONLY)
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/Licenses/THIRD_PARTY_NOTICES.txt" "${MSIME_LEGAL_DIRECTORY}/THIRD_PARTY_NOTICES.txt" COPYONLY)
+# 这些声明在既有安装包中无条件分发。干净构建也从仓库复制，不依赖旧构建目录的残留。
+foreach(notice IN ITEMS libhangul-hanja-BSD-3-Clause.txt rime-cantonese-CC-BY-4.0.txt libchewing-data-LGPL-2.1.txt vi-MIT.txt ewts-MIT.txt)
+  configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/${notice}" "${MSIME_LEGAL_DIRECTORY}/${notice}" COPYONLY)
+endforeach()
 # 固定词库发布里的词库数据。
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../resources/licenses/msime-engine-dictionary-NOTICE.md" "${MSIME_LEGAL_DIRECTORY}/msime-engine-dictionary-NOTICE.md" COPYONLY)
 # The place names `@` mode offers, compiled into the engine from modood/Administrative-divisions-of-China (WTFPL).
