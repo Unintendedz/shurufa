@@ -1989,9 +1989,15 @@ static NSImage *MSIMECandidateLogoImage() {
 - (void)syncSurroundingContextForCharacter:(unichar)typed client:(id<MSIMETextClient>)client {
     if (!client || !_session || ![_session respondsToSelector:@selector(setSurroundingContext:error:)]) return;
     if (!((typed >= 'a' && typed <= 'z') || (typed >= 'A' && typed <= 'Z'))) return;
-    if (_appearance.englishMode || _managedEnglishComposition || [self secureEventInputActive]) return;
     if (_viewState.hasComposition() || _viewState.dedicatedEnglish)
         return;
+    BOOL ranksRime = typed >= 'a' && typed <= 'z' && [_session respondsToSelector:@selector(ranksContextForCharacter:)] &&
+        [_session ranksContextForCharacter:(uint8_t)typed];
+    if (_appearance.englishMode || _managedEnglishComposition || [self secureEventInputActive] ||
+        (_fieldTraits & (MSIME_TRAIT_PRIVATE | MSIME_TRAIT_SECURE))) {
+        if (ranksRime) [_session setKeyContext:nil character:(uint8_t)typed error:nil];
+        return;
+    }
     if (!MSIMESchemeRulesApply(_viewState)) return;
     const auto scheme = MSIMEViewScheme(_viewState);
     if (scheme != msime::mac::scheme::Quanpin &&
@@ -2001,7 +2007,20 @@ static NSImage *MSIMECandidateLogoImage() {
     [self syncAppScopeContextForClient:client];
     NSString *bundle = [(id)client respondsToSelector:@selector(bundleIdentifier)]
         ? [(id)client bundleIdentifier] : nil;
-    if (msime::mac::IsTerminalBundleIdentifier(bundle)) return;
+    if (msime::mac::IsTerminalBundleIdentifier(bundle)) {
+        if (ranksRime) [_session setKeyContext:nil character:(uint8_t)typed error:nil];
+        return;
+    }
+    if (ranksRime) {
+        // 开始本轮组字前定下前文。IMK 与 AX 都只读取当前字段左侧最多 96 个 UTF-16 码元。
+        BOOL readable = NO;
+        NSString *left = MSIMETextClientRankingContext(client, 96, _readableDocumentClient == client, &readable);
+        if (readable) _readableDocumentClient = client;
+        if (!left) left = msime::mac::ReadAXSurroundingContext(bundle, 96, 0, nullptr, true);
+        // 读不到字段时清空外部前文，但本轮随后由用户选中的组字前缀仍然有效。
+        [_session setKeyContext:left ?: @"" character:(uint8_t)typed error:nil];
+        return;
+    }
     const BOOL neuralEnabled = _session && [_session respondsToSelector:@selector(neuralV2Enabled)] && _session.neuralV2Enabled;
     const NSUInteger maxContextUnits = neuralEnabled ? 512 : 96;
     const BOOL wantFollowing = neuralEnabled && [_session respondsToSelector:@selector(setFollowingContext:error:)];
@@ -2566,56 +2585,48 @@ BOOL MSIMEInputControllerHasUnfinishedInput(void) {
 - (void)closeExpandedCandidates {
     if (!_expandedCandidates) return;
     NSDictionary *identifier = _expandedCursor < _expandedCandidates.count ? _expandedCandidates[_expandedCursor][@"id"] : nil;
-    NSUInteger target = 0, current = NSNotFound;
-    uint64_t identifierGeneration = 0;
-    const BOOL valid = MSIMECurrentCandidateIdentity(identifier, _viewState) &&
-        MSIMEStrictUnsignedInteger(identifier[@"generation"], &identifierGeneration) &&
-        identifierGeneration == _expandedGeneration &&
-        MSIMEStrictUnsignedIntegerValue(identifier[@"index"], &target);
-    if (const auto *highlighted = _viewState.highlightedCandidate(); highlighted && highlighted->hasIdentity) {
-        current = highlighted->index;
-    }
+    const auto *highlighted = _viewState.highlightedCandidate();
+    const BOOL move = MSIMECurrentCandidateIdentity(identifier, _viewState) && _expandedGeneration == _viewState.generation &&
+        highlighted && highlighted->hasIdentity && highlighted->index != [identifier[@"index"] unsignedIntegerValue];
     [self discardExpandedCandidates];
-    const NSUInteger columns = MAX((NSUInteger)1, (NSUInteger)_appearance.pageSize);
-    if ([_session respondsToSelector:@selector(commandSnapshot:error:)]) {
-        const ShurufaTransitionSnapshot *lastSnapshot = nullptr;
-        while (valid && current != NSNotFound && current != target) {
-            const uint32_t command = current / columns < target / columns ? MSIME_NEXT_PAGE
-                                   : current / columns > target / columns ? MSIME_PREVIOUS_PAGE
-                                   : current < target ? MSIME_NEXT_CANDIDATE : MSIME_PREVIOUS_CANDIDATE;
-            const ShurufaTransitionSnapshot *next = [_session commandSnapshot:command error:nil];
-            if (!next) {
-                msime_macos_diagnostic_write("expanded_candidates_close_navigation_failed");
-                break;
-            }
-            lastSnapshot = next;
-            if (command == MSIME_NEXT_PAGE) current = (current / columns + 1) * columns;
-            else if (command == MSIME_PREVIOUS_PAGE) current = (current / columns - 1) * columns;
-            else if (command == MSIME_NEXT_CANDIDATE) ++current;
-            else --current;
-        }
-        if (lastSnapshot) [self applyTransitionSnapshot:lastSnapshot overrideCommit:nil];
-        else [self renderCandidates];
-    } else {
-        NSDictionary *transition = nil;
-        while (valid && current != NSNotFound && current != target) {
-            const uint32_t command = current / columns < target / columns ? MSIME_NEXT_PAGE
-                                   : current / columns > target / columns ? MSIME_PREVIOUS_PAGE
-                                   : current < target ? MSIME_NEXT_CANDIDATE : MSIME_PREVIOUS_CANDIDATE;
-            NSDictionary *next = [_session command:command error:nil];
-            if (!next) {
-                msime_macos_diagnostic_write("expanded_candidates_close_navigation_failed");
-                break;
-            }
-            transition = next;
-            if (command == MSIME_NEXT_PAGE) current = (current / columns + 1) * columns;
-            else if (command == MSIME_PREVIOUS_PAGE) current = (current / columns - 1) * columns;
-            else if (command == MSIME_NEXT_CANDIDATE) ++current;
-            else --current;
-        }
-        if (transition) [self apply:transition];
-        else [self renderCandidates];
+    if (!move) { [self renderCandidates]; return; }
+
+    // 命令按显示位置移动。候选身份可以来自语境首选、固定位置或附加行，不能直接用来计算方向和页号。
+    NSDictionary *snapshot = [_session allCandidatesWithError:nil];
+    NSArray *entries = snapshot[@"candidates"];
+    if (![entries isKindOfClass:NSArray.class]) { [self renderCandidates]; return; }
+    NSMutableDictionary<NSNumber *, NSNumber *> *positions = [NSMutableDictionary dictionaryWithCapacity:entries.count];
+    for (NSUInteger i = 0; i < entries.count; ++i) {
+        NSDictionary *rowID = entries[i][@"id"];
+        if (MSIMECurrentCandidateIdentity(rowID, _viewState)) positions[rowID[@"index"]] = @(i);
     }
+    NSNumber *target = positions[identifier[@"index"]];
+    NSNumber *current = positions[@(highlighted->index)];
+    const NSUInteger columns = MAX((NSUInteger)1, _viewState.pageSize ?: (NSUInteger)_appearance.pageSize);
+    const BOOL snapshots = [_session respondsToSelector:@selector(commandSnapshot:error:)];
+    const ShurufaTransitionSnapshot *last = nullptr;
+    NSDictionary *transition = nil;
+    for (NSUInteger step = 0; target && current && ![current isEqual:target] && step < entries.count; ++step) {
+        const NSUInteger at = current.unsignedIntegerValue, goal = target.unsignedIntegerValue;
+        const uint32_t command = at / columns < goal / columns ? MSIME_NEXT_PAGE
+                               : at / columns > goal / columns ? MSIME_PREVIOUS_PAGE
+                               : at < goal ? MSIME_NEXT_CANDIDATE : MSIME_PREVIOUS_CANDIDATE;
+        shurufa::mac::ViewState next;
+        if (snapshots) {
+            last = [_session commandSnapshot:command error:nil];
+            if (last) next = shurufa::mac::ViewState::fromSnapshot(last->view);
+        } else {
+            transition = [_session command:command error:nil];
+            next = shurufa::mac::ViewState::fromDictionary(transition[@"view"]);
+        }
+        const auto *row = next.highlightedCandidate();
+        NSNumber *actual = next.session == _viewState.session && row && row->hasIdentity ? positions[@(row->index)] : nil;
+        if (!actual || [actual isEqual:current]) { msime_macos_diagnostic_write("expanded_candidates_close_navigation_failed"); break; }
+        current = actual;
+    }
+    if (last) [self applyTransitionSnapshot:last overrideCommit:nil];
+    else if (transition) [self apply:transition];
+    else [self renderCandidates];
 }
 
 // 打开网格，高亮停在普通候选窗正高亮的那一个上。没有更多候选、或者网格画不出来（光标位置无效）时返回 NO，调用方照旧处理这个键。
@@ -6424,13 +6435,18 @@ static NSDictionary *MSIMEBundleRimeOptions(NSBundle *bundle, id stateDirectory,
             return nil;
     }
     NSString *user = [(NSString *)stateDirectory stringByAppendingPathComponent:@"rime"];
-    return @{
+    NSMutableDictionary *options = [@{
         @"library": library,
         @"shared_data": shared,
         @"user_data": user,
         @"log": [user stringByAppendingPathComponent:@"log"],
         @"schema": @"shurufa",
-    };
+    } mutableCopy];
+    if (@available(macOS 14.0, *)) {
+        NSString *helper = [bundle.bundlePath stringByAppendingPathComponent:@"Contents/Helpers/ShurufaChime"];
+        if ([NSFileManager.defaultManager isExecutableFileAtPath:helper]) options[@"context_ranking"] = @YES;
+    }
+    return options;
 }
 
 // Resources/sound-packs of this bundle, where CMakeLists.txt stages the built-in packs; nil when it is not there.
@@ -7195,6 +7211,9 @@ static BOOL MSIMEClaimPreferenceRecovery(NSString *directory) {
         if ((traits & MSIME_TRAIT_SECURE) != 0) {
             _syncedAppScopeSession = nil;
             _syncedAppScopeBundleID = nil;
+            // 同一组字进入安全输入会使语境排名失效。按当前键之前先把屏幕上的编号和高亮同步到新一代。
+            if (_viewState.hasComposition() && [_session respondsToSelector:@selector(viewWithError:)] &&
+                [self syncCurrentViewFromSession]) [self renderCandidates];
         }
     }
     [self syncAppScopeContextForClient:_activeClient];

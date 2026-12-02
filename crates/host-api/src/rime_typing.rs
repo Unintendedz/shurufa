@@ -14,6 +14,7 @@ use std::sync::{Arc, OnceLock};
 use msime_engine::english_words::{EnglishRows, EnglishWords};
 use msime_engine::glyph_filter::{GlyphDictionary, GlyphMatcher};
 use msime_engine::host::{Command, EngineOptions};
+use msime_engine::octagram::{GramConfig, GramDb};
 use msime_engine::slot_allocator::{
     allocate_slots, AllocatedSlot, SlotBudget, SlotCandidate, SlotCandidateKind,
 };
@@ -25,6 +26,7 @@ use msime_input_runtime::{
 use serde::{Deserialize, Serialize};
 use shurufa_rime_core::{keys, Directories, Rime, Session};
 
+use crate::rime_context_rank::{self, Ranker};
 use crate::rime_positions::{self, Slots};
 use crate::rime_words;
 
@@ -38,6 +40,9 @@ pub(crate) struct RimeOptions {
     pub user_data: String,
     pub log: String,
     pub schema: String,
+    /// 宿主随包装有 Chime 时启用。旧版配置仍沿用原排序。
+    #[serde(default)]
+    pub context_ranking: bool,
 }
 
 /// 组字时仍交给 librime 的标点键：方案里可以手动键入的音节分隔符（`speller/delimiter` 的第二位）。
@@ -189,6 +194,15 @@ pub(crate) fn prepare_user_data(
 /// 一个会话的 librime 打字状态。
 pub(crate) struct RimeTyping {
     session: Session,
+    /// 即使后台打分服务暂不可用，宿主为排名读到的文字也只属于这一条本地路径。
+    pub(crate) context_ranking: bool,
+    rank_contents: Option<PathBuf>,
+    ranker: Option<Arc<Ranker>>,
+    ranking_gram: Option<Arc<GramDb>>,
+    /// 开始组字前从当前字段取得的左文；没有可靠快照时不使用上一轮文字。
+    preceding: Option<String>,
+    /// 已定下的 librime 绝对下标。视图、翻页和选词只读取它。
+    contextual_first: Option<usize>,
     /// 每次动作之后加一；宿主据此丢弃针对旧候选的选择。
     generation: u64,
     filter: Option<GlyphFilter>,
@@ -221,8 +235,27 @@ impl RimeTyping {
         let session = rime
             .create_session(&options.schema)
             .map_err(|error| error.to_string())?;
+        let rank_contents = options
+            .context_ranking
+            .then(|| {
+                let frameworks = Path::new(&options.library).parent()?;
+                let contents = frameworks.parent()?;
+                if frameworks.file_name()? != "Frameworks"
+                    || Path::new(&options.shared_data) != contents.join("Resources/Rime")
+                {
+                    return None;
+                }
+                Some(contents.to_owned())
+            })
+            .flatten();
         Ok(Self {
             session,
+            context_ranking: options.context_ranking,
+            rank_contents,
+            ranker: None,
+            ranking_gram: None,
+            preceding: None,
+            contextual_first: None,
             generation: GENERATION_BASE,
             filter: None,
             glyphs: None,
@@ -231,6 +264,44 @@ impl RimeTyping {
             english: None,
             extra_highlight: None,
         })
+    }
+
+    pub(crate) fn set_preceding(&mut self, text: Option<&str>) {
+        self.preceding = text.map(|text| {
+            let start = text.char_indices().rev().nth(95).map_or(0, |(i, _)| i);
+            text[start..].to_owned()
+        });
+        if self
+            .preceding
+            .as_deref()
+            .is_some_and(|s| !s.trim().is_empty())
+        {
+            self.prepare_ranking();
+        }
+    }
+
+    pub(crate) fn clear_preceding(&mut self, page_size: usize) {
+        self.preceding = None;
+        if self.contextual_first.take().is_some() {
+            self.settle(page_size);
+            self.generation += 1;
+        }
+    }
+
+    fn prepare_ranking(&mut self) {
+        if self.ranker.is_some() {
+            return;
+        }
+        let Some(contents) = &self.rank_contents else {
+            return;
+        };
+        self.ranker = Ranker::shared(contents);
+        self.ranking_gram = self
+            .user_data
+            .join("wanxiang-lts-zh-hans.gram")
+            .canonicalize()
+            .ok()
+            .and_then(|path| GramDb::shared(&path));
     }
 
     /// 英文单词补全的开关与规则；`resources` 是原会话的随包资源目录，英文词典在里面。
@@ -446,25 +517,30 @@ impl RimeTyping {
     /// 有固定排位时看前 [`ARRANGE_SCAN`] 条候选，否则只看前两页。
     fn layout(&self, page_size: usize) -> Option<(Vec<Seat>, usize)> {
         let slots = self.slots();
+        let contextual_first = self.contextual_first.filter(|_| self.filter.is_none());
         // 字形筛选里（即便还没打码）不混英文。
         let english = self
             .english
             .as_ref()
             .map(|english| &english.rows)
             .filter(|rows| !rows.words.is_empty() && self.active_filter().is_none());
-        if slots.is_none() && english.is_none() {
+        if slots.is_none() && english.is_none() && contextual_first.is_none() {
             return None;
         }
         let scan = if slots.is_some() {
             ARRANGE_SCAN
         } else {
-            2 * page_size
+            (2 * page_size).max(contextual_first.map_or(0, |index| index + 1))
         };
         let mut seats: Vec<Seat> = self
             .numbered(0, scan)
             .into_iter()
             .map(|(index, candidate)| Seat::Candidate(index, candidate))
             .collect();
+        // 先提升原候选，再套用英文与手动固定排位。各项仍携带原来的绝对身份。
+        if let Some(index) = contextual_first.filter(|&i| i < seats.len()) {
+            seats[..=index].rotate_right(1);
+        }
         let mut extras = 0;
         if let Some(rows) = english {
             // 与已有候选文字相同的英文词不加。
@@ -525,11 +601,89 @@ impl RimeTyping {
         complete
     }
 
+    fn choose_contextual_first(&self, prefix: &str) -> Option<usize> {
+        let ranker = self.ranker.as_ref()?;
+        let left = self.preceding.as_ref()?;
+        if (left.trim().is_empty() && prefix.is_empty()) || self.active_filter().is_some() {
+            return None;
+        }
+        let keys = self.segment_input();
+        if keys.is_empty() {
+            return None;
+        }
+        let slots = self.slots().unwrap_or_default();
+        let head = self.numbered(0, rime_context_rank::DEPTH);
+        if slots
+            .get(&1)
+            .is_some_and(|fixed| head.iter().any(|(_, c)| c.text == *fixed))
+        {
+            return None;
+        }
+        let eligible: Vec<_> = head
+            .iter()
+            .filter(|(i, c)| {
+                !slots.values().any(|fixed| *fixed == c.text)
+                    && ranker.readings.matches(&c.text, &keys)
+                    && self.completes(*i)
+            })
+            .collect();
+        if eligible.len() < 2 {
+            return None;
+        }
+        let words: Vec<_> = eligible.iter().map(|(_, c)| c.text.as_str()).collect();
+        let context = format!("{left}{prefix}");
+        let start = context.char_indices().rev().nth(95).map_or(0, |(i, _)| i);
+        let left = &context[start..];
+        let chosen = ranker.choose(left, &keys, &words).or_else(|| {
+            // 冷启动、忙碌或同分时，用已安装的万象只读搭配表。没有唯一搭配就保留原顺序。
+            let db = self.ranking_gram.as_ref()?;
+            let config = GramConfig::default();
+            let mut best = config.non_collocation_penalty;
+            let mut winner = None;
+            for (i, word) in words.iter().enumerate() {
+                let score = db.query(left, word, false, &config);
+                if score > best {
+                    best = score;
+                    winner = Some(i);
+                } else if score == best {
+                    winner = None;
+                }
+            }
+            winner
+        })?;
+        let index = eligible[chosen].0;
+        (index != 0).then_some(index)
+    }
+
     /// 组字或固定排位变了之后：重算这段输入的英文行，高亮回到显示序列的第 0 格（固定在第 1 位的候选、
     /// 领先的英文词要成为空格上屏的那一条），并重新确定 Emoji 可以锚在前两格的哪几条候选上。
     fn settle(&mut self, page_size: usize) {
         self.extra_highlight = None;
         let at_end = self.composing_at_end();
+        if self.filter.is_some() && self.active_filter().is_none() {
+            self.filter = None;
+        }
+        // 删除或重排后，筛选里的高亮必须仍指向一个可见候选。最后一个合码项消失时退出筛选。
+        let filtered_head = self
+            .active_filter()
+            .and_then(|f| f.matcher.as_ref())
+            .map(|matcher| self.filtered(matcher, 2));
+        if filtered_head.as_ref().is_some_and(Vec::is_empty) {
+            self.filter = None;
+        }
+        if self.preceding.is_some()
+            && at_end
+                .as_ref()
+                .is_some_and(|(_, prefix)| !prefix.is_empty())
+        {
+            self.prepare_ranking();
+        }
+        self.contextual_first = at_end
+            .as_ref()
+            .and_then(|(_, prefix)| self.choose_contextual_first(prefix));
+        if !self.is_composing() {
+            self.preceding = None;
+        }
         if let Some(english) = self.english.as_mut() {
             // 与原会话一致：整段输入都还没有确认、光标在末尾时才混英文。
             english.rows = match &at_end {
@@ -539,13 +693,18 @@ impl RimeTyping {
                 _ => EnglishRows::default(),
             };
         }
-        let first_two: Vec<Seat> = match self.layout(page_size) {
-            Some((seats, _)) => seats.into_iter().take(2).collect(),
-            None => self
-                .numbered(0, 2)
+        let first_two: Vec<Seat> = if let Some(kept) = filtered_head.filter(|head| !head.is_empty())
+        {
+            kept.into_iter()
+                .map(|(i, c)| Seat::Candidate(i, c))
+                .collect()
+        } else if let Some((seats, _)) = self.layout(page_size) {
+            seats.into_iter().take(2).collect()
+        } else {
+            self.numbered(0, 2)
                 .into_iter()
-                .map(|(index, candidate)| Seat::Candidate(index, candidate))
-                .collect(),
+                .map(|(i, c)| Seat::Candidate(i, c))
+                .collect()
         };
         match first_two.first() {
             Some(Seat::Candidate(index, _)) => {
@@ -555,7 +714,10 @@ impl RimeTyping {
             None => {}
         }
         // 与原会话一致：光标在末尾、输入至少两个字母时才投影 Emoji。
-        let eligible = self.emoji.is_some() && at_end.is_some() && self.segment_input().len() >= 2;
+        let eligible = self.emoji.is_some()
+            && at_end.is_some()
+            && self.filter.is_none()
+            && self.segment_input().len() >= 2;
         let complete = if eligible {
             first_two
                 .iter()
@@ -918,6 +1080,8 @@ impl RimeTyping {
 
     /// 组字结束了：会话层挂在这段组字上的状态一并清掉。
     fn leave_composition(&mut self) {
+        self.preceding = None;
+        self.contextual_first = None;
         self.filter = None;
         self.extra_highlight = None;
         if let Some(emoji) = self.emoji.as_mut() {
@@ -1000,7 +1164,7 @@ impl RimeTyping {
     }
 
     /// Backspace：删一个字母，没有码时退出筛选。
-    fn pop_filter_key(&mut self) {
+    fn pop_filter_key(&mut self, page_size: usize) {
         let Some(mut code) = self.filter.as_ref().map(|filter| filter.code.clone()) else {
             return;
         };
@@ -1011,9 +1175,13 @@ impl RimeTyping {
                 filter.code.clear();
                 filter.matcher = None;
             }
-            self.session.highlight(0);
         } else {
             self.set_filter_code(code, true);
+        }
+        if self.filter.is_none() {
+            self.settle(page_size);
+        } else if self.filter.as_ref().is_some_and(|f| f.matcher.is_none()) {
+            self.highlight_position(self.display(page_size), 0);
         }
     }
 
@@ -1041,7 +1209,12 @@ impl RimeTyping {
     /// 字形筛选对一个动作的处理：`Some(handled)` 表示动作到此为止，`None` 表示照常处理
     /// （数字选词、翻页和移动高亮照常在显示序列——筛过的那些——上进行）。
     /// `dictionary` 是笔画词库的路径，开关关着时为 `None`。
-    fn filter_action(&mut self, action: &Action, dictionary: Option<&Path>) -> Option<bool> {
+    fn filter_action(
+        &mut self,
+        action: &Action,
+        dictionary: Option<&Path>,
+        page_size: usize,
+    ) -> Option<bool> {
         if self.filter.is_some() && self.active_filter().is_none() {
             self.filter = None;
         }
@@ -1063,6 +1236,7 @@ impl RimeTyping {
                             code: String::new(),
                             matcher: None,
                         });
+                        self.highlight_position(self.display(page_size), 0);
                     }
                 }
                 return Some(true);
@@ -1075,7 +1249,7 @@ impl RimeTyping {
                 return Some(true);
             }
             Action::Command(Command::Backspace) if filtering => {
-                self.pop_filter_key();
+                self.pop_filter_key(page_size);
                 return Some(true);
             }
             // 移动光标和向后删先退出筛选，再照常处理。
@@ -1111,7 +1285,8 @@ impl RimeTyping {
         let stale = || Err(RuntimeError::StaleCandidate.to_string());
         let composition = self.composition();
         let page_size = base.page_size.max(1);
-        if let Some(handled) = self.filter_action(&action, dictionary) {
+        let was_filtering = self.filter.is_some();
+        if let Some(handled) = self.filter_action(&action, dictionary, page_size) {
             let commit = self.session.take_commit();
             self.generation += 1;
             let commit_context = commit.as_ref().map(|_| OutputContext {
@@ -1155,6 +1330,7 @@ impl RimeTyping {
         let mut finished = extra.map(|(text, _)| text);
         // librime 没处理、却要接在本次上屏文本后面的那个键。
         let mut literal = None;
+        let removing = matches!(&action, Action::RemoveCandidate(id) if id.index < EXTRA_BASE);
         let handled = match action {
             _ if finished.is_some() => true,
             // 数字键选当前页的那一格，与原会话一致；宿主通常自己把数字换成选择，这里兜住直接送来的情况。
@@ -1323,7 +1499,10 @@ impl RimeTyping {
             Action::ResetCache => true,
         };
         // 组字变了（多打了一个字母、确认了一段、移了光标）：挂在它上面的显示状态重新来过。
-        if self.composition() != composition {
+        if (removing && handled)
+            || (was_filtering && self.filter.is_none())
+            || self.composition() != composition
+        {
             self.settle(page_size);
         }
         // librime 自己上屏的一段，如果上屏前已经确认过一部分，就是分段选出来的词（结束组字的那条路在 `finish` 里记）。

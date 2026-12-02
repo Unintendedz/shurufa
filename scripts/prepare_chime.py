@@ -83,9 +83,15 @@ def prepare_build():
     println!("cargo:rustc-link-lib=dylib=mlx");
 '''
     write_changed(SYS / 'build.rs', original[:start] + build + original[end:])
-    entry = SOURCE / 'apps/cli/src/bin/shurufa-chime.rs'
-    entry.parent.mkdir(exist_ok=True)
+    bin_dir = SOURCE / 'apps/cli/src/bin'
+    (bin_dir / 'shurufa-chime.rs').unlink(missing_ok=True)
+    entry = bin_dir / 'shurufa-chime/main.rs'
+    entry.parent.mkdir(parents=True, exist_ok=True)
     write_changed(entry, (ROOT / 'platforms/macos/chime/main.rs').read_text())
+    # 保留入口到共享读音表的相对路径，两边都使用同一个全拼匹配实现。
+    table = (entry.parent / '../../../shared/chime/readings.rs').resolve()
+    table.parent.mkdir(parents=True, exist_ok=True)
+    write_changed(table, (ROOT / 'shared/chime/readings.rs').read_text())
     config = WORK / 'cargo.toml'
     write_changed(config, 'paths = [' + json.dumps(str(SYS)) + ']\n')
     env = dict(os.environ, CARGO_TARGET_DIR=str(ROOT / 'target/macos-cargo'),

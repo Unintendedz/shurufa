@@ -4,50 +4,75 @@ use chime_decoder::{DecodeContext, LatticeDecoder, MatchKind};
 use chime_lexicon::{Lexicon, UserStore};
 use chime_neural::{BeamSearchConfig, SafetensorsReranker, ScoringMode};
 use chime_phonetics::ShuangpinScheme;
-use std::collections::{BTreeSet, HashMap};
-use std::io::{self, BufRead, Write};
+use std::io::{self, BufRead, Read, Write};
 use std::path::Path;
 
-// 逐字验证万象全拼；用户手打的隔音符必须落在两个字之间。
-fn matches_reading(word: &str, keys: &str, readings: &HashMap<char, Vec<&str>>) -> bool {
-    let mut ends = BTreeSet::from([0]);
-    for ch in word.chars() {
-        let Some(forms) = readings.get(&ch) else {
-            return false;
-        };
-        let mut next = BTreeSet::new();
-        for end in ends {
-            let offset = end + usize::from(end > 0 && keys.as_bytes().get(end) == Some(&b'\''));
-            for form in forms {
-                if keys[offset..].starts_with(form) {
-                    next.insert(offset + form.len());
-                }
-            }
-        }
-        if next.is_empty() {
-            return false;
-        }
-        ends = next;
+#[path = "../../../shared/chime/readings.rs"]
+mod reading_table;
+use reading_table::Readings;
+
+/// 排名进程只对已有候选打分，不能把前文中的字续写到本次上屏。
+fn rank(model: &mut SafetensorsReranker, packet: &str, readings: &Readings) -> Option<u8> {
+    let mut fields = packet.split('\0');
+    let left = fields.next()?.trim();
+    let keys = fields.next()?;
+    if left.is_empty() || keys.is_empty() {
+        return None;
     }
-    ends.contains(&keys.len())
+    let (indices, words): (Vec<_>, Vec<_>) = fields
+        .enumerate()
+        .filter(|(_, word)| readings.matches(word, keys))
+        .map(|(index, word)| (index, word.to_owned()))
+        .unzip();
+    if words.len() < 2 {
+        return None;
+    }
+    let scores =
+        model.score_candidates_with_scoring_mode(left, "", &words, ScoringMode::OpenContextual);
+    let best = scores
+        .iter()
+        .copied()
+        .filter(|s| s.is_finite())
+        .max_by(f32::total_cmp)?;
+    let mut winners = scores.iter().enumerate().filter(|(_, s)| **s == best);
+    let (first, _) = winners.next()?;
+    if winners.next().is_some() {
+        return None;
+    }
+    u8::try_from(indices[first]).ok()
+}
+
+fn serve_ranking(model: &mut SafetensorsReranker, readings: &Readings) -> Result<()> {
+    let mut input = io::stdin().lock();
+    let mut output = io::stdout().lock();
+    output.write_all(b"R")?;
+    output.flush()?;
+    let mut frame = Vec::new();
+    let mut len = [0; 2];
+    while input.read(&mut len[..1])? != 0 {
+        input.read_exact(&mut len[1..])?;
+        frame.resize(usize::from(u16::from_le_bytes(len)), 0);
+        input.read_exact(&mut frame)?;
+        let winner = rank(model, std::str::from_utf8(&frame)?, readings);
+        output.write_all(&[winner.unwrap_or(u8::MAX)])?;
+        output.flush()?;
+    }
+    Ok(())
 }
 
 fn main() -> Result<()> {
-    let assets = std::env::args_os().nth(1).context("缺少模型目录")?;
+    let mut args = std::env::args_os().skip(1);
+    let assets = args.next().context("缺少模型目录")?;
     let assets = Path::new(&assets);
     let mut model = SafetensorsReranker::load_dir(&assets.join("neural"))?;
+    let readings = Readings::load(&assets.join("readings.tsv"))?;
+    if args.next().as_deref() == Some(std::ffi::OsStr::new("--rank")) {
+        return serve_ranking(&mut model, &readings);
+    }
     let mut lex = Lexicon::with_core_grammar();
     lex.mount_compiled_mmap(&assets.join("core.imedict"))?;
     let decoder = LatticeDecoder::new();
     let user = UserStore::new();
-    let table = std::fs::read_to_string(assets.join("readings.tsv"))?;
-    let readings = table
-        .lines()
-        .filter_map(|line| {
-            let (ch, forms) = line.split_once('\t')?;
-            Some((ch.chars().next()?, forms.split_whitespace().collect()))
-        })
-        .collect();
     let context = DecodeContext {
         left_context: "",
         app_bundle_id: "",
@@ -100,7 +125,7 @@ fn main() -> Result<()> {
                 .next()
                 && item.is_exact
                 && item.text.chars().count() > 1
-                && matches_reading(&item.text, &keys, &readings)
+                && readings.matches(&item.text, &keys)
             {
                 suggestion = item.text;
             }
@@ -117,17 +142,14 @@ mod tests {
 
     #[test]
     fn validates_each_character_and_explicit_boundary() {
-        let forms = HashMap::from([
-            ('先', vec!["xian"]),
-            ('西', vec!["xi"]),
-            ('安', vec!["an"]),
-            ('行', vec!["xing", "hang"]),
-        ]);
-        assert!(matches_reading("西安", "xi'an", &forms));
-        assert!(matches_reading("西安", "xian", &forms));
-        assert!(matches_reading("行", "hang", &forms));
-        assert!(!matches_reading("先", "xi'an", &forms));
-        assert!(!matches_reading("西安", "xianx", &forms));
-        assert!(!matches_reading("新", "xin", &forms));
+        let forms = Readings::from_text("先\txian\n西\txi\n安\tan\n行\txing hang");
+        assert!(forms.matches("西安", "xi'an"));
+        assert!(forms.matches("西安", "xian"));
+        assert!(forms.matches("行", "hang"));
+        assert!(forms.matches("西安", "xi'an'"));
+        assert!(!forms.matches("西安", "xi'an''"));
+        assert!(!forms.matches("先", "xi'an"));
+        assert!(!forms.matches("西安", "xianx"));
+        assert!(!forms.matches("新", "xin"));
     }
 }

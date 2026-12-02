@@ -68,6 +68,9 @@ uint32_t MSIMETextClientPrecedingUnicodeScalar(id<MSIMETextClient> client);
 /// `knownReadable` 表示该客户端此前已成功返回过文档片段，此时光标位于 0 返回空串 `@""`；`provedReadable` 输出本次是否确认可读。
 NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
                                           BOOL knownReadable, BOOL *provedReadable);
+/// 首选排名只请求光标左侧的区间，在文首也不探读右边的字符。
+NSString *MSIMETextClientRankingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
+                                        BOOL knownReadable, BOOL *provedReadable);
 
 /// 读取选区或折叠光标后至多 `maxUTF16Units` 个 UTF-16 码元的现成后文（供句中补字双向消歧）；不可读或越界时安全返回 `nil`。
 NSString *MSIMETextClientFollowingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units);

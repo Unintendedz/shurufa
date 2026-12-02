@@ -207,6 +207,7 @@ pub extern "C" fn msime_client_set_private_session(handle: u64, enabled: bool) -
             session.statistics_private = enabled;
             if enabled {
                 session.runtime.set_app_scope_key("general");
+                session.clear_input_context();
             }
             if changed {
                 session
@@ -232,6 +233,35 @@ pub unsafe extern "C" fn msime_client_set_surrounding_context(
     context: *const u8,
     length: usize,
 ) -> *mut c_char {
+    unsafe { set_cursor_context(handle, context, length, None) }
+}
+
+/// 查询当前会话的实际路由，供宿主在接触输入框文字之前选择当前方案的读取方式。
+#[no_mangle]
+pub extern "C" fn shurufa_session_ranks_context_for_key(handle: u64, key: u8) -> bool {
+    super::lifecycle::with_host_session(handle, false, |session| session.ranks_context_for_key(key))
+}
+
+/// 按下一枚实际字符的路由交付左文；非 librime 全拼沿用原内核。
+///
+/// # Safety
+/// `context` 的长度和有效期同 `msime_client_set_surrounding_context`。
+#[no_mangle]
+pub unsafe extern "C" fn shurufa_session_set_key_context(
+    handle: u64,
+    key: u8,
+    context: *const u8,
+    length: usize,
+) -> *mut c_char {
+    unsafe { set_cursor_context(handle, context, length, Some(key)) }
+}
+
+unsafe fn set_cursor_context(
+    handle: u64,
+    context: *const u8,
+    length: usize,
+    key: Option<u8>,
+) -> *mut c_char {
     if length > SURROUNDING_CONTEXT_LIMIT || (length != 0 && context.is_null()) {
         return response(|| Err("invalid surrounding context".into()));
     }
@@ -250,11 +280,24 @@ pub unsafe extern "C" fn msime_client_set_surrounding_context(
                 state.context().traits & (lifecycle::TRAIT_SECURE | lifecycle::TRAIT_PRIVATE) != 0
             });
             if session.statistics_private || private_traits {
-                session.runtime.clear_context();
+                session.clear_input_context();
                 return Ok(Value::Bool(false));
             }
-            if session.runtime.has_composition() {
+            if session.runtime.has_composition()
+                || session
+                    .rime
+                    .as_ref()
+                    .is_some_and(|rime| rime.is_composing())
+            {
                 return Ok(Value::Bool(false));
+            }
+            if key.is_some_and(|key| session.ranks_context_for_key(key)) {
+                // 本轮前文只给本地排名。即使随后切入混合英文，原内核也不能重用先前字段的内容。
+                session.runtime.clear_context();
+                if let Some(rime) = &mut session.rime {
+                    rime.set_preceding((!context.is_null()).then_some(text));
+                }
+                return Ok(Value::Bool(true));
             }
             session.runtime.set_surrounding_context(text);
             session.prefill_neural_now_if_changed();

@@ -142,6 +142,7 @@ mod key_sound;
 // 生命周期核心；`pub` 是为了让集成测试（零分配断言）直接调用纯推导函数。
 pub mod lifecycle;
 mod plugin_tables;
+mod rime_context_rank;
 mod rime_positions;
 mod rime_typing;
 mod rime_words;
@@ -502,6 +503,24 @@ impl HostSession {
         }
     }
 
+    fn ranks_context_for_key(&self, key: u8) -> bool {
+        self.rime.as_ref().is_some_and(|rime| rime.context_ranking)
+            && matches!(
+                self.route(&Action::Character {
+                    value: key,
+                    shift: false
+                }),
+                Route::Rime
+            )
+    }
+
+    fn clear_input_context(&mut self) {
+        self.runtime.clear_context();
+        if let Some(rime) = &mut self.rime {
+            rime.clear_preceding(self.runtime.view().page_size.max(1));
+        }
+    }
+
     fn dispatch_rime(&mut self, action: Action) -> Result<Transition, String> {
         let base = self.runtime.view();
         if !base.focused {
@@ -528,7 +547,11 @@ impl HostSession {
             .options
             .tab_stroke_filter
             .then(|| std::path::PathBuf::from(&self.options.stroke_dictionary));
+        let private = self.is_private_or_secure();
         let rime = self.rime.as_mut().ok_or("librime session is not active")?;
+        if private {
+            rime.clear_preceding(base.page_size.max(1));
+        }
         rime.dispatch(action, base, dictionary.as_deref())
     }
 
@@ -586,6 +609,7 @@ impl HostSession {
     /// 焦点变化后 librime 一侧的收尾：全拼失焦丢弃组字，与原会话一致。
     pub(crate) fn rime_focus(&mut self, focused: bool) {
         if let (Some(rime), false) = (self.rime.as_mut(), focused) {
+            rime.set_preceding(None);
             if rime.is_composing() {
                 rime.discard();
             }

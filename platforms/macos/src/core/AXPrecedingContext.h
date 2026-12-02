@@ -50,7 +50,7 @@ inline NSString *TrimSurrogateEdges(NSString *text) {
 
 /// 直接从已验证并配置好超时的焦点 AX 元素读取光标前文本，避免调用方重复跨进程查询应用与焦点元素；
 /// 仍执行安全密码框兜底校验。
-inline NSString *ReadAXPrecedingContextFromElement(AXUIElementRef focus, NSUInteger maxUTF16Units) {
+inline NSString *ReadAXPrecedingContextFromElement(AXUIElementRef focus, NSUInteger maxUTF16Units, bool rangeOnly = false) {
     if (!focus || !maxUTF16Units || IsAXElementSecureTextField(focus)) return nil;
 
     CFTypeRef rawRange = nullptr;
@@ -77,13 +77,14 @@ inline NSString *ReadAXPrecedingContextFromElement(AXUIElementRef focus, NSUInte
         CFRelease(sliceParam);
         if (sliceErr == kAXErrorSuccess && rawSlice) {
             id sliceObj = CFBridgingRelease(rawSlice);
-            if ([sliceObj isKindOfClass:NSString.class])
+            if ([sliceObj isKindOfClass:NSString.class] && (!rangeOnly || [(NSString *)sliceObj length] <= static_cast<NSUInteger>(slice.length)))
                 return TrimSurrogateEdges((NSString *)sliceObj);
         } else if (rawSlice) {
             CFRelease(rawSlice);
         }
     }
 
+    if (rangeOnly) return nil;
     CFTypeRef rawValue = nullptr;
     if (AXUIElementCopyAttributeValue(focus, kAXValueAttribute, &rawValue) != kAXErrorSuccess || !rawValue) {
         if (rawValue) CFRelease(rawValue);
@@ -167,7 +168,7 @@ inline NSString *ReadAXSurroundingContext(
     NSString *clientBundle,
     NSUInteger maxPrecedingUTF16Units,
     NSUInteger maxFollowingUTF16Units,
-    NSString **outFollowing) {
+    NSString **outFollowing, bool rangeOnly = false) {
     if (outFollowing) *outFollowing = nil;
     if (!clientBundle.length || !maxPrecedingUTF16Units || IsTerminalBundleIdentifier(clientBundle) || !AXIsProcessTrusted())
         return nil;
@@ -193,7 +194,7 @@ inline NSString *ReadAXSurroundingContext(
         AXUIElementSetMessagingTimeout(focus, 0.02f) != kAXErrorSuccess)
         return nil;
 
-    NSString *preceding = ReadAXPrecedingContextFromElement(focus, maxPrecedingUTF16Units);
+    NSString *preceding = ReadAXPrecedingContextFromElement(focus, maxPrecedingUTF16Units, rangeOnly);
     if (preceding && outFollowing && maxFollowingUTF16Units > 0) {
         *outFollowing = ReadAXFollowingContextFromElement(focus, maxFollowingUTF16Units);
     }

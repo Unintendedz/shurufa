@@ -613,6 +613,12 @@ static void MSIMEInvokeAnnounce(void *context) {
     return YES;
 }
 - (BOOL)setSurroundingContext:(NSString *)context error:(NSError **)error {
+    return [self setKeyContext:context character:0 error:error];
+}
+- (BOOL)ranksContextForCharacter:(uint8_t)key {
+    return _handle && NSThread.isMainThread && shurufa_session_ranks_context_for_key(_handle, key);
+}
+- (BOOL)setKeyContext:(nullable NSString *)context character:(uint8_t)key error:(NSError **)error {
     if (![self checkThreadAndHandle:error]) return NO;
     NSData *utf8 = [(context ?: @"") dataUsingEncoding:NSUTF8StringEncoding];
     if (!utf8) return NO;
@@ -624,8 +630,11 @@ static void MSIMEInvokeAnnounce(void *context) {
         utf8 = [[context substringFromIndex:start] dataUsingEncoding:NSUTF8StringEncoding];
         if (!utf8 || utf8.length > 4096) return NO;
     }
-    id value = decodeValue(msime_client_set_surrounding_context(
-        _handle, static_cast<const uint8_t *>(utf8.bytes), utf8.length), error);
+    const auto *bytes = static_cast<const uint8_t *>(utf8.bytes);
+    const uint8_t *keyBytes = !context ? nullptr : (utf8.length ? bytes : reinterpret_cast<const uint8_t *>(""));
+    char *reply = key ? shurufa_session_set_key_context(_handle, key, keyBytes, utf8.length)
+                      : msime_client_set_surrounding_context(_handle, bytes, utf8.length);
+    id value = decodeValue(reply, error);
     return [value isEqual:@YES];
 }
 - (BOOL)setFollowingContext:(NSString *)context error:(NSError **)error {

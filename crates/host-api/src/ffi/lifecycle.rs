@@ -62,7 +62,7 @@ pub(crate) fn destroy_session(handle: u64) -> Result<Value, String> {
 }
 
 /// 在会话所在线程上对选择加入的会话做一件事，返回值不经 JSON。未知会话、错线程、重入调用和 panic 都返回 `fallback`：panic 不能越过 C 边界。
-fn with_host_session<T: Copy>(
+pub(super) fn with_host_session<T: Copy>(
     handle: u64,
     fallback: T,
     action: impl FnOnce(&mut HostSession) -> T,
@@ -116,6 +116,7 @@ pub extern "C" fn msime_client_set_field_traits(handle: u64, traits: u32) -> u32
         // 安全或隐私输入框期间强制复位场景桶为 `general`，避免泄露或学习密码框场景习惯。
         if applied & (lifecycle::TRAIT_SECURE | lifecycle::TRAIT_PRIVATE) != 0 {
             session.runtime.set_app_scope_key("general");
+            session.clear_input_context();
         }
         applied
     })

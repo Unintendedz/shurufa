@@ -115,8 +115,8 @@ uint32_t MSIMETextClientPrecedingUnicodeScalar(id<MSIMETextClient> client) {
     return selected.length == 0 ? MSIMETextClientScalarBefore(client, selected.location, nil) : 0;
 }
 
-NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
-                                          BOOL knownReadable, BOOL *provedReadable) {
+static NSString *ReadPrecedingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
+                                      BOOL knownReadable, BOOL *provedReadable, BOOL leftOnly) {
     if (provedReadable) *provedReadable = NO;
     if (!client || !maxUTF16Units || ![client respondsToSelector:@selector(selectedRange)] ||
         ![client respondsToSelector:@selector(attributedSubstringFromRange:)])
@@ -124,6 +124,7 @@ NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger
     const NSRange selected = [client selectedRange];
     if (selected.location == NSNotFound) return nil;
     if (selected.location == 0) {
+        if (leftOnly) return knownReadable ? @"" : nil;
         NSAttributedString *after = [client attributedSubstringFromRange:NSMakeRange(0, 1)];
         if (after.string.length > 0) {
             if (provedReadable) *provedReadable = YES;
@@ -137,7 +138,7 @@ NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger
     NSString *text = substring.string;
     // 光标不在文档起点（length >= 1）却返回空串说明客户端未真正暴露前文（如部分 Chromium/Electron 输入框），
     // 必须返回 nil 让上层回退到 AX 读取，而不能当作已知空文档覆盖运行时已有前文。
-    if (!text || !text.length) return nil;
+    if (!text || !text.length || (leftOnly && text.length > length)) return nil;
     if (provedReadable) *provedReadable = YES;
     NSUInteger trimStart = 0;
     if (CFStringIsSurrogateLowCharacter([text characterAtIndex:0])) trimStart = 1;
@@ -147,6 +148,16 @@ NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger
     if (trimStart >= trimEnd) return @"";
     if (trimStart == 0 && trimEnd == text.length) return text;
     return [text substringWithRange:NSMakeRange(trimStart, trimEnd - trimStart)];
+}
+
+NSString *MSIMETextClientPrecedingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
+                                          BOOL knownReadable, BOOL *provedReadable) {
+    return ReadPrecedingContext(client, maxUTF16Units, knownReadable, provedReadable, NO);
+}
+
+NSString *MSIMETextClientRankingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units,
+                                        BOOL knownReadable, BOOL *provedReadable) {
+    return ReadPrecedingContext(client, maxUTF16Units, knownReadable, provedReadable, YES);
 }
 
 NSString *MSIMETextClientFollowingContext(id<MSIMETextClient> client, NSUInteger maxUTF16Units) {

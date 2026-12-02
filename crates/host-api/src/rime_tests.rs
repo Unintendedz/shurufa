@@ -623,6 +623,7 @@ fn digit_selection_finish_and_lifecycle() {
 fn user_data_is_prepared_before_librime_starts() {
     let root = tempfile::tempdir().unwrap();
     let options = rime_typing::RimeOptions {
+        context_ranking: false,
         library: String::new(),
         shared_data: String::new(),
         user_data: root.path().join("rime").to_str().unwrap().to_owned(),
@@ -722,12 +723,14 @@ fn a_session_falls_back_when_librime_cannot_start() {
         "user_data": state.path().join("rime"),
         "log": state.path().join("rime/log"),
         "schema": "no-such-schema",
+        "context_ranking": true,
     });
     let document = options.to_string();
     // SAFETY: 同上。
     let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
     let handle = created["session"].as_u64().unwrap();
     value(msime_client_focus(handle, true));
+    assert!(!shurufa_session_ranks_context_for_key(handle, b'n'));
     let mut view = Value::Null;
     for byte in *b"nihao" {
         view = value(msime_client_character(handle, byte, false))["view"].clone();
@@ -751,12 +754,26 @@ fn shuangpin_stays_with_the_original_session() {
     let mut options = value(unsafe { msime_client_prepare_host(request.as_ptr(), request.len()) });
     options["rime"] = rime_options(user.path());
     options["preferences"]["scheme"] = json!("shuangpin");
+    options["rime"]["context_ranking"] = json!(true);
     let document = options.to_string();
     // SAFETY: 同上。
     let created = value(unsafe { msime_client_create(document.as_ptr(), document.len()) });
     let handle = created["session"].as_u64().unwrap();
     value(msime_client_focus(handle, true));
     assert_eq!(created["scheme"], SchemeType::Shuangpin as u8);
+    assert!(!shurufa_session_ranks_context_for_key(handle, b'n'));
+    let left = "合成双拼前文";
+    // SAFETY: 字符串在同步派发期间有效。
+    assert_eq!(
+        value(unsafe { shurufa_session_set_key_context(handle, b'n', left.as_ptr(), left.len()) }),
+        true
+    );
+    SESSIONS.with(|sessions| {
+        assert_eq!(
+            sessions.borrow()[&handle].runtime.neural_prefill_context(),
+            left
+        )
+    });
     let view = value(msime_client_character(handle, b'n', false))["view"].clone();
     assert!(view["generation"].as_u64().unwrap() < RIME_GENERATION);
     assert_eq!(view["editing_text"], "n");
@@ -1194,6 +1211,14 @@ fn inline_emoji_is_projected_to_the_third_seat() {
         .map(|row| row["highlighted"] == true)
         .collect();
     assert_eq!(highlighted, [false, false, true, false, false, false]);
+    // 删除附加行没有改动词库或候选，已移动的高亮也应留在原位。
+    let ignored = value(msime_client_remove_candidate(
+        typing.handle,
+        generation(&on_emoji),
+        on_emoji["candidates"][2]["id"]["index"].as_u64().unwrap() as usize,
+    ));
+    assert_eq!(texts(&ignored["view"]), texts(&on_emoji));
+    assert_eq!(ignored["view"]["candidates"][2]["highlighted"], true);
     let past = typing.command(NEXT_CANDIDATE)["view"].clone();
     assert_eq!(past["candidates"][3]["highlighted"], true);
     assert_eq!(past["candidates"][3]["id"]["index"], 2);

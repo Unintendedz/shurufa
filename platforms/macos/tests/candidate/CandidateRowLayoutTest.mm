@@ -2401,8 +2401,16 @@ static void TestCaretEditSuffix(RowLayoutClient *client)
 
 @interface ChimeFlowClient : RowLayoutClient
 @property(nonatomic, strong) NSMutableArray<NSString *> *commits;
+@property(nonatomic, copy) NSString *syntheticLeft;
+@property(nonatomic) NSUInteger rangeReads;
 @end
 @implementation ChimeFlowClient
+- (NSRange)selectedRange { return self.syntheticLeft ? NSMakeRange(self.syntheticLeft.length, 0) : NSMakeRange(NSNotFound, 0); }
+- (NSAttributedString *)attributedSubstringFromRange:(NSRange)range {
+    ++_rangeReads;
+    assert(range.length <= 96 && self.syntheticLeft && NSMaxRange(range) <= self.syntheticLeft.length);
+    return [[NSAttributedString alloc] initWithString:[self.syntheticLeft substringWithRange:range]];
+}
 - (void)insertText:(id)text replacementRange:(NSRange)range {
     (void)range;
     [self.commits addObject:[text isKindOfClass:NSAttributedString.class] ? [text string] : text];
@@ -2410,7 +2418,7 @@ static void TestCaretEditSuffix(RowLayoutClient *client)
 @end
 
 // 用实际随包模型、librime、原生面板和宿主选择路径回放。只有客户程序和它的空用户目录是测试专用的。
-static int TestChimeFlow(NSString *bundlePath) {
+static int TestChimeFlow(NSString *bundlePath, BOOL contextFirst = NO, BOOL allowGrammar = YES) {
     if (@available(macOS 14.0, *)) {} else { fprintf(stderr, "skipped: Chime 要求 macOS 14 或以上\n"); return 77; }
     NSString *contents = [bundlePath stringByAppendingPathComponent:@"Contents"];
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -2419,6 +2427,13 @@ static int TestChimeFlow(NSString *bundlePath) {
     }
     NSString *state = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
     assert([fm createDirectoryAtPath:state withIntermediateDirectories:YES attributes:nil error:nil]);
+    NSString *grammar = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Application Support/Shurufa/resource-packs/grammar-model-wanxiang/wanxiang-lts-zh-hans.gram"];
+    BOOL hasGrammar = contextFirst && allowGrammar && [fm fileExistsAtPath:grammar];
+    if (hasGrammar) {
+        NSString *user = [state stringByAppendingPathComponent:@"rime"];
+        assert([fm createDirectoryAtPath:user withIntermediateDirectories:YES attributes:nil error:nil]);
+        assert([fm createSymbolicLinkAtPath:[user stringByAppendingPathComponent:grammar.lastPathComponent] withDestinationPath:grammar error:nil]);
+    }
     NSError *error = nil;
     NSString *resources = [contents stringByAppendingPathComponent:@"Resources/EngineResources"];
     NSData *request = [NSJSONSerialization dataWithJSONObject:@{@"resources":resources, @"state_root":state, @"edition":@"shurufa"} options:0 error:&error];
@@ -2432,7 +2447,7 @@ static int TestChimeFlow(NSString *bundlePath) {
     options[@"edition"] = @"shurufa";
     options[@"rime"] = @{@"library":[contents stringByAppendingPathComponent:@"Frameworks/librime.1.dylib"],
         @"shared_data":[contents stringByAppendingPathComponent:@"Resources/Rime"],
-        @"user_data":[state stringByAppendingPathComponent:@"rime"], @"log":state, @"schema":@"shurufa"};
+        @"user_data":[state stringByAppendingPathComponent:@"rime"], @"log":state, @"schema":@"shurufa", @"context_ranking":@(contextFirst)};
     MSIMEClientSession *session = [[MSIMEClientSession alloc] initWithOptions:options error:&error];
     assert(session && [session setFocused:YES error:&error]);
     ChimeFlowController *controller = [ChimeFlowController new];
@@ -2470,6 +2485,148 @@ static int TestChimeFlow(NSString *bundlePath) {
         return [NSEvent keyEventWithType:NSEventTypeKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
             windowNumber:0 context:nil characters:characters charactersIgnoringModifiers:characters isARepeat:repeat keyCode:code];
     };
+    if (contextFirst) {
+        [controller setValue:[session viewWithError:nil] forKey:@"view"];
+        static const unsigned short codes[] = {0,11,8,2,14,3,5,4,34,38,40,37,46,45,31,35,12,15,1,17,32,9,13,7,16,6};
+        auto enter = [&](NSString *left, const char *input) {
+            client.syntheticLeft = left;
+            for (const char *c = input; *c; ++c) {
+                unsigned short code = *c == '\'' ? kVK_ANSI_Quote : codes[*c-'a'];
+                assert([controller handleKeyEvent:key(code, [NSString stringWithFormat:@"%c", *c]) client:client]);
+            }
+            return [session viewWithError:nil][@"candidates"];
+        };
+        auto confirm = [&](NSString *left, const char *input, NSString *expected, BOOL number) {
+            NSUInteger reads = client.rangeReads;
+            NSArray *rows = enter(left, input);
+            if (![rows.firstObject[@"text"] isEqual:expected]) fprintf(stderr, "synthetic context mismatch: %s -> %s (expected %s)\n",
+                input, [rows.firstObject[@"text"] UTF8String], expected.UTF8String);
+            assert([rows.firstObject[@"text"] isEqual:expected] && [rows.firstObject[@"highlighted"] boolValue]);
+            assert(client.rangeReads == reads + 1);
+            if (!number) {
+                [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.12]];
+                assert([rows isEqual:[session viewWithError:nil][@"candidates"]]);
+            }
+            assert([controller handleKeyEvent:key(number ? kVK_ANSI_1 : kVK_Space, number ? @"1" : @" ") client:client]);
+            assert([client.commits.lastObject isEqual:expected]);
+        };
+        // 在空用户库中制造一个可删的同音学习项，确认排名后的删除也会同步重建首行和高亮。
+        type("yisi");
+        NSDictionary *distractor = nil;
+        for (NSDictionary *row in [session viewWithError:nil][@"candidates"]) if ([row[@"text"] isEqual:@"一丝"]) distractor = row[@"id"];
+        assert(distractor && [controller dispatchSelectGeneration:[distractor[@"generation"] unsignedLongLongValue] index:[distractor[@"index"] unsignedIntegerValue]]);
+        if (!hasGrammar) {
+            // 语法包是可选项。本机缺少它时先等待模型能实际区分两个语境，再验证其热路径。
+            NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:12];
+            BOOL distinguished = NO;
+            while (!distinguished && deadline.timeIntervalSinceNow > 0) {
+                NSArray *a = enter(@"我的", "yisi"); [controller dispatchCommand:MSIME_CANCEL];
+                NSArray *b = enter(@"嘴角露出", "yisi"); [controller dispatchCommand:MSIME_CANCEL];
+                distinguished = [a.firstObject[@"text"] isEqual:@"意思"] && [b.firstObject[@"text"] isEqual:@"一丝"];
+            }
+            assert(distinguished);
+        }
+        type("yisi");
+        NSString *neutralFirst = [session viewWithError:nil][@"candidates"][0][@"text"];
+        [controller dispatchCommand:MSIME_CANCEL];
+        NSArray *publicRows = enter(@"我的", "yisi");
+        assert([publicRows[0][@"text"] isEqual:@"意思"] && ![neutralFirst isEqual:@"意思"]);
+        const uint32_t previousFlags = session.lifecycleFlags;
+        [session setLifecycle:MSIME_LIFECYCLE_FEEDBACK];
+        assert([session setFieldTraits:MSIME_TRAIT_PRIVATE] & MSIME_TRAIT_PRIVATE);
+        NSDictionary *privateFirst = [session viewWithError:nil][@"candidates"][0];
+        assert([privateFirst[@"text"] isEqual:neutralFirst] && [privateFirst[@"highlighted"] boolValue]);
+        [session setFieldTraits:0];
+        [controller dispatchCommand:MSIME_CANCEL];
+        for (NSNumber *number in @[@YES, @NO]) {
+            enter(@"我的", "yisi");
+            controller.secure = YES;
+            [controller syncFieldTraits];
+            NSDictionary *secureRow = [controller renderedCandidateView][@"candidates"][0];
+            assert([secureRow[@"text"] isEqual:neutralFirst] && [secureRow[@"highlighted"] boolValue]);
+            NSUInteger committedBefore = client.commits.count;
+            assert([controller handleEvent:key(number.boolValue ? kVK_ANSI_1 : kVK_Space, number.boolValue ? @"1" : @" ") client:client]);
+            assert(client.commits.count == committedBefore + 1 && [client.commits.lastObject isEqual:neutralFirst]);
+            controller.secure = NO;
+            [controller syncFieldTraits];
+        }
+        [session setLifecycle:previousFlags];
+        confirm(@"我的", "yisi", @"意思", YES);
+        confirm(@"嘴角露出", "yisi", @"一丝", NO);
+        // 在同一段组字中退出筛选或收起网格，下一次普通空格应确认屏幕上用户看见的高亮。
+        NSArray *ranked = enter(@"我的", "yisi");
+        assert([ranked.firstObject[@"text"] isEqual:@"意思"]);
+        assert([session typeASCII:'\t' shift:NO error:nil]);
+        assert([[session viewWithError:nil][@"preedit"] containsString:@"｜"]);
+        assert([controller handleKeyEvent:key(kVK_ForwardDelete, [NSString stringWithFormat:@"%C", (unichar)NSDeleteFunctionKey]) client:client]);
+        NSDictionary *unfiltered = [session viewWithError:nil];
+        assert(![unfiltered[@"preedit"] containsString:@"｜"]);
+        assert([unfiltered[@"candidates"][0][@"highlighted"] boolValue] && [unfiltered[@"candidates"][0][@"text"] isEqual:@"意思"]);
+        assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client] && [client.commits.lastObject isEqual:@"意思"]);
+        BOOL expandedBefore = appearance.expandCandidates, verticalBefore = appearance.vertical;
+        appearance.expandCandidates = YES;
+        appearance.vertical = NO;
+        ranked = enter(@"我的", "yisi");
+        NSString *secondWord = ranked[1][@"text"];
+        assert([ranked.firstObject[@"text"] isEqual:@"意思"] && [controller openExpandedCandidates]);
+        assert([controller handleKeyEvent:key(kVK_RightArrow, [NSString stringWithFormat:@"%C", (unichar)NSRightArrowFunctionKey]) client:client]);
+        assert([[controller valueForKey:@"expandedCursor"] unsignedIntegerValue] == 1);
+        assert([controller handleKeyEvent:key(kVK_Escape, @"\x1b") client:client]);
+        assert(![controller valueForKey:@"expandedCandidates"] && [[session viewWithError:nil][@"candidates"][1][@"highlighted"] boolValue]);
+        assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client] && [client.commits.lastObject isEqual:secondWord]);
+        appearance.vertical = verticalBefore;
+        appearance.expandCandidates = expandedBefore;
+        NSArray *arranged = enter(@"我的", "yisi");
+        distractor = nil;
+        for (NSDictionary *row in arranged) if ([row[@"text"] isEqual:@"一丝"]) distractor = row[@"id"];
+        assert(distractor);
+        NSDictionary *removed = [session removeGeneration:[distractor[@"generation"] unsignedLongLongValue] index:[distractor[@"index"] unsignedIntegerValue] error:nil];
+        assert(removed && [removed[@"handled"] boolValue]);
+        [controller apply:removed];
+        NSArray *afterDelete = [session viewWithError:nil][@"candidates"];
+        assert([afterDelete.firstObject[@"highlighted"] boolValue] && [afterDelete.firstObject[@"text"] isEqual:@"意思"]);
+        assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client] && [client.commits.lastObject isEqual:afterDelete.firstObject[@"text"]]);
+        confirm(@"要看完 demo 才", "zhidao", @"知道", YES);
+        confirm(@"还需要专家", "zhidao", @"指导", NO);
+        confirm(@"我的", "yi'si", @"意思", YES);
+        confirm(@"我的", "yi'si'", @"意思", NO);
+        confirm(@"他姓", "li", @"李", NO);
+        confirm(@"在清单", "li", @"里", YES);
+        enter(@"", "wodeyisi");
+        assert([session typeASCII:'\t' shift:NO error:nil]);
+        assert([[session viewWithError:nil][@"preedit"] containsString:@"｜"]);
+        NSDictionary *prefix = nil;
+        for (NSDictionary *row in [session allCandidatesWithError:nil][@"candidates"]) {
+            if ([row[@"text"] isEqual:@"我的"]) { prefix = row[@"id"]; break; }
+        }
+        assert(prefix && [controller dispatchSelectGeneration:[prefix[@"generation"] unsignedLongLongValue] index:[prefix[@"index"] unsignedIntegerValue]]);
+        NSDictionary *rest = [session viewWithError:nil];
+        assert(![rest[@"preedit"] containsString:@"｜"] && [[rest[@"candidates"] firstObject][@"highlighted"] boolValue]);
+        assert([[rest[@"candidates"] firstObject][@"text"] isEqual:@"意思"]);
+        assert([controller handleKeyEvent:key(kVK_Space, @" ") client:client] && [client.commits.lastObject isEqual:@"我的意思"]);
+        // 不可读的新字段按它自己的空上下文排序，不能继承刚才的「我的」。
+        type("yisi");
+        NSString *without = [[session viewWithError:nil][@"candidates"] firstObject][@"text"];
+        [controller dispatchCommand:MSIME_CANCEL];
+        NSArray *unreadable = enter(nil, "yisi");
+        assert([unreadable.firstObject[@"text"] isEqual:without]);
+        [controller dispatchCommand:MSIME_CANCEL];
+        NSArray *rows = enter(@"我的", "yisi");
+        NSDictionary *other = nil;
+        for (NSDictionary *row in rows) if ([row[@"text"] isEqual:@"一丝"]) other = row[@"id"];
+        assert(other);
+        assert([session fixGeneration:[other[@"generation"] unsignedLongLongValue] index:[other[@"index"] unsignedIntegerValue] position:1 error:nil]);
+        [controller dispatchCommand:MSIME_CANCEL];
+        confirm(@"我的", "yisi", @"一丝", YES);
+        controller.secure = YES;
+        NSUInteger reads = client.rangeReads;
+        enter(@"在清单", "li");
+        assert(client.rangeReads == reads);
+        [controller dispatchCommand:MSIME_CANCEL];
+        [prefs removePersistentDomainForName:suite];
+        [fm removeItemAtPath:state error:nil];
+        return 0;
+    }
     type("dangqianma");
     NSDictionary *before = [session viewWithError:nil];
     MSIMEChimeButton *old = waitRow();
@@ -2571,6 +2728,8 @@ int main(int argc, char **argv)
     {
         [NSApplication sharedApplication];
         if (argc == 3 && std::string(argv[1]) == "--chime") return TestChimeFlow(@(argv[2]));
+        if (argc == 3 && std::string(argv[1]) == "--context-model-only") return TestChimeFlow(@(argv[2]), YES, NO);
+        if (argc == 3 && std::string(argv[1]) == "--context-first") return TestChimeFlow(@(argv[2]), YES);
         // 动效需要独立的主事件循环，避免大布局矩阵的旧窗口回调占用计时阶段。
         if (argc == 2 && std::string(argv[1]) == "--declared-motion") {
             RowLayoutClient *client = [RowLayoutClient new];

@@ -814,7 +814,9 @@ target_link_libraries(candidate-row-layout-test PRIVATE ${MSIME_CONTROLLER_TEST_
 target_compile_options(candidate-row-layout-test PRIVATE -fobjc-arc -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME candidate-row-layout COMMAND candidate-row-layout-test)
 add_test(NAME chime-suggestion-flow COMMAND candidate-row-layout-test --chime "$<TARGET_BUNDLE_DIR:MSIMEClientInputMethod>")
-set_tests_properties(chime-suggestion-flow PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
+add_test(NAME chime-context-first COMMAND candidate-row-layout-test --context-first "$<TARGET_BUNDLE_DIR:MSIMEClientInputMethod>")
+add_test(NAME chime-context-model-only COMMAND candidate-row-layout-test --context-model-only "$<TARGET_BUNDLE_DIR:MSIMEClientInputMethod>")
+set_tests_properties(chime-suggestion-flow chime-context-first chime-context-model-only PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 90)
 add_test(NAME candidate-user-geometry COMMAND candidate-row-layout-test --user-geometry)
 add_test(NAME candidate-host-appearance COMMAND candidate-row-layout-test --host-appearance)
 # 光标后编辑：视图字段、首行右侧的提示和首选开头画淡。

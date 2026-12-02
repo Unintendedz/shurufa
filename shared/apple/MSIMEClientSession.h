@@ -47,6 +47,8 @@ typedef void (^MSIMEVoiceProviderPhase)(NSUInteger phase);
 - (BOOL)setCapsLockEnabled:(BOOL)enabled error:(NSError **)error;
 /// 组字开始前同步光标左侧现成文本（`msime_client_set_surrounding_context`）；空闲调用不产生候选。
 - (BOOL)setSurroundingContext:(NSString *)context error:(NSError **)error;
+- (BOOL)ranksContextForCharacter:(uint8_t)key;
+- (BOOL)setKeyContext:(nullable NSString *)context character:(uint8_t)key error:(NSError **)error;
 /// 组字开始前同步光标右侧同行现成后文（`msime_client_set_following_context`），供句中补字双向消歧。
 - (BOOL)setFollowingContext:(NSString *)context error:(NSError **)error;
 /// 同步前台应用标识（`msime_client_set_app_bundle_id`），在引擎内存中映射为粗粒度 `AppScope` 场景桶，原始标识不落盘。
