@@ -418,9 +418,9 @@ char *msime_client_voice_model_setting_check(const uint8_t *request, size_t leng
  * dismissed 为 true 时宿主应静默丢弃而不上屏；返回字符串用 msime_client_string_free 释放。 */
 char *msime_client_voice_postprocess(const uint8_t *request, size_t length);
 /* 跨语种个人语音词表聚合（只读磁盘与用户词库，不加文件锁，建议在工作线程调用）。
- * 请求 <=1 MiB：{options?: HostOptions, preferences_directory?: 绝对路径, cached_terms?: [...], limit?: 300, raw_text?: string, app_category?: string, prompt_limit?: 60}。
- * 传 cached_terms 时仅做纯内存 prompt_hints 筛选；否则合并用户词库（pinyin/english/quick_phrase，单类不可用时局部降级）与 <preferences_directory>/voice-vocabulary.json；
- * 响应 value：{version, terms:[{canonical,aliases,pinyin,category,weight}], prompt_hints?:[string]}（prompt_hints 至多 60 条）。 */
+ * 请求 <=1 MiB：{options?: HostOptions, preferences_directory?: 绝对路径, cached_terms?: [...], skip_user_dictionaries?: bool, context?: VoiceContextSnapshot, asr_bias_limit?: 30, limit?: 300, raw_text?: string, app_category?: string, prompt_limit?: 60}。
+ * 传 cached_terms 时仅做纯内存筛选；skip_user_dictionaries=true 时仅读 voice-vocabulary.json；传 context 或 asr_bias_limit 时返回高置信度 asr_bias_terms（受保护字段自动清空）；
+ * 响应 value：{version, terms:[{canonical,aliases,pinyin,category,weight}], prompt_hints?:[string], asr_bias_terms?:[string]}（prompt_hints 至多 60 条，asr_bias_terms 至多 40 条）。 */
 char *msime_client_voice_vocabulary(const uint8_t *request, size_t length);
 /* 管理 <preferences_directory>/voice-vocabulary.json（list / upsert / remove / restore / learn）。
  * 请求 <=256 KiB；采用临时文件原子替换落盘，不加文件锁，应在工作线程调用。 */

@@ -115,75 +115,162 @@ pub fn hotwords_from_entries<'a>(
     hotwords
 }
 
-/// 按拼音替换汉字热词，合并 zh/z、ch/c、sh/s、n/l 及 an/ang、en/eng、in/ing 模糊读音。长词优先且替换不重叠；同长度中已有的正确词形优先于拼音匹配，其余按热词顺序选取。
+struct PreparedHotword {
+    order: usize,
+    characters: Vec<char>,
+    syllables: Vec<String>,
+    fuzzy_keys: Vec<String>,
+    tones: Vec<Option<u8>>,
+}
+
+/// 按拼音替换汉字热词，合并 zh/z、ch/c、sh/s、n/l 及 an/ang、en/eng、in/ing 模糊读音。
+///
+/// 同长度多条竞争热词按「已有精确词形优先 -> 声调匹配字数最多 -> 精确无模糊音节数最多 -> 词表顺序」择优，
+/// 并继续保留常用词与跨常用双字词边界保护。
 pub fn correct(text: &str, hotwords: &[Hotword]) -> String {
-    let mut prepared: Vec<(Vec<char>, Vec<String>)> = Vec::with_capacity(hotwords.len());
-    prepared.extend(hotwords.iter().filter_map(|hotword| {
+    let mut prepared: Vec<PreparedHotword> = Vec::with_capacity(hotwords.len());
+    prepared.extend(hotwords.iter().enumerate().filter_map(|(order, hotword)| {
         let characters: Vec<char> = hotword.text.chars().collect();
         let syllables = normalized_syllables(&hotword.pinyin)?;
         (characters.len() >= 2
             && syllables.len() == characters.len()
             && characters.iter().all(|&ch| is_han(ch)))
         .then(|| {
-            (
+            let fuzzy_keys = syllables.iter().map(|syllable| fuzzy(syllable)).collect();
+            let tones = word_primary_tones(&characters, &syllables);
+            PreparedHotword {
+                order,
                 characters,
-                syllables.iter().map(|syllable| fuzzy(syllable)).collect(),
-            )
+                syllables,
+                fuzzy_keys,
+                tones,
+            }
         })
     }));
     if prepared.is_empty() {
         return text.to_owned();
     }
-    // Stable, so hotwords of one length keep the dictionary's order.
-    prepared.sort_by_key(|(characters, _)| std::cmp::Reverse(characters.len()));
+    // 同长度保持原词表顺序，长词优先分组匹配。
+    prepared.sort_by(|a, b| {
+        b.characters
+            .len()
+            .cmp(&a.characters.len())
+            .then_with(|| a.order.cmp(&b.order))
+    });
 
     let characters: Vec<char> = text.chars().collect();
-    let mut sounds: Vec<Option<Vec<String>>> = Vec::with_capacity(characters.len());
-    sounds.extend(characters.iter().map(|&ch| {
-        is_han(ch).then(|| readings(ch).iter().map(|reading| fuzzy(reading)).collect())
-    }));
+    struct CharPhonetics {
+        fuzzy_keys: Vec<String>,
+        toned: Vec<(String, Option<u8>)>,
+    }
+    let phonetics: Vec<Option<CharPhonetics>> = characters
+        .iter()
+        .map(|&ch| {
+            is_han(ch).then(|| {
+                let toned = toned_readings(ch);
+                let mut fuzzy_keys = Vec::with_capacity(toned.len());
+                for (plain, _) in &toned {
+                    let key = fuzzy(plain);
+                    if !fuzzy_keys.contains(&key) {
+                        fuzzy_keys.push(key);
+                    }
+                }
+                CharPhonetics { fuzzy_keys, toned }
+            })
+        })
+        .collect();
     let mut output = String::with_capacity(text.len());
     let mut index = 0;
     'outer: while index < characters.len() {
-        if sounds[index].is_some() {
-            for (word, keys) in &prepared {
-                let end = index + word.len();
+        if phonetics[index].is_some() {
+            let mut group_start = 0;
+            while group_start < prepared.len() {
+                let len = prepared[group_start].characters.len();
+                let mut group_end = group_start + 1;
+                while group_end < prepared.len() && prepared[group_end].characters.len() == len {
+                    group_end += 1;
+                }
+                let group = &prepared[group_start..group_end];
+                group_start = group_end;
+
+                let end = index + len;
                 if end > characters.len() {
                     continue;
                 }
-                let matches = keys.iter().enumerate().all(|(offset, key)| {
-                    sounds[index + offset]
-                        .as_ref()
-                        .is_some_and(|options| options.contains(key))
-                });
-                if matches {
-                    // 同长度的正确词形优先，避免靠前的同音或模糊热词覆盖已识别正确的词。
-                    let exact_hotword = prepared
-                        .iter()
-                        .find(|(candidate, _)| candidate.as_slice() == &characters[index..end]);
-                    if exact_hotword.is_none() {
-                        // 常用词直接保护：若原文窗口本身是现代汉语高频常用词，禁止用同音或模糊音热词覆盖。
-                        let span: String = characters[index..end].iter().collect();
-                        if is_common_word(&span) {
-                            continue;
-                        }
-                        // 双音节跨词边界保护：若窗口跨在左右两个高频常用双字词的边界上，禁止腰斩相邻常用词。
-                        if word.len() == 2 && index > 0 && index + 2 < characters.len() {
-                            let left_pair: String =
-                                characters[index - 1..index + 1].iter().collect();
-                            let right_pair: String =
-                                characters[index + 1..index + 3].iter().collect();
-                            if is_common_word(&left_pair) && is_common_word(&right_pair) {
-                                continue;
-                            }
-                        }
+
+                let mut matched_candidates: Vec<&PreparedHotword> = Vec::new();
+                for cand in group {
+                    let matches = (0..len).all(|offset| {
+                        phonetics[index + offset]
+                            .as_ref()
+                            .is_some_and(|item| item.fuzzy_keys.contains(&cand.fuzzy_keys[offset]))
+                    });
+                    if matches {
+                        matched_candidates.push(cand);
                     }
-                    let replacement = exact_hotword.map_or(word, |(candidate, _)| candidate);
-                    // 消耗整个窗口，避免较短热词再次改写其中一部分。
-                    output.extend(replacement.iter());
+                }
+                if matched_candidates.is_empty() {
+                    continue;
+                }
+
+                // 同长度已有精确词形直接放行，不被其他同音词覆盖。
+                if let Some(exact) = group
+                    .iter()
+                    .find(|cand| cand.characters.as_slice() == &characters[index..end])
+                {
+                    output.extend(exact.characters.iter());
                     index = end;
                     continue 'outer;
                 }
+
+                // 常用词直接保护：若原文窗口本身是现代汉语高频常用词，禁止用同音或模糊音热词覆盖。
+                let span: String = characters[index..end].iter().collect();
+                if is_common_word(&span) {
+                    continue;
+                }
+                // 双音节跨词边界保护：若窗口跨在左右两个高频常用双字词的边界上，禁止腰斩相邻常用词。
+                if len == 2 && index > 0 && index + 2 < characters.len() {
+                    let left_pair: String = characters[index - 1..index + 1].iter().collect();
+                    let right_pair: String = characters[index + 1..index + 3].iter().collect();
+                    if is_common_word(&left_pair) && is_common_word(&right_pair) {
+                        continue;
+                    }
+                }
+
+                // 在声调、精确无模糊音节与词表顺序上择优挑选唯一热词。
+                let Some(best) = matched_candidates.into_iter().max_by_key(|cand| {
+                    let mut tone_matches = 0usize;
+                    let mut exact_syllables = 0usize;
+                    for offset in 0..len {
+                        let Some(item) = phonetics[index + offset].as_ref() else {
+                            continue;
+                        };
+                        if item
+                            .toned
+                            .iter()
+                            .any(|(plain, _)| plain == &cand.syllables[offset])
+                        {
+                            exact_syllables += 1;
+                        }
+                        if let Some(target_tone) = cand.tones[offset] {
+                            let tone_hit = item.toned.iter().any(|(plain, tone)| {
+                                *tone == Some(target_tone)
+                                    && fuzzy(plain) == cand.fuzzy_keys[offset]
+                            });
+                            if tone_hit {
+                                tone_matches += 1;
+                            }
+                        }
+                    }
+                    (tone_matches, exact_syllables, std::cmp::Reverse(cand.order))
+                }) else {
+                    continue;
+                };
+
+                // 消耗整个窗口，避免较短热词再次改写其中一部分。
+                output.extend(best.characters.iter());
+                index = end;
+                continue 'outer;
             }
         }
         output.push(characters[index]);
@@ -228,20 +315,63 @@ fn aligned_readings(stored: &str, characters: &[char]) -> Option<Vec<String>> {
     fit(stored, characters, &mut syllables).then_some(syllables)
 }
 
+/// 提取单字的全部带数字声调拼音 `(无声调规范音节, 声调 1..=5)`，按常见读音排序去重。
+pub(crate) fn toned_readings(ch: char) -> Vec<(String, Option<u8>)> {
+    let Some(multi) = ch.to_pinyin_multi() else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(multi.count());
+    for reading in multi {
+        let plain = normalize_syllable(reading.plain());
+        if plain.is_empty() {
+            continue;
+        }
+        let raw = reading.with_tone_num_end();
+        let tone = raw
+            .as_bytes()
+            .last()
+            .and_then(|&b| matches!(b, b'1'..=b'5').then_some(b - b'0'));
+        let pair = (plain, tone);
+        if !out.contains(&pair) {
+            out.push(pair);
+        }
+    }
+    out
+}
+
+/// 提取多音节热词对应各字的优先声调：按音节匹配每个汉字最贴合的声调，回退首个读音声调。
+pub(crate) fn word_primary_tones(
+    characters: &[char],
+    plain_syllables: &[String],
+) -> Vec<Option<u8>> {
+    characters
+        .iter()
+        .zip(plain_syllables.iter())
+        .map(|(&ch, syllable)| {
+            let toned = toned_readings(ch);
+            toned
+                .iter()
+                .find(|(plain, _)| plain == syllable)
+                .and_then(|(_, tone)| *tone)
+                .or_else(|| toned.first().and_then(|(_, tone)| *tone))
+        })
+        .collect()
+}
+
+/// 暴露供同模块复用（含模糊声调与声母折叠）。
+pub(crate) fn fuzzy_syllable_key(syllable: &str) -> String {
+    fuzzy(syllable)
+}
+
 /// Every toneless reading of one character, most common first.
 fn readings(ch: char) -> Vec<String> {
-    if let Some(multi) = ch.to_pinyin_multi() {
-        let mut readings: Vec<String> = Vec::with_capacity(multi.count());
-        for reading in multi {
-            let reading = normalize_syllable(reading.plain());
-            if !reading.is_empty() && !readings.contains(&reading) {
-                readings.push(reading);
-            }
+    let mut readings = Vec::new();
+    for (plain, _) in toned_readings(ch) {
+        if !readings.contains(&plain) {
+            readings.push(plain);
         }
-        readings
-    } else {
-        Vec::new()
     }
+    readings
 }
 
 /// `Lü3` -> `lv`: lowercase, tone digits and marks dropped, `ü` written `v`.
@@ -486,5 +616,17 @@ mod tests {
         assert_eq!(correct("字节跳动", &hotwords), "字节跳动");
         assert_eq!(correct("一直结束", &hotwords), "一直结束");
         assert_eq!(correct("知界和植界", &hotwords), "知界和知界");
+    }
+
+    #[test]
+    fn tone_and_exact_syllable_matching_break_ties_across_competing_homophones() {
+        // 即使「植界」(zhi2 jie4) 排在「知界」(zhi1 jie4) 前面，输入阴平+去声「枝界」(zhi1 jie4) 时声调更匹配的「知界」必须胜出。
+        let hotwords = [hotword("植界", "zhi jie"), hotword("知界", "zhi jie")];
+        assert_eq!(correct("枝届", &hotwords), "知界");
+        assert_eq!(correct("值介", &hotwords), "植界");
+
+        // 同声调同模糊键时，精确音节（zhang vs zhan）优于模糊平翘/前后鼻音。
+        let syllable_ties = [hotword("詹三", "zhan san"), hotword("张三", "zhang san")];
+        assert_eq!(correct("章三", &syllable_ties), "张三");
     }
 }

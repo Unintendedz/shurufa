@@ -6,10 +6,10 @@
 //! 2. [`select_prompt_terms`]：按字面/拼音近似度、应用场景与权重筛选 Top-K 术语注入润色 Prompt，避免 Prompt 膨胀。
 
 use super::hotwords::{self, Hotword};
+use super::polish_context::VoiceContextSnapshot;
 use super::postprocess::AppCategory;
 use msime_client_base::bounded_io::read_bounded_file_with;
 use msime_client_base::text::{has_disallowed_control_with_options, is_han_character};
-use pinyin::ToPinyinMulti;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
@@ -25,6 +25,9 @@ pub const MAX_VOCABULARY_LIMIT: usize = 1_000;
 /// 注入润色 Prompt 的术语默认上限与硬上限（防 9B 本地模型首字延迟抬升和术语硬凑）。
 pub const DEFAULT_PROMPT_TERM_LIMIT: usize = 60;
 pub const MAX_PROMPT_TERM_LIMIT: usize = 60;
+/// 注入本地 ASR 解码上下文的高置信度热词默认上限与硬上限，控制声学偏置延迟并降低低噪复述风险。
+pub const DEFAULT_ASR_BIAS_TERM_LIMIT: usize = 30;
+pub const MAX_ASR_BIAS_TERM_LIMIT: usize = 40;
 /// 偏好目录下自定义语音词表文件名。
 pub const VOCABULARY_FILE_NAME: &str = "voice-vocabulary.json";
 /// 自定义语音词表文件只读上限（1 MiB）。
@@ -519,6 +522,17 @@ pub fn extract_edit_corrections(
             old_end += 1;
             new_end += 1;
         }
+    } else if old_end.saturating_sub(old_start) == 1 && new_end.saturating_sub(new_start) == 1 {
+        // 单字同音汉字改动按词边界外扩为完整短词（如「用直界教育」→「用知界教育」扩出「直界」→「知界」），
+        // 同时严格拦截「的/得」「在/再」等语法虚词与非同音语义改写。
+        if let Some((left_ext, right_ext)) =
+            expand_single_han_correction(&orig_chars, &edit_chars, old_start, new_start)
+        {
+            old_start -= left_ext;
+            new_start -= left_ext;
+            old_end += right_ext;
+            new_end += right_ext;
+        }
     }
 
     // 拦截纯续写、纯删除及大段重写。
@@ -586,11 +600,208 @@ pub fn extract_edit_corrections(
     if old_token.contains(new_token) || new_token.contains(old_token) {
         return Vec::new();
     }
+    if hotwords::is_common_word(old_token) && hotwords::is_common_word(new_token) {
+        return Vec::new();
+    }
 
     vec![LearnedCorrection {
         canonical: new_token.to_owned(),
         alias: old_token.to_owned(),
     }]
+}
+
+fn is_han_edit_separator(ch: char) -> bool {
+    matches!(
+        ch,
+        '的' | '地'
+            | '得'
+            | '了'
+            | '着'
+            | '过'
+            | '吗'
+            | '呢'
+            | '吧'
+            | '啊'
+            | '哦'
+            | '呀'
+            | '嘛'
+            | '啦'
+            | '哇'
+            | '和'
+            | '与'
+            | '及'
+            | '并'
+            | '而'
+            | '或'
+            | '把'
+            | '被'
+            | '给'
+            | '让'
+            | '向'
+            | '对'
+            | '为'
+            | '以'
+            | '从'
+            | '到'
+            | '在'
+            | '再'
+            | '是'
+            | '有'
+            | '没'
+            | '不'
+            | '也'
+            | '都'
+            | '就'
+            | '还'
+            | '才'
+            | '很'
+            | '太'
+            | '更'
+            | '最'
+            | '只'
+            | '这'
+            | '那'
+            | '哪'
+            | '谁'
+            | '我'
+            | '你'
+            | '他'
+            | '她'
+            | '它'
+            | '们'
+            | '用'
+            | '学'
+            | '看'
+            | '写'
+            | '说'
+            | '听'
+            | '测'
+            | '做'
+            | '作'
+            | '打'
+            | '开'
+            | '关'
+            | '买'
+            | '吃'
+            | '找'
+            | '来'
+            | '去'
+            | '要'
+            | '能'
+            | '会'
+            | '可'
+            | '想'
+            | '查'
+            | '改'
+            | '换'
+            | '删'
+            | '存'
+            | '放'
+            | '加'
+            | '发'
+            | '收'
+            | '带'
+            | '问'
+            | '跑'
+            | '读'
+    )
+}
+
+fn chars_share_fuzzy_syllable(a: char, b: char) -> bool {
+    let readings_a: Vec<String> = hotwords::toned_readings(a)
+        .into_iter()
+        .map(|(plain, _)| hotwords::fuzzy_syllable_key(&plain))
+        .collect();
+    hotwords::toned_readings(b)
+        .into_iter()
+        .map(|(plain, _)| hotwords::fuzzy_syllable_key(&plain))
+        .any(|key| readings_a.contains(&key))
+}
+
+fn expand_single_han_correction(
+    orig_chars: &[char],
+    edit_chars: &[char],
+    old_start: usize,
+    new_start: usize,
+) -> Option<(usize, usize)> {
+    let old_ch = *orig_chars.get(old_start)?;
+    let new_ch = *edit_chars.get(new_start)?;
+    if !is_han_character(old_ch) || !is_han_character(new_ch) {
+        return None;
+    }
+    if is_han_edit_separator(new_ch) {
+        return None;
+    }
+    if !chars_share_fuzzy_syllable(old_ch, new_ch) {
+        return None;
+    }
+
+    let new_end = new_start + 1;
+    let max_left = (0..=2)
+        .take_while(|&l| {
+            l == 0
+                || (old_start >= l
+                    && new_start >= l
+                    && is_han_character(edit_chars[new_start - l])
+                    && !is_han_edit_separator(edit_chars[new_start - l]))
+        })
+        .last()
+        .unwrap_or(0);
+    let max_right = (0..=2)
+        .take_while(|&r| {
+            r == 0
+                || (old_start + r < orig_chars.len()
+                    && new_start + r < edit_chars.len()
+                    && is_han_character(edit_chars[new_start + r])
+                    && !is_han_edit_separator(edit_chars[new_start + r]))
+        })
+        .last()
+        .unwrap_or(0);
+
+    let is_common_pair = |chars: &[char], idx: usize| -> bool {
+        chars
+            .get(idx..idx + 2)
+            .is_some_and(|pair| hotwords::is_common_word(&pair.iter().collect::<String>()))
+    };
+
+    type SingleHanExpansionRank = (usize, usize, usize, usize);
+    let mut best: Option<(SingleHanExpansionRank, (usize, usize))> = None;
+    for l in 0..=max_left {
+        for r in 0..=max_right {
+            let total_len = 1 + l + r;
+            if !(2..=4).contains(&total_len) {
+                continue;
+            }
+            let span_start = new_start - l;
+            let span_end = new_end + r;
+            // 统计扩词窗口左右边界是否腰斩了外部常见双字词。
+            let mut boundary_splits = 0usize;
+            if span_start > 0 && is_common_pair(edit_chars, span_start - 1) {
+                boundary_splits += 1;
+            }
+            if span_end < edit_chars.len() && is_common_pair(edit_chars, span_end - 1) {
+                boundary_splits += 1;
+            }
+            // 同时若右侧紧邻一个完整常用双字词但被我们向右多吞了 1 个字，也记为越界分割。
+            if r >= 1 && is_common_pair(edit_chars, new_end) {
+                boundary_splits += 1;
+            }
+            if l >= 1 && new_start >= 2 && is_common_pair(edit_chars, new_start - 2) {
+                boundary_splits += 1;
+            }
+
+            let expanded_new: String = edit_chars[span_start..span_end].iter().collect();
+            let new_is_common = usize::from(hotwords::is_common_word(&expanded_new));
+            // 优先零腰斩常用词边界、优先短精确双字/三字完整词、同优时右侧补全优先。
+            let rank = (boundary_splits, new_is_common, total_len, l);
+            let replace = best.as_ref().is_none_or(|(best_rank, _)| rank < *best_rank);
+            if replace {
+                best = Some((rank, (l, r)));
+            }
+        }
+    }
+
+    best.and_then(|((boundary_splits, _, _, _), ext)| (boundary_splits <= 1).then_some(ext))
 }
 
 /// 从一次事后编辑提取纠错词、去重并原子写入 `<preferences_directory>/voice-vocabulary.json`。
@@ -607,9 +818,19 @@ pub fn learn_corrections_in_preferences_dir(
 
     let mut report = LearnCorrectionsReport::default();
     for candidate in candidates.into_iter().take(2) {
+        // 防别名毒化：绝不把现代汉语常用词（如「直接」「职业」）写入别名做盲替换，
+        // 仅保留 `canonical` 供 ASR 声学偏置与 LLM 润色提示使用。
+        let suppress_common_alias = !candidate.alias.is_empty()
+            && candidate.alias.chars().all(is_han_character)
+            && hotwords::is_common_word(&candidate.alias);
+        let stored_alias = if suppress_common_alias {
+            String::new()
+        } else {
+            candidate.alias.clone()
+        };
         let mut aliases = Vec::new();
-        if !candidate.alias.is_empty() {
-            aliases.push(candidate.alias.clone());
+        if !stored_alias.is_empty() {
+            aliases.push(stored_alias.clone());
         }
         let outcome = upsert_term_in_preferences_dir(
             preferences_dir,
@@ -625,7 +846,7 @@ pub fn learn_corrections_in_preferences_dir(
         if outcome.changed {
             report.learned.push(LearnedTermRecord {
                 canonical: outcome.term.canonical,
-                alias: candidate.alias,
+                alias: stored_alias,
                 previous_term: outcome.previous_term,
             });
         }
@@ -828,14 +1049,22 @@ pub fn select_prompt_terms(
         .copied()
         .filter(|&ch| is_han_character(ch))
         .collect();
-    let raw_fuzzy_sounds: Vec<Option<Vec<String>>> = raw_chars
+    let raw_toned_readings: Vec<Option<CharTonedReadings>> = raw_chars
         .iter()
-        .map(|&ch| {
-            is_han_character(ch).then(|| {
-                char_readings(ch)
-                    .into_iter()
-                    .map(|reading| fuzzy_syllable(&reading))
-                    .collect()
+        .map(|&ch| is_han_character(ch).then(|| hotwords::toned_readings(ch)))
+        .collect();
+    let raw_fuzzy_sounds: Vec<Option<Vec<String>>> = raw_toned_readings
+        .iter()
+        .map(|opt| {
+            opt.as_ref().map(|readings| {
+                let mut keys = Vec::with_capacity(readings.len());
+                for (plain, _) in readings {
+                    let key = hotwords::fuzzy_syllable_key(plain);
+                    if !keys.contains(&key) {
+                        keys.push(key);
+                    }
+                }
+                keys
             })
         })
         .collect();
@@ -877,7 +1106,7 @@ pub fn select_prompt_terms(
             score += 1_000;
         }
 
-        // 2. 中文拼音模糊读音、首字母序列与汉字重叠度。
+        // 2. 中文拼音模糊读音、声调重合加分、首字母序列与汉字重叠度。
         let canonical_han: Vec<char> = canonical
             .chars()
             .filter(|&ch| is_han_character(ch))
@@ -885,8 +1114,16 @@ pub fn select_prompt_terms(
         if canonical_han.len() >= 2 {
             let term_syllables = term_fuzzy_syllables(term);
             if !term_syllables.is_empty() {
-                if matches_fuzzy_window(&raw_fuzzy_sounds, &term_syllables) {
-                    score += 800;
+                let tone_matches = max_fuzzy_window_tone_matches(
+                    &raw_toned_readings,
+                    &raw_fuzzy_sounds,
+                    term,
+                    &canonical_han,
+                    &term_syllables,
+                );
+                if let Some(tone_hits) = tone_matches {
+                    // 按声调重合度附加 +18/字 加分，仅靠规范词自身排序，绝不向模型暴露拼音后缀。
+                    score += 800 + (tone_hits as i64) * 18;
                 } else {
                     let term_initials: Vec<char> = term_syllables
                         .iter()
@@ -956,6 +1193,298 @@ pub fn select_prompt_terms(
     });
     scored.truncate(cap);
     scored.into_iter().map(|(_, _, text)| text).collect()
+}
+
+/// 从 `VoiceContextSnapshot` 提取动态专有名词与技术标识符实体，用于本地 ASR 声学上下文偏置。
+///
+/// 当 `context.is_secure_field` 为真时返回空集合，绝不向任何推理组件传递受保护输入框上下文。
+pub fn extract_context_entities(context: &VoiceContextSnapshot) -> Vec<String> {
+    const MAX_CONTEXT_ENTITIES: usize = 12;
+    if context.is_secure_field {
+        return Vec::new();
+    }
+
+    let mut out = Vec::with_capacity(MAX_CONTEXT_ENTITIES);
+    let mut seen = HashSet::new();
+    let push_entity = |raw: &str, out: &mut Vec<String>, seen: &mut HashSet<String>| {
+        if out.len() >= MAX_CONTEXT_ENTITIES {
+            return;
+        }
+        let Some(cleaned) = clean_single_line_token(raw) else {
+            return;
+        };
+        let char_count = cleaned.chars().count();
+        if !(2..=40).contains(&char_count) {
+            return;
+        }
+        if cleaned.chars().all(is_han_character) && hotwords::is_common_word(&cleaned) {
+            return;
+        }
+        let key = cleaned.to_ascii_lowercase();
+        if seen.insert(key) {
+            out.push(cleaned);
+        }
+    };
+
+    let collect_from_text = |text: &str,
+                             include_unquoted_han: bool,
+                             out: &mut Vec<String>,
+                             seen: &mut HashSet<String>| {
+        if text.trim().is_empty() || out.len() >= MAX_CONTEXT_ENTITIES {
+            return;
+        }
+        for quoted in extract_quoted_context_terms(text) {
+            push_entity(&quoted, out, seen);
+        }
+        for ident in extract_distinctive_ascii_entities(text) {
+            push_entity(&ident, out, seen);
+        }
+        if include_unquoted_han {
+            for han_phrase in extract_non_common_han_entities(text) {
+                push_entity(&han_phrase, out, seen);
+            }
+        }
+    };
+
+    // 1. 窗口标题与选区优先提取：支持中英专名与标题内双词品牌组合。
+    collect_from_text(&context.window_title, true, &mut out, &mut seen);
+    collect_from_text(&context.selected_text, true, &mut out, &mut seen);
+
+    // 2. 光标前后文与可见屏幕文本（截断窗口防止长页面无谓扫描）：仅提取引号词与技术标识符。
+    let preceding_tail = tail_chars(&context.preceding_text, 200);
+    let following_head = head_chars(&context.following_text, 200);
+    let visible_head = head_chars(&context.visible_screen_text, 600);
+    collect_from_text(preceding_tail, false, &mut out, &mut seen);
+    collect_from_text(following_head, false, &mut out, &mut seen);
+    collect_from_text(visible_head, false, &mut out, &mut seen);
+
+    out
+}
+
+/// 筛选送入本地 ASR 解码上下文的高置信度热词列表：仅吸纳非打字词库来源（`manual`/`auto_learned` 等）
+/// 的高权重自定义词与动态上下文实体，默认上限 [`DEFAULT_ASR_BIAS_TERM_LIMIT`]（30）。
+pub fn select_asr_bias_terms(
+    vocab: &VoiceVocabulary,
+    context: Option<&VoiceContextSnapshot>,
+    max_terms: usize,
+) -> Vec<String> {
+    if context.is_some_and(|ctx| ctx.is_secure_field) {
+        return Vec::new();
+    }
+    let cap = max_terms.min(MAX_ASR_BIAS_TERM_LIMIT);
+    if cap == 0 {
+        return Vec::new();
+    }
+
+    let context_entities = context.map_or_else(Vec::new, extract_context_entities);
+    let context_haystack = context
+        .filter(|ctx| !ctx.is_secure_field)
+        .map(|ctx| {
+            format!(
+                "{}\n{}\n{}\n{}",
+                ctx.window_title, ctx.selected_text, ctx.preceding_text, ctx.visible_screen_text
+            )
+            .to_ascii_lowercase()
+        })
+        .unwrap_or_default();
+
+    let mut seen_custom = HashSet::new();
+    let mut custom_ranked: Vec<(bool, bool, bool, i64, String)> = Vec::new();
+    for term in &vocab.terms {
+        if term.source == "dictionary" || term.weight < 0 {
+            continue;
+        }
+        let Some(canonical) = clean_single_line_token(&term.canonical) else {
+            continue;
+        };
+        let char_count = canonical.chars().count();
+        if !(2..=40).contains(&char_count) {
+            continue;
+        }
+        if canonical.chars().all(is_han_character)
+            && hotwords::is_common_word(&canonical)
+            && term.source != "manual"
+        {
+            continue;
+        }
+        let key = canonical.to_ascii_lowercase();
+        if !seen_custom.insert(key.clone()) {
+            continue;
+        }
+        let context_hit = !context_haystack.is_empty() && context_haystack.contains(&key);
+        let is_manual = term.source == "manual";
+        let is_explicit = term.source == "manual" || term.source == "auto_learned";
+        custom_ranked.push((context_hit, is_manual, is_explicit, term.weight, canonical));
+    }
+
+    custom_ranked.sort_by(|a, b| {
+        b.0.cmp(&a.0)
+            .then_with(|| b.1.cmp(&a.1))
+            .then_with(|| b.2.cmp(&a.2))
+            .then_with(|| b.3.cmp(&a.3))
+            .then_with(|| a.4.cmp(&b.4))
+    });
+
+    // 为当前屏幕上下文实体预留不超过一半配额，其余优先装满人工与高权重自定义热词。
+    let reserved_context = context_entities.len().min(cap / 2);
+    let custom_primary_quota = cap.saturating_sub(reserved_context);
+
+    let mut result = Vec::with_capacity(cap);
+    let mut seen_out = HashSet::new();
+    for (_, _, _, _, canonical) in custom_ranked.iter().take(custom_primary_quota) {
+        if seen_out.insert(canonical.to_ascii_lowercase()) {
+            result.push(canonical.clone());
+        }
+    }
+    for entity in &context_entities {
+        if result.len() >= cap {
+            break;
+        }
+        if seen_out.insert(entity.to_ascii_lowercase()) {
+            result.push(entity.clone());
+        }
+    }
+    for (_, _, _, _, canonical) in custom_ranked.iter().skip(custom_primary_quota) {
+        if result.len() >= cap {
+            break;
+        }
+        if seen_out.insert(canonical.to_ascii_lowercase()) {
+            result.push(canonical.clone());
+        }
+    }
+    result
+}
+
+fn head_chars(text: &str, max_chars: usize) -> &str {
+    match text.char_indices().nth(max_chars) {
+        Some((idx, _)) => &text[..idx],
+        None => text,
+    }
+}
+
+fn tail_chars(text: &str, max_chars: usize) -> &str {
+    let total = text.chars().count();
+    if total <= max_chars {
+        return text;
+    }
+    match text.char_indices().nth(total - max_chars) {
+        Some((idx, _)) => &text[idx..],
+        None => text,
+    }
+}
+
+fn extract_quoted_context_terms(text: &str) -> Vec<String> {
+    const PAIRS: [(char, char); 4] = [('「', '」'), ('『', '』'), ('《', '》'), ('“', '”')];
+    let mut result = Vec::new();
+    for &(open, close) in &PAIRS {
+        let mut rest = text;
+        while let Some(start_idx) = rest.find(open) {
+            let after_open = &rest[start_idx + open.len_utf8()..];
+            let Some(end_idx) = after_open.find(close) else {
+                break;
+            };
+            let candidate = after_open[..end_idx].trim();
+            let char_count = candidate.chars().count();
+            if (2..=12).contains(&char_count)
+                && !candidate.contains('\n')
+                && candidate
+                    .chars()
+                    .any(|ch| ch.is_ascii_alphabetic() || is_han_character(ch))
+            {
+                result.push(candidate.to_owned());
+            }
+            rest = &after_open[end_idx + close.len_utf8()..];
+        }
+    }
+    result
+}
+
+fn extract_distinctive_ascii_entities(text: &str) -> Vec<String> {
+    const IGNORE_UPPER: &[&str] = &[
+        "Untitled", "Loading", "Error", "Warning", "Window", "Settings", "System", "Document",
+        "Tab",
+    ];
+    let mut raw_spans: Vec<(usize, usize, String)> = Vec::new();
+    let mut start: Option<usize> = None;
+    for (idx, ch) in text.char_indices() {
+        if ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-' | '.') {
+            if start.is_none() {
+                start = Some(idx);
+            }
+        } else if let Some(s) = start.take() {
+            raw_spans.push((s, idx, text[s..idx].to_owned()));
+        }
+    }
+    if let Some(s) = start {
+        raw_spans.push((s, text.len(), text[s..].to_owned()));
+    }
+
+    let cleaned_spans: Vec<(usize, usize, String)> = raw_spans
+        .into_iter()
+        .filter_map(|(s, e, raw)| {
+            let trimmed = raw.trim_matches(|ch| matches!(ch, '.' | '-' | '_'));
+            if !(2..=36).contains(&trimmed.len())
+                || !trimmed.chars().any(|c| c.is_ascii_alphabetic())
+            {
+                return None;
+            }
+            if IGNORE_UPPER.contains(&trimmed) {
+                return None;
+            }
+            Some((s, e, trimmed.to_owned()))
+        })
+        .collect();
+
+    let mut entities = Vec::new();
+    // 识别形如「T3 Code」「Pi Agent」的紧邻首字母大写双词组合。
+    for pair in cleaned_spans.windows(2) {
+        let (_, end_a, ref a) = pair[0];
+        let (start_b, _, ref b) = pair[1];
+        if start_b.saturating_sub(end_a) == 1
+            && &text[end_a..start_b] == " "
+            && a.len() <= 12
+            && b.len() <= 14
+            && a.as_bytes()[0].is_ascii_uppercase()
+            && b.as_bytes()[0].is_ascii_uppercase()
+            && (a.len() <= 4 || a.bytes().any(|c| c.is_ascii_digit()))
+        {
+            entities.push(format!("{a} {b}"));
+        }
+    }
+
+    for (_, _, token) in cleaned_spans {
+        let has_upper = token.bytes().any(|b| b.is_ascii_uppercase());
+        let has_digit = token.bytes().any(|b| b.is_ascii_digit());
+        let has_ident_punct = token.bytes().any(|b| matches!(b, b'_' | b'-' | b'.'));
+        if has_upper || (has_digit && token.len() >= 2) || (has_ident_punct && token.len() >= 4) {
+            entities.push(token);
+        }
+    }
+    entities
+}
+
+fn extract_non_common_han_entities(text: &str) -> Vec<String> {
+    let mut entities = Vec::new();
+    let mut current = String::new();
+    for ch in text.chars() {
+        if is_han_character(ch) && !is_han_edit_separator(ch) {
+            current.push(ch);
+        } else if !current.is_empty() {
+            let count = current.chars().count();
+            if (2..=6).contains(&count) && !hotwords::is_common_word(&current) {
+                entities.push(std::mem::take(&mut current));
+            } else {
+                current.clear();
+            }
+        }
+    }
+    if !current.is_empty() {
+        let count = current.chars().count();
+        if (2..=6).contains(&count) && !hotwords::is_common_word(&current) {
+            entities.push(current);
+        }
+    }
+    entities
 }
 
 /// 清洗单行术语文本：去首尾空白、拒控制字符与超长词条。
@@ -1086,6 +1615,10 @@ fn apply_alias_and_casing_rules(text: &str, terms: &[VocabularyTerm]) -> String 
             let Some(cleaned) = clean_single_line_token(alias) else {
                 continue;
             };
+            // 防常见词别名毒化：即使历史词表残留常见现代汉语别名，也不允许无语境硬替换常见词。
+            if cleaned.chars().all(is_han_character) && hotwords::is_common_word(&cleaned) {
+                continue;
+            }
             let pat: Vec<char> = cleaned.chars().map(|ch| ch.to_ascii_lowercase()).collect();
             // 中文别名与英文别名均要求长度 >= 2，避免单字误替换。
             if pat.len() < 2 {
@@ -1193,20 +1726,6 @@ fn derive_han_pinyin(text: &str) -> Option<String> {
     hotwords.into_iter().next().map(|hw| hw.pinyin)
 }
 
-fn char_readings(ch: char) -> Vec<String> {
-    let Some(multi) = ch.to_pinyin_multi() else {
-        return Vec::new();
-    };
-    let mut readings = Vec::new();
-    for reading in multi {
-        let plain = normalize_pinyin_syllable(reading.plain());
-        if !plain.is_empty() && !readings.contains(&plain) {
-            readings.push(plain);
-        }
-    }
-    readings
-}
-
 fn normalize_pinyin_syllable(syllable: &str) -> String {
     let mut out = String::with_capacity(syllable.len());
     for ch in syllable.chars().flat_map(char::to_lowercase) {
@@ -1225,42 +1744,13 @@ fn normalize_pinyin_syllable(syllable: &str) -> String {
     out
 }
 
-/// 模糊拼音折叠（与 `hotwords.rs` 一致：zh/z、ch/c、sh/s、n/l、an/ang、en/eng、in/ing）。
-fn fuzzy_syllable(syllable: &str) -> String {
-    let (initial, rest) = if let Some(rest) = syllable.strip_prefix("zh") {
-        ("z", rest)
-    } else if let Some(rest) = syllable.strip_prefix("ch") {
-        ("c", rest)
-    } else if let Some(rest) = syllable.strip_prefix("sh") {
-        ("s", rest)
-    } else if let Some(rest) = syllable
-        .strip_prefix('n')
-        .filter(|rest| !rest.is_empty() && *rest != "g")
-    {
-        ("l", rest)
-    } else {
-        ("", syllable)
-    };
-    let rest = if let Some(stem) = rest.strip_suffix("ang") {
-        format!("{stem}an")
-    } else if let Some(stem) = rest.strip_suffix("eng") {
-        format!("{stem}en")
-    } else if let Some(stem) = rest.strip_suffix("ing") {
-        format!("{stem}in")
-    } else {
-        rest.to_owned()
-    };
-    format!("{initial}{rest}")
-}
-
-fn term_fuzzy_syllables(term: &VocabularyTerm) -> Vec<String> {
+fn term_plain_syllables(term: &VocabularyTerm) -> Vec<String> {
     if !term.pinyin.trim().is_empty() {
         let parsed: Vec<String> = term
             .pinyin
             .split(|ch: char| ch.is_whitespace() || ch == '\'' || ch == '-')
             .map(normalize_pinyin_syllable)
             .filter(|syllable| !syllable.is_empty())
-            .map(|syllable| fuzzy_syllable(&syllable))
             .collect();
         if !parsed.is_empty() {
             return parsed;
@@ -1269,26 +1759,68 @@ fn term_fuzzy_syllables(term: &VocabularyTerm) -> Vec<String> {
     term.canonical
         .chars()
         .filter(|&ch| is_han_character(ch))
-        .filter_map(|ch| char_readings(ch).into_iter().next())
-        .map(|syllable| fuzzy_syllable(&syllable))
+        .filter_map(|ch| {
+            hotwords::toned_readings(ch)
+                .into_iter()
+                .next()
+                .map(|(p, _)| p)
+        })
         .collect()
 }
 
-fn matches_fuzzy_window(haystack: &[Option<Vec<String>>], needle: &[String]) -> bool {
-    if needle.is_empty() || needle.len() > haystack.len() {
-        return false;
+fn term_fuzzy_syllables(term: &VocabularyTerm) -> Vec<String> {
+    term_plain_syllables(term)
+        .into_iter()
+        .map(|syllable| hotwords::fuzzy_syllable_key(&syllable))
+        .collect()
+}
+
+type CharTonedReadings = Vec<(String, Option<u8>)>;
+
+fn max_fuzzy_window_tone_matches(
+    raw_toned: &[Option<CharTonedReadings>],
+    raw_fuzzy: &[Option<Vec<String>>],
+    term: &VocabularyTerm,
+    canonical_han: &[char],
+    term_fuzzy: &[String],
+) -> Option<usize> {
+    if term_fuzzy.is_empty() || term_fuzzy.len() > raw_fuzzy.len() {
+        return None;
     }
-    for start in 0..=haystack.len() - needle.len() {
-        let matched = needle.iter().enumerate().all(|(offset, key)| {
-            haystack[start + offset]
+    let plain_syllables = term_plain_syllables(term);
+    let term_tones = if plain_syllables.len() == canonical_han.len() {
+        hotwords::word_primary_tones(canonical_han, &plain_syllables)
+    } else {
+        vec![None; term_fuzzy.len()]
+    };
+
+    let mut best: Option<usize> = None;
+    for start in 0..=raw_fuzzy.len() - term_fuzzy.len() {
+        let matched = term_fuzzy.iter().enumerate().all(|(offset, key)| {
+            raw_fuzzy[start + offset]
                 .as_ref()
                 .is_some_and(|options| options.contains(key))
         });
-        if matched {
-            return true;
+        if !matched {
+            continue;
         }
+        let mut tone_hits = 0usize;
+        for (offset, key) in term_fuzzy.iter().enumerate() {
+            let Some(target_tone) = term_tones.get(offset).copied().flatten() else {
+                continue;
+            };
+            let hit = raw_toned[start + offset].as_ref().is_some_and(|options| {
+                options.iter().any(|(plain, tone)| {
+                    *tone == Some(target_tone) && hotwords::fuzzy_syllable_key(plain) == *key
+                })
+            });
+            if hit {
+                tone_hits += 1;
+            }
+        }
+        best = Some(best.map_or(tone_hits, |prev| prev.max(tone_hits)));
     }
-    false
+    best
 }
 
 fn matches_initial_window(haystack: &[Option<Vec<char>>], needle: &[char]) -> bool {
@@ -1728,5 +2260,130 @@ mod tests {
         );
         let hints = select_prompt_terms("知界存到硬盘", AppCategory::AiChat, &vocab, 10);
         assert_eq!(hints, vec!["知界".to_owned()]);
+    }
+
+    #[test]
+    fn select_prompt_terms_breaks_homophone_ties_by_tone_without_injecting_pinyin() {
+        let vocab = VoiceVocabulary::new(vec![
+            VocabularyTerm {
+                canonical: "植界".to_owned(),
+                aliases: Vec::new(),
+                pinyin: "zhi jie".to_owned(),
+                category: String::new(),
+                weight: 900,
+                source: "manual".to_owned(),
+            },
+            VocabularyTerm {
+                canonical: "知界".to_owned(),
+                aliases: Vec::new(),
+                pinyin: "zhi jie".to_owned(),
+                category: String::new(),
+                weight: 800,
+                source: "manual".to_owned(),
+            },
+        ]);
+        // 原文「枝届」(zhi1 jie4) 声调完全命中「知界」(zhi1 jie4)，排在更高权重异调词「植界」之前，且不带拼音括号。
+        let hints = select_prompt_terms("今天枝届更新", AppCategory::General, &vocab, 10);
+        assert_eq!(hints, vec!["知界".to_owned(), "植界".to_owned()]);
+        assert!(hints.iter().all(|item| !item.contains('(')));
+    }
+
+    #[test]
+    fn select_asr_bias_terms_combines_custom_and_context_entities_and_clears_on_secure_field() {
+        let dict_term = VocabularyTerm {
+            canonical: "普通打字词条".to_owned(),
+            aliases: Vec::new(),
+            pinyin: String::new(),
+            category: "pinyin".to_owned(),
+            weight: 10_000,
+            source: "dictionary".to_owned(),
+        };
+        let manual_term = VocabularyTerm {
+            canonical: "知界教育".to_owned(),
+            aliases: Vec::new(),
+            pinyin: "zhi jie jiao yu".to_owned(),
+            category: String::new(),
+            weight: 900,
+            source: "manual".to_owned(),
+        };
+        let vocab = VoiceVocabulary::new(vec![dict_term, manual_term]);
+
+        let context = VoiceContextSnapshot {
+            window_title: "T3 Code — 「知界」架构讨论".to_owned(),
+            selected_text: "Pi Agent / Antigravity".to_owned(),
+            preceding_text: "请用 Codex 看看".to_owned(),
+            following_text: String::new(),
+            visible_screen_text: String::new(),
+            is_secure_field: false,
+            ..VoiceContextSnapshot::default()
+        };
+        let terms = select_asr_bias_terms(&vocab, Some(&context), DEFAULT_ASR_BIAS_TERM_LIMIT);
+        assert!(terms.contains(&"知界教育".to_owned()));
+        assert!(terms.contains(&"知界".to_owned()));
+        assert!(terms.contains(&"T3 Code".to_owned()));
+        assert!(terms.contains(&"Pi Agent".to_owned()));
+        assert!(terms.contains(&"Antigravity".to_owned()));
+        assert!(terms.contains(&"Codex".to_owned()));
+        assert!(!terms.contains(&"普通打字词条".to_owned()));
+
+        let mut secure = context;
+        secure.is_secure_field = true;
+        assert!(
+            select_asr_bias_terms(&vocab, Some(&secure), DEFAULT_ASR_BIAS_TERM_LIMIT).is_empty()
+        );
+    }
+
+    #[test]
+    fn single_han_edit_expands_to_word_boundary_and_blocks_common_word_alias_poisoning() {
+        // 1. 单字声母/声调改字按常用词边界展开：「用直界教育」→「用知界教育」抽出「直界」→「知界」
+        assert_eq!(
+            extract_edit_corrections(
+                "今天学直界教育模型",
+                "今天学直界教育模型",
+                "今天学知界教育模型"
+            ),
+            vec![LearnedCorrection {
+                canonical: "知界".to_owned(),
+                alias: "直界".to_owned(),
+            }]
+        );
+        // 2. 右侧有常用词时向左补齐完整词：「测试水山输入法」→「测试水杉输入法」抽出「水山」→「水杉」
+        assert_eq!(
+            extract_edit_corrections("测试水山输入法", "测试水山输入法", "测试水杉输入法"),
+            vec![LearnedCorrection {
+                canonical: "水杉".to_owned(),
+                alias: "水山".to_owned(),
+            }]
+        );
+
+        // 3. 常见词（「直接」）修改为自定义词（「知界」）时：仅保留 canonical 供 ASR/LLM 偏置，不写 aliases；
+        //    并且确定性词表规则也拒绝执行常见词别名硬替换。
+        let dir = tempfile::tempdir().unwrap();
+        let report = learn_corrections_in_preferences_dir(
+            dir.path(),
+            "都能直接教育",
+            "都能直接教育",
+            "都能知界教育",
+        )
+        .unwrap();
+        assert_eq!(report.learned.len(), 1);
+        assert_eq!(report.learned[0].canonical, "知界");
+        assert!(report.learned[0].alias.is_empty());
+        let loaded = load_from_preferences_dir(dir.path()).unwrap();
+        assert_eq!(loaded.terms[0].canonical, "知界");
+        assert!(loaded.terms[0].aliases.is_empty());
+
+        let legacy_poisoned = VoiceVocabulary::new(vec![VocabularyTerm {
+            canonical: "知界".to_owned(),
+            aliases: vec!["直接".to_owned(), "直界".to_owned()],
+            pinyin: "zhi jie".to_owned(),
+            category: String::new(),
+            weight: 800,
+            source: "auto_learned".to_owned(),
+        }]);
+        assert_eq!(
+            apply_deterministic("直接存到硬盘，不经过直界", &legacy_poisoned),
+            "直接存到硬盘，不经过知界"
+        );
     }
 }

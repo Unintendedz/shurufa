@@ -1153,8 +1153,9 @@ pub unsafe extern "C" fn msime_client_voice_postprocess(
 /// 单类词库读取失败（如词库维护租约忙）时该类降级为空集合，保留自定义词表与其他词库结果。
 ///
 /// 请求 JSON 上限 1 MiB：`{options?: HostOptions, preferences_directory?: absolute_dir, cached_terms?: [...],
+/// skip_user_dictionaries?: bool, context?: VoiceContextSnapshot, asr_bias_limit?: 30,
 /// limit?: 300, raw_text?: string, app_category?: string, prompt_limit?: 60}`。
-/// 响应 `value`：`{version, terms, prompt_hints?}`。涉及磁盘与词库读取时应在工作线程调用。
+/// 响应 `value`：`{version, terms, prompt_hints?, asr_bias_terms?}`。涉及磁盘与词库读取时应在工作线程调用。
 ///
 /// # Safety
 /// `request` 必须指向本次调用期间可读的 `length` 个字节；空指针或超限会被拒绝。
@@ -1172,6 +1173,12 @@ pub unsafe extern "C" fn msime_client_voice_vocabulary(
             preferences_directory: Option<String>,
             #[serde(default)]
             cached_terms: Option<Vec<msime_client_providers::voice::vocabulary::VocabularyTerm>>,
+            #[serde(default)]
+            skip_user_dictionaries: bool,
+            #[serde(default)]
+            context: Option<msime_client_providers::voice::polish_context::VoiceContextSnapshot>,
+            #[serde(default)]
+            asr_bias_limit: Option<usize>,
             #[serde(default)]
             limit: Option<usize>,
             #[serde(default)]
@@ -1208,7 +1215,11 @@ pub unsafe extern "C" fn msime_client_voice_vocabulary(
                 None
             };
             let (pinyin, english, quick_phrase) = match req.options.as_ref() {
-                Some(options) if options.is_object() => {
+                Some(options) if !options.is_object() => {
+                    return Err("invalid voice vocabulary request".into())
+                }
+                Some(_) if req.skip_user_dictionaries => (Vec::new(), Vec::new(), Vec::new()),
+                Some(options) => {
                     // 单类词库读取失败（如词库维护租约忙或该类词库暂未就绪）时局部降级，不拖垮自定义词表与其他词库。
                     // librime 路径上造出来的词排在前面：聚合按给出的顺序收词，收满就停。
                     let mut pinyin = crate::rime_words::voice_entries();
@@ -1223,7 +1234,6 @@ pub unsafe extern "C" fn msime_client_voice_vocabulary(
                             .unwrap_or_default();
                     (pinyin, english, quick_phrase)
                 }
-                Some(_) => return Err("invalid voice vocabulary request".into()),
                 None => (Vec::new(), Vec::new(), Vec::new()),
             };
             let limit = req
@@ -1254,6 +1264,18 @@ pub unsafe extern "C" fn msime_client_voice_vocabulary(
                 prompt_limit,
             );
             value["prompt_hints"] = json!(hints);
+        }
+        if req.asr_bias_limit.is_some() || req.context.is_some() {
+            let bias_limit = req
+                .asr_bias_limit
+                .unwrap_or(msime_client_providers::voice::vocabulary::DEFAULT_ASR_BIAS_TERM_LIMIT)
+                .min(msime_client_providers::voice::vocabulary::MAX_ASR_BIAS_TERM_LIMIT);
+            let bias_terms = msime_client_providers::voice::vocabulary::select_asr_bias_terms(
+                &vocabulary,
+                req.context.as_ref(),
+                bias_limit,
+            );
+            value["asr_bias_terms"] = json!(bias_terms);
         }
         Ok(value)
     })
@@ -1609,6 +1631,50 @@ mod wave2_voice_abi_tests {
         assert_eq!(cached_resp["ok"], true);
         let cached_hints = cached_resp["value"]["prompt_hints"].as_array().unwrap();
         assert!(cached_hints.iter().any(|item| item == "Kubernetes"));
+
+        // `skip_user_dictionaries` + `context` + `asr_bias_limit` 返回高置信度 ASR 声学偏置词表，
+        // 并在 `is_secure_field` 为真时严格清空。
+        let bias_req = serde_json::to_vec(&json!({
+            "options": {"preferences_directory": dir.path().to_string_lossy()},
+            "preferences_directory": dir.path().to_string_lossy(),
+            "skip_user_dictionaries": true,
+            "asr_bias_limit": 30,
+            "context": {
+                "window_title": "T3 Code — Codex",
+                "selected_text": "Antigravity",
+                "is_secure_field": false
+            }
+        }))
+        .unwrap();
+        let bias_resp =
+            take_json(unsafe { msime_client_voice_vocabulary(bias_req.as_ptr(), bias_req.len()) });
+        assert_eq!(bias_resp["ok"], true);
+        let bias_terms = bias_resp["value"]["asr_bias_terms"].as_array().unwrap();
+        assert!(bias_terms.iter().any(|item| item == "Shurufa"));
+        assert!(bias_terms.iter().any(|item| item == "T3 Code"));
+        assert!(bias_terms.iter().any(|item| item == "Antigravity"));
+
+        let secure_bias_req = serde_json::to_vec(&json!({
+            "preferences_directory": dir.path().to_string_lossy(),
+            "skip_user_dictionaries": true,
+            "asr_bias_limit": 30,
+            "context": {
+                "window_title": "SyntheticPasswordPrompt",
+                "is_secure_field": true
+            }
+        }))
+        .unwrap();
+        let secure_bias_resp = take_json(unsafe {
+            msime_client_voice_vocabulary(secure_bias_req.as_ptr(), secure_bias_req.len())
+        });
+        assert_eq!(secure_bias_resp["ok"], true);
+        assert_eq!(
+            secure_bias_resp["value"]["asr_bias_terms"]
+                .as_array()
+                .unwrap()
+                .len(),
+            0
+        );
     }
 
     #[test]
