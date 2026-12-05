@@ -1393,6 +1393,50 @@ pub unsafe extern "C" fn msime_client_voice_polish_clean(
     })
 }
 
+/// 根据前台应用元数据推断场景分类（`im` / `terminal_ide` / `ai_chat` / `browser_doc` / `mail` / `general`）。
+///
+/// 请求 JSON 上限 1 MiB：`{app_bundle_id?, app_name?, window_title?, web_domain?}`。
+/// 响应 `value`：`{app_category}`。纯函数，不访问磁盘或网络。
+///
+/// # Safety
+/// `request` 必须指向本次调用期间可读的 `length` 个字节；空指针或超限会被拒绝。
+#[no_mangle]
+pub unsafe extern "C" fn msime_client_voice_classify_app(
+    request: *const u8,
+    length: usize,
+) -> *mut c_char {
+    response(|| {
+        #[derive(Deserialize)]
+        struct ClassifyAppRequest {
+            #[serde(default)]
+            app_bundle_id: Option<String>,
+            #[serde(default)]
+            app_name: Option<String>,
+            #[serde(default)]
+            window_title: Option<String>,
+            #[serde(default)]
+            web_domain: Option<String>,
+        }
+        let input: ClassifyAppRequest =
+            local_voice_request(request, length, LOCAL_VOICE_REQUEST_LIMIT)?;
+        let bundle = input.app_bundle_id.as_deref().unwrap_or("");
+        let name = input.app_name.as_deref().unwrap_or("");
+        let title = input.window_title.as_deref().unwrap_or("");
+        let domain = input.web_domain.as_deref().unwrap_or("");
+        if !is_bounded_chars_without_nul(bundle, 512)
+            || !is_bounded_chars_without_nul(name, 512)
+            || !is_bounded_chars_without_nul(title, MAX_VOICE_CORRECTION_TEXT_CHARS)
+            || !is_bounded_chars_without_nul(domain, 512)
+        {
+            return Err("invalid voice classify app request".into());
+        }
+        let category = msime_client_providers::voice::polish_context::classify_app(
+            bundle, name, title, domain,
+        );
+        Ok(json!({ "app_category": category.as_str() }))
+    })
+}
+
 /// 构造语音润色/改写/翻译的 Sans-IO OpenAI 兼容 HTTP 请求描述器。
 ///
 /// 请求 JSON 上限 256 KiB；密码框下非本机回环端点（云端及局域网）返回错误 `polish_secure_field_blocked`，
@@ -1811,5 +1855,35 @@ mod wave2_voice_abi_tests {
         });
         assert_eq!(remove_resp["ok"], true);
         assert_eq!(remove_resp["value"]["removed"], true);
+    }
+
+    #[test]
+    fn voice_classify_app_routes_via_single_rust_source_of_truth() {
+        let null_resp = take_json(unsafe { msime_client_voice_classify_app(std::ptr::null(), 0) });
+        assert_eq!(null_resp["ok"], false);
+
+        let t3_req = serde_json::to_vec(&json!({
+            "app_bundle_id": "com.t3tools.t3code",
+            "app_name": "T3 Code (Beta)",
+            "window_title": "shurufa",
+            "web_domain": ""
+        }))
+        .unwrap();
+        let t3_resp =
+            take_json(unsafe { msime_client_voice_classify_app(t3_req.as_ptr(), t3_req.len()) });
+        assert_eq!(t3_resp["ok"], true);
+        assert_eq!(t3_resp["value"]["app_category"], "terminal_ide");
+
+        let zen_req = serde_json::to_vec(&json!({
+            "app_bundle_id": "app.zen-browser.zen",
+            "app_name": "Zen Browser",
+            "window_title": "DeepSeek Chat",
+            "web_domain": null
+        }))
+        .unwrap();
+        let zen_resp =
+            take_json(unsafe { msime_client_voice_classify_app(zen_req.as_ptr(), zen_req.len()) });
+        assert_eq!(zen_resp["ok"], true);
+        assert_eq!(zen_resp["value"]["app_category"], "ai_chat");
     }
 }

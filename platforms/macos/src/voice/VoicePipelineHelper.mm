@@ -140,179 +140,6 @@ BOOL IsValidBooleanNumber(id value) {
         CFGetTypeID((__bridge CFTypeRef)value) == CFBooleanGetTypeID();
 }
 
-// 以下分类函数与 `crates/client-providers/src/voice/polish_context.rs::classify_app` 逐条保持同步。
-BOOL DomainMatches(NSString *host, NSString *target) {
-    if ([host isEqualToString:target]) return YES;
-    if (host.length <= target.length) return NO;
-    return [host hasSuffix:target] &&
-        [host characterAtIndex:(host.length - target.length - 1)] == '.';
-}
-
-NSString * _Nullable ClassifyWebDomain(NSString *host) {
-    if (!host.length) return nil;
-    static NSArray<NSString *> *aiDomains = nil;
-    static NSArray<NSString *> *mailDomains = nil;
-    static NSArray<NSString *> *imDomains = nil;
-    static NSArray<NSString *> *docDomains = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        aiDomains = @[
-            @"claude.ai", @"chatgpt.com", @"chat.openai.com", @"chat.deepseek.com",
-            @"gemini.google.com", @"aistudio.google.com", @"poe.com", @"perplexity.ai",
-            @"grok.com", @"kimi.moonshot.cn", @"kimi.com", @"doubao.com",
-            @"yuanbao.tencent.com", @"chat.qwen.ai", @"tongyi.aliyun.com"
-        ];
-        mailDomains = @[
-            @"mail.google.com", @"outlook.live.com", @"outlook.office.com",
-            @"outlook.office365.com", @"mail.qq.com", @"mail.163.com",
-            @"mail.126.com", @"mail.proton.me", @"app.fastmail.com", @"mail.icloud.com"
-        ];
-        imDomains = @[
-            @"web.whatsapp.com", @"web.telegram.org", @"app.slack.com", @"discord.com",
-            @"wx.qq.com", @"teams.microsoft.com", @"teams.live.com"
-        ];
-        docDomains = @[
-            @"docs.google.com", @"sheets.google.com", @"slides.google.com",
-            @"notion.so", @"notion.site", @"feishu.cn", @"larksuite.com",
-            @"github.com", @"gitlab.com", @"linear.app", @"atlassian.net",
-            @"yuque.com", @"wolai.com", @"coda.io", @"overleaf.com",
-            @"craft.do", @"figma.com", @"cloudflare.com", @"vercel.com"
-        ];
-    });
-    for (NSString *target in aiDomains) if (DomainMatches(host, target)) return @"ai_chat";
-    for (NSString *target in mailDomains) if (DomainMatches(host, target)) return @"mail";
-    for (NSString *target in imDomains) if (DomainMatches(host, target)) return @"im";
-    for (NSString *target in docDomains) if (DomainMatches(host, target)) return @"browser_doc";
-    return nil;
-}
-
-NSString *ClassifyBrowserTitle(NSString *title) {
-    if (!title.length) return @"browser_doc";
-    for (NSString *kw in @[@"claude", @"chatgpt", @"deepseek", @"gemini", @"perplexity", @"poe"]) {
-        if ([title containsString:kw]) return @"ai_chat";
-    }
-    for (NSString *kw in @[@"gmail", @"outlook", @"收件箱", @"写邮件", @"proton mail"]) {
-        if ([title containsString:kw]) return @"mail";
-    }
-    for (NSString *kw in @[@"whatsapp", @"telegram", @"slack", @"discord"]) {
-        if ([title containsString:kw]) return @"im";
-    }
-    return @"browser_doc";
-}
-
-NSString * _Nullable ClassifyBundleID(NSString *bundle, NSString *title) {
-    if (!bundle.length) return nil;
-    static NSSet<NSString *> *imBundles = nil;
-    static NSSet<NSString *> *ideBundles = nil;
-    static NSSet<NSString *> *aiBundles = nil;
-    static NSSet<NSString *> *mailBundles = nil;
-    static NSSet<NSString *> *browserBundles = nil;
-    static NSSet<NSString *> *docBundles = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        imBundles = [NSSet setWithArray:@[
-            @"com.tencent.xinwechat", @"com.tencent.qq", @"com.tencent.mipadqq",
-            @"com.tdesktop.telegram", @"ru.keepcoder.telegram", @"com.tinyspeck.slackmacgap",
-            @"net.whatsapp.whatsapp", @"com.whatsapp.whatsapp", @"desktop.whatsapp",
-            @"com.apple.mobilesms", @"com.electron.lark", @"com.bytedance.feishu",
-            @"com.larksuite.larkapp", @"com.hnc.discord", @"com.alibaba.dingtalkmac",
-            @"com.tencent.weworkmac", @"com.tencent.meeting",
-            @"org.whispersystems.signal-desktop", @"com.microsoft.teams", @"com.microsoft.teams2"
-        ]];
-        ideBundles = [NSSet setWithArray:@[
-            @"com.googlecode.iterm2", @"dev.warp.warp-stable", @"dev.warp.warp-preview",
-            @"com.apple.terminal", @"com.mitchellh.ghostty", @"net.kovidgoyal.kitty",
-            @"io.alacritty", @"org.alacritty", @"co.zeit.hyper", @"com.github.wez.wezterm",
-            @"com.openai.codex", @"com.microsoft.vscode", @"com.microsoft.vscodeinsiders",
-            @"com.todesktop.230313mzl4w4u92", @"com.exafunction.windsurf",
-            @"ai.opencode.desktop", @"dev.zed.zed", @"dev.zed.zed-preview",
-            @"com.apple.dt.xcode", @"com.sublimetext.4", @"com.sublimetext.3"
-        ]];
-        aiBundles = [NSSet setWithArray:@[
-            @"com.anthropic.claudefordesktop", @"com.openai.chat", @"com.openai.atlas",
-            @"sh.paseo.desktop", @"com.kangfenmao.cherrystudio", @"ai.perplexity.mac",
-            @"com.electron.ollama", @"ai.elementlabs.lmstudio"
-        ]];
-        mailBundles = [NSSet setWithArray:@[
-            @"com.apple.mail", @"com.microsoft.outlook", @"com.readdle.smartemail-mac",
-            @"com.freron.mailmate", @"org.mozilla.thunderbird",
-            @"com.postbox-inc.postboxapp", @"com.superhuman.electron", @"com.mimestream.mimestream"
-        ]];
-        browserBundles = [NSSet setWithArray:@[
-            @"company.thebrowser.browser", @"company.thebrowser.dia",
-            @"com.google.chrome", @"com.google.chrome.beta", @"com.google.chrome.canary",
-            @"com.apple.safari", @"com.apple.safaritechnologypreview",
-            @"org.mozilla.firefox", @"org.mozilla.firefoxdeveloperedition",
-            @"com.microsoft.edgemac", @"com.microsoft.edgemac.beta",
-            @"com.brave.browser", @"com.vivaldi.vivaldi",
-            @"com.operasoftware.opera", @"com.kagi.kagimacos"
-        ]];
-        docBundles = [NSSet setWithArray:@[
-            @"notion.id", @"md.obsidian", @"com.apple.notes", @"com.apple.iwork.pages",
-            @"com.microsoft.word", @"com.typora.typora", @"abnerworks.typora",
-            @"net.shinyfrog.bear", @"com.linear"
-        ]];
-    });
-    if ([imBundles containsObject:bundle]) return @"im";
-    if ([bundle hasPrefix:@"com.jetbrains."] || [ideBundles containsObject:bundle]) return @"terminal_ide";
-    if ([aiBundles containsObject:bundle]) return @"ai_chat";
-    if ([mailBundles containsObject:bundle]) return @"mail";
-    if ([browserBundles containsObject:bundle]) return ClassifyBrowserTitle(title);
-    if ([docBundles containsObject:bundle]) return @"browser_doc";
-    return nil;
-}
-
-NSString * _Nullable ClassifyAppName(NSString *name, NSString *title) {
-    if (!name.length) return nil;
-    static NSSet<NSString *> *imNames = nil;
-    static NSSet<NSString *> *ideNames = nil;
-    static NSSet<NSString *> *aiNames = nil;
-    static NSSet<NSString *> *mailNames = nil;
-    static NSSet<NSString *> *browserNames = nil;
-    static NSSet<NSString *> *docNames = nil;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        imNames = [NSSet setWithArray:@[
-            @"wechat", @"微信", @"qq", @"telegram", @"slack", @"whatsapp",
-            @"messages", @"信息", @"discord", @"feishu", @"飞书", @"lark",
-            @"dingtalk", @"钉钉", @"企业微信", @"wecom", @"腾讯会议",
-            @"tencent meeting", @"signal"
-        ]];
-        ideNames = [NSSet setWithArray:@[
-            @"iterm2", @"iterm", @"warp", @"terminal", @"终端", @"ghostty",
-            @"kitty", @"alacritty", @"wezterm", @"codex", @"visual studio code",
-            @"vs code", @"code", @"cursor", @"windsurf", @"opencode",
-            @"zed", @"xcode", @"sublime text"
-        ]];
-        aiNames = [NSSet setWithArray:@[
-            @"claude", @"chatgpt", @"chatgpt atlas", @"paseo",
-            @"cherry studio", @"cherrystudio", @"perplexity"
-        ]];
-        mailNames = [NSSet setWithArray:@[
-            @"mail", @"邮件", @"outlook", @"spark", @"thunderbird", @"mailmate", @"superhuman"
-        ]];
-        browserNames = [NSSet setWithArray:@[
-            @"arc", @"dia", @"google chrome", @"chrome", @"safari", @"firefox",
-            @"microsoft edge", @"edge", @"brave", @"vivaldi"
-        ]];
-        docNames = [NSSet setWithArray:@[
-            @"notion", @"obsidian", @"notes", @"备忘录", @"pages", @"word", @"typora", @"bear", @"linear"
-        ]];
-    });
-    if ([imNames containsObject:name]) return @"im";
-    if ([ideNames containsObject:name] ||
-        [name hasPrefix:@"intellij"] || [name hasPrefix:@"pycharm"] ||
-        [name hasPrefix:@"rustrover"] || [name hasPrefix:@"webstorm"] ||
-        [name hasPrefix:@"goland"] || [name hasPrefix:@"clion"]) {
-        return @"terminal_ide";
-    }
-    if ([aiNames containsObject:name]) return @"ai_chat";
-    if ([mailNames containsObject:name]) return @"mail";
-    if ([browserNames containsObject:name]) return ClassifyBrowserTitle(title);
-    if ([docNames containsObject:name]) return @"browser_doc";
-    return nil;
-}
-
 NSArray<NSString *> *ParsePromptHints(id value) {
     if (![value isKindOfClass:NSDictionary.class]) return @[];
     NSArray *rawHints = [value[@"prompt_hints"] isKindOfClass:NSArray.class] ? value[@"prompt_hints"] : @[];
@@ -330,23 +157,16 @@ NSArray<NSString *> *ParsePromptHints(id value) {
 
 NSString *MSIMEVoiceInferAppCategory(MSIMEVoiceContextSnapshot * _Nullable snapshot) {
     if (!snapshot || snapshot.isSecureField) return @"general";
-    NSString *domain = TrimWhitespace(snapshot.webDomain).lowercaseString;
-    while ([domain hasSuffix:@"."]) {
-        domain = [domain substringToIndex:domain.length - 1];
-    }
-    NSString *category = ClassifyWebDomain(domain);
-    if (category) return category;
-
-    NSString *bundle = TrimWhitespace(snapshot.appBundleID).lowercaseString;
-    NSString *title = TrimWhitespace(snapshot.windowTitle).lowercaseString;
-    category = ClassifyBundleID(bundle, title);
-    if (category) return category;
-
-    NSString *name = TrimWhitespace(snapshot.appName).lowercaseString;
-    category = ClassifyAppName(name, title);
-    if (category) return category;
-
-    return @"general";
+    NSDictionary *payload = @{
+        @"app_bundle_id" : snapshot.appBundleID ?: @"",
+        @"app_name" : snapshot.appName ?: @"",
+        @"window_title" : snapshot.windowTitle ?: @"",
+        @"web_domain" : snapshot.webDomain ?: @"",
+    };
+    id value = CallHostJSON(msime_client_voice_classify_app, payload);
+    if (![value isKindOfClass:NSDictionary.class]) return @"general";
+    NSString *category = TrimWhitespace(value[@"app_category"]);
+    return category.length ? category : @"general";
 }
 
 MSIMEVoiceVocabularyBundle *MSIMEVoiceLoadVocabulary(

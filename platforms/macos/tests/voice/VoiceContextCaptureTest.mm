@@ -115,7 +115,10 @@ void TestBrowserDomainExtraction() {
     require(MSIMEIsBrowserBundleIdentifier(@"com.apple.Safari"), "Safari 应识别为浏览器");
     require(MSIMEIsBrowserBundleIdentifier(@"org.mozilla.firefox"), "Firefox 应识别为浏览器");
     require(MSIMEIsBrowserBundleIdentifier(@"com.microsoft.edgemac"), "Edge 应识别为浏览器");
+    require(MSIMEIsBrowserBundleIdentifier(@"app.zen-browser.zen"), "Zen Browser 应识别为浏览器");
     require(!MSIMEIsBrowserBundleIdentifier(@"com.apple.mail"), "Mail 不应识别为浏览器");
+    require(!MSIMEWakeAXAccessibilityIfSupported(nullptr, @"com.t3tools.t3code"),
+            "空 AX 应用句柄唤醒必须安全返回 NO");
 
     // 严格剥离凭据、端口、路径、查询参数与片段，仅保留小写 host。
     require([MSIMEExtractWebDomainFromURLString(

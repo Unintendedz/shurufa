@@ -3,6 +3,7 @@
 #import <ApplicationServices/ApplicationServices.h>
 #import <InputMethodKit/InputMethodKit.h>
 #import "../core/AXPrecedingContext.h"
+#import "../candidate/CandidatePlacement.h"
 #import "VoiceContextCapture.h"
 #include <time.h>
 
@@ -27,6 +28,8 @@ struct MSIMEVoiceTargetEditableInput {
     BOOL axValueSettable = NO;
     BOOL axHasSelectedTextRange = NO;
     BOOL clientSelectedRangeValid = NO;
+    BOOL clientHasValidCaret = NO;
+    BOOL axJustWoke = NO;
 };
 
 /// 附带诊断信息的探测结果（仅记录状态与角色/错误码，绝不含用户输入内容）。
@@ -36,6 +39,9 @@ struct MSIMEVoiceTargetEditabilityProbeResult {
     BOOL frontmostMatchesClient = YES;
     AXError focusError = kAXErrorSuccess;
     NSString * _Nullable axRole = nil;
+    BOOL clientSelectedRangeValid = NO;
+    BOOL clientHasValidCaret = NO;
+    BOOL axJustWoke = NO;
 };
 
 /// 终端与自绘编辑器不总是按标准 AXTextField 暴露可编辑属性；当前台应用与 IMK 客户端一致时默认放行。
@@ -76,9 +82,12 @@ static inline MSIMEVoiceTargetEditableState MSIMEClassifyVoiceTargetEditability(
         return MSIMEVoiceTargetEditableStateUnknown;
     }
 
-    // 4. 已授权 AX 但应用当前没有任何焦点 UI 元素（例如点击了桌面、Finder 空白处、窗口标题栏）。
+    // 4. 已授权 AX 但应用当前没有任何焦点 UI 元素（例如点击了桌面、Finder 空白处、窗口标题栏、或自绘/惰性无障碍视图）。
+    // 若当前 IMK 客户端能够给出有效选区或光标矩形，保持保守未知以允许 IMK 权威通道直接上屏；否则判定为不可编辑。
     if (!input.hasFocusedAXElement) {
-        return MSIMEVoiceTargetEditableStateNotEditable;
+        return (input.clientSelectedRangeValid || input.clientHasValidCaret)
+                   ? MSIMEVoiceTargetEditableStateUnknown
+                   : MSIMEVoiceTargetEditableStateNotEditable;
     }
 
     // 5. 控件明确处于禁用状态时不可输入。
@@ -132,7 +141,15 @@ static inline MSIMEVoiceTargetEditableState MSIMEClassifyVoiceTargetEditability(
         }
     }
 
-    // 9. 其余全部（AXWebArea、AXDocument、AXGroup、AXStaticText、AXButton、AXIcon、AXBrowser、AXWindow 等，
+    // 9. 若本次探测刚首次唤醒惰性无障碍树且 IMK 客户端持有有效输入信号，渲染进程可能仍在首帧构建控件节点，
+    // 暂将顶层容器角色（AXWindow / AXApplication）放行为 Unknown；明确只读或非输入节点（AXWebArea / AXStaticText / AXGroup / AXButton）不受此豁免。
+    if (input.axJustWoke &&
+        (input.clientSelectedRangeValid || input.clientHasValidCaret) &&
+        ([role isEqualToString:@"AXWindow"] || [role isEqualToString:@"AXApplication"])) {
+        return MSIMEVoiceTargetEditableStateUnknown;
+    }
+
+    // 10. 其余全部（AXWebArea、AXDocument、AXGroup、AXStaticText、AXButton、AXIcon、AXBrowser、AXWindow 等，
     // 即使只读页面暴露了 AXSelectedTextRange 用于划词复制）一律判定为不可编辑，防止静默丢字。
     return MSIMEVoiceTargetEditableStateNotEditable;
 }
@@ -181,6 +198,17 @@ static inline MSIMEVoiceTargetEditabilityProbeResult MSIMEProbeVoiceTargetEditab
             (void)exception;
         }
     }
+    if ([client respondsToSelector:@selector(attributesForCharacterIndex:lineHeightRectangle:)]) {
+        @try {
+            NSRect caret = NSZeroRect;
+            (void)[(id<IMKTextInput>)client attributesForCharacterIndex:0 lineHeightRectangle:&caret];
+            input.clientHasValidCaret = MSIMEValidCaret(caret) ? YES : NO;
+        } @catch (NSException *exception) {
+            (void)exception;
+        }
+    }
+    result.clientSelectedRangeValid = input.clientSelectedRangeValid;
+    result.clientHasValidCaret = input.clientHasValidCaret;
 
     input.axTrusted = AXIsProcessTrusted() ? YES : NO;
     result.axTrusted = input.axTrusted;
@@ -197,6 +225,9 @@ static inline MSIMEVoiceTargetEditabilityProbeResult MSIMEProbeVoiceTargetEditab
         return result;
     }
     AXUIElementSetMessagingTimeout(appElement, 0.025f);
+    // 在读取焦点元素前按需动态唤醒 Electron/Chromium/Qt 的惰性无障碍开关，防止冷态返回 kAXErrorNoValue (-25212)。
+    input.axJustWoke = MSIMEWakeAXAccessibilityIfSupported(appElement, input.frontmostBundleID);
+    result.axJustWoke = input.axJustWoke;
 
     const uint64_t queryStartNs = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
     CFTypeRef rawFocused = nullptr;

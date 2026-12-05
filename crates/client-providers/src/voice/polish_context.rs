@@ -359,6 +359,11 @@ fn classify_bundle_id(bundle: &str, title: &str) -> Option<AppCategory> {
                 | "co.zeit.hyper"
                 | "com.github.wez.wezterm"
                 | "com.openai.codex"
+                | "com.t3tools.t3code"
+                | "com.t3tools.t3code.beta"
+                | "com.deepseek.dsh"
+                | "com.google.antigravity"
+                | "dev.warp.warp"
                 | "com.microsoft.vscode"
                 | "com.microsoft.vscodeinsiders"
                 | "com.todesktop.230313mzl4w4u92"
@@ -397,6 +402,7 @@ fn classify_bundle_id(bundle: &str, title: &str) -> Option<AppCategory> {
             | "org.mozilla.thunderbird"
             | "com.postbox-inc.postboxapp"
             | "com.superhuman.electron"
+            | "com.mimestream.mimestream"
     ) {
         return Some(AppCategory::Mail);
     }
@@ -418,6 +424,11 @@ fn classify_bundle_id(bundle: &str, title: &str) -> Option<AppCategory> {
             | "com.vivaldi.vivaldi"
             | "com.operasoftware.opera"
             | "com.kagi.kagimacos"
+            | "app.zen-browser.zen"
+            | "org.waterfoxproject.waterfox"
+            | "io.gitlab.librewolf-community.librewolf"
+            | "com.floorp.floorp"
+            | "ai.perplexity.comet"
     ) {
         return Some(classify_browser_title(title));
     }
@@ -482,6 +493,10 @@ fn classify_app_name(name: &str, title: &str) -> Option<AppCategory> {
             | "alacritty"
             | "wezterm"
             | "codex"
+            | "t3 code"
+            | "t3 code (beta)"
+            | "antigravity"
+            | "deepseek harness"
             | "visual studio code"
             | "vs code"
             | "code"
@@ -533,13 +548,31 @@ fn classify_app_name(name: &str, title: &str) -> Option<AppCategory> {
             | "edge"
             | "brave"
             | "vivaldi"
+            | "zen"
+            | "zen browser"
+            | "opera"
+            | "kagi"
+            | "orion"
+            | "waterfox"
+            | "librewolf"
+            | "floorp"
+            | "comet"
     ) {
         return Some(classify_browser_title(title));
     }
 
     if matches!(
         name,
-        "notion" | "obsidian" | "notes" | "备忘录" | "typora" | "pages" | "microsoft word" | "word"
+        "notion"
+            | "obsidian"
+            | "notes"
+            | "备忘录"
+            | "typora"
+            | "pages"
+            | "microsoft word"
+            | "word"
+            | "bear"
+            | "linear"
     ) {
         return Some(AppCategory::BrowserDoc);
     }
@@ -1052,11 +1085,16 @@ mod tests {
             );
         }
 
-        // 终端与 IDE 覆盖 iTerm2、Warp、Codex、VS Code、Cursor、OpenCode、JetBrains。
+        // 终端与 IDE 覆盖 iTerm2、Warp、Codex、VS Code、Cursor、OpenCode、JetBrains、T3 Code、DeepSeek Harness、Antigravity。
         for bundle in [
             "com.googlecode.iterm2",
             "dev.warp.Warp-Stable",
+            "dev.warp.Warp",
             "com.openai.codex",
+            "com.t3tools.t3code",
+            "com.t3tools.t3code.beta",
+            "com.deepseek.dsh",
+            "com.google.antigravity",
             "com.microsoft.VSCode",
             "com.todesktop.230313mzl4w4u92",
             "ai.opencode.desktop",
@@ -1068,6 +1106,22 @@ mod tests {
                 "bundle={bundle}"
             );
         }
+        assert_eq!(
+            classify_app("", "T3 Code (Beta)", "", ""),
+            AppCategory::TerminalIde
+        );
+        assert_eq!(
+            classify_app("app.zen-browser.zen", "Zen Browser", "GitHub PR", ""),
+            AppCategory::BrowserDoc
+        );
+        assert_eq!(
+            classify_app("app.zen-browser.zen", "Zen Browser", "DeepSeek", ""),
+            AppCategory::AiChat
+        );
+        assert_eq!(
+            classify_app("com.mimestream.mimestream", "Mimestream", "", ""),
+            AppCategory::Mail
+        );
 
         // AI 对话桌面端覆盖 Claude、ChatGPT、Paseo、Cherry Studio。
         for bundle in [

@@ -429,6 +429,10 @@ char *msime_client_voice_vocabulary_manage(const uint8_t *request, size_t length
  * expect_action_tag?, app_category?, enable_pangu_spacing?, enforce_simplified_chinese?, trailing_period_policy?, vocabulary?}。
  * 响应 value：{accepted, text, resolved_action:"replace_selection"|"insert", rejection_reason}；accepted 为 false 时宿主应降级到确定性后处理原文。 */
 char *msime_client_voice_polish_clean(const uint8_t *request, size_t length);
+/* 根据前台应用元数据推断语音场景分类（纯函数，与 polish_context 共用同一分类规则）。
+ * 请求 <=1 MiB：{app_bundle_id?, app_name?, window_title?, web_domain?}。
+ * 响应 value：{app_category:"im"|"terminal_ide"|"ai_chat"|"browser_doc"|"mail"|"general"}。 */
+char *msime_client_voice_classify_app(const uint8_t *request, size_t length);
 /* Sans-IO 语音润色 HTTP 请求描述器（不执行网络 I/O）。请求 <=256 KiB：{provider, endpoint, model, token?, prompt_id?,
  * custom_prompts?, mode?, enable_selection_rewrite?, target_language?, stream?, raw_text, context?, vocabulary_hints?}。
  * 密码框下非本机回环端点（云端与局域网）返回错误 "polish_secure_field_blocked"，本机回环端点清空上下文、选区与词表后放行；

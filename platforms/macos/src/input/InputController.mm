@@ -4940,9 +4940,11 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
 - (MSIMEVoiceTargetEditableState)voiceTargetEditabilityForClient:(id)client {
     const MSIMEVoiceTargetEditabilityProbeResult probe = MSIMEProbeVoiceTargetEditabilityDetailed(client);
     os_log(MSIMEUILog(),
-           "voice_target_editability state=%ld ax_trusted=%d front_match=%d focus_err=%d role=%{public}@",
+           "voice_target_editability state=%ld ax_trusted=%d front_match=%d focus_err=%d role=%{public}@ imk_sel=%d imk_caret=%d woke=%d",
            (long)probe.state, probe.axTrusted ? 1 : 0, probe.frontmostMatchesClient ? 1 : 0,
-           (int)probe.focusError, probe.axRole ?: @"none");
+           (int)probe.focusError, probe.axRole ?: @"none",
+           probe.clientSelectedRangeValid ? 1 : 0, probe.clientHasValidCaret ? 1 : 0,
+           probe.axJustWoke ? 1 : 0);
     return probe.state;
 }
 - (void)showVoiceHistoryFromRecoveryToast {

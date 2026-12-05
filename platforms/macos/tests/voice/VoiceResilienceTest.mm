@@ -418,7 +418,48 @@ static void TestTargetEditabilityClassification() {
         in.axValueSettable = YES;
         assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateEditable);
     }
-    // 6. 无 bundleIdentifier 的合成测试客户端 -> Unknown（不碰真实 GUI）。
+    // 6. 未知自绘/惰性 AX 应用在无焦点 AX 元素或刚唤醒首帧（AXWindow）时依赖权威 IMK 信号；只读网页 AXWebArea 仍拦截。
+    {
+        MSIMEVoiceTargetEditableInput in;
+        in.frontmostBundleID = @"ru.keepcoder.Telegram";
+        in.clientBundleID = @"ru.keepcoder.Telegram";
+        in.axTrusted = YES;
+        in.hasFocusedAXElement = NO;
+        in.clientSelectedRangeValid = NO;
+        in.clientHasValidCaret = NO;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateNotEditable);
+
+        in.clientSelectedRangeValid = YES;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateUnknown);
+
+        in.clientSelectedRangeValid = NO;
+        in.clientHasValidCaret = YES;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateUnknown);
+
+        // 首次唤醒瞬态下 AXWindow + 有效 IMK 信号暂判为 Unknown；非首次唤醒的 AXWindow 仍判不可编辑。
+        in.frontmostBundleID = @"com.t3tools.t3code";
+        in.clientBundleID = @"com.t3tools.t3code";
+        in.hasFocusedAXElement = YES;
+        in.axEnabled = YES;
+        in.axRole = @"AXWindow";
+        in.axJustWoke = YES;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateUnknown);
+
+        in.axJustWoke = NO;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateNotEditable);
+
+        // 浏览器只读网页 AXWebArea 即使带有 IMK 选区/光标也绝不能豁免。
+        in.frontmostBundleID = @"com.google.Chrome";
+        in.clientBundleID = @"com.google.Chrome";
+        in.axRole = @"AXWebArea";
+        in.axHasEditableAncestor = NO;
+        in.axValueSettable = NO;
+        in.axJustWoke = YES;
+        in.clientSelectedRangeValid = YES;
+        in.clientHasValidCaret = YES;
+        assert(MSIMEClassifyVoiceTargetEditability(in) == MSIMEVoiceTargetEditableStateNotEditable);
+    }
+    // 7. 无 bundleIdentifier 的合成测试客户端 -> Unknown（不碰真实 GUI）。
     assert(MSIMEProbeVoiceTargetEditability([NSObject new]) == MSIMEVoiceTargetEditableStateUnknown);
 }
 

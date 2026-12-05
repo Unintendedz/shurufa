@@ -3,6 +3,7 @@
 #import <AppKit/AppKit.h>
 #import <ApplicationServices/ApplicationServices.h>
 #import <Carbon/Carbon.h>
+#import <os/lock.h>
 #include <memory>
 #include <vector>
 
@@ -167,29 +168,47 @@ NSString *FallbackIMKSelectedText(id<MSIMEVoiceContextTextClient> client, NSUInt
     }
 }
 
-/// 为已知浏览器与 Electron/Chromium 桌面应用安全启用 `AXEnhancedUserInterface`，使无障碍树暴露完整网页/视图文本。
-void EnableEnhancedUIForAppIfSupported(AXUIElementRef app, NSString * _Nullable bundleID) {
-    if (!app || !bundleID.length || MSIMEIsAXBlacklistedBundleIdentifier(bundleID)) return;
-    NSString *lower = bundleID.lowercaseString;
-    const BOOL supported = MSIMEIsBrowserBundleIdentifier(lower) ||
-                           [lower containsString:@"electron"] ||
-                           [lower isEqualToString:@"com.microsoft.vscode"] ||
-                           [lower isEqualToString:@"com.microsoft.vscodeinsiders"] ||
-                           [lower isEqualToString:@"com.todesktop.230313mzl4w4u92"] ||
-                           [lower isEqualToString:@"com.exafunction.windsurf"] ||
-                           [lower isEqualToString:@"com.tinyspeck.slackmacgap"] ||
-                           [lower isEqualToString:@"com.hnc.discord"] ||
-                           [lower isEqualToString:@"com.anthropic.claudefordesktop"] ||
-                           [lower isEqualToString:@"com.openai.chat"] ||
-                           [lower isEqualToString:@"com.openai.codex"] ||
-                           [lower isEqualToString:@"notion.id"] ||
-                           [lower isEqualToString:@"md.obsidian"] ||
-                           [lower isEqualToString:@"com.linear"] ||
-                           [lower isEqualToString:@"com.bytedance.feishu"] ||
-                           [lower isEqualToString:@"com.larksuite.larkapp"] ||
-                           [lower isEqualToString:@"com.kangfenmao.cherrystudio"];
-    if (!supported) return;
-    (void)AXUIElementSetAttributeValue(app, CFSTR("AXEnhancedUserInterface"), kCFBooleanTrue);
+/// 读取 AX 元素的布尔属性，读取成功且类型为数值时写入 `outValue` 并返回 `YES`。
+BOOL CopyAXBoolAttribute(AXUIElementRef element, CFStringRef attribute, BOOL *outValue) {
+    if (!element || !outValue) return NO;
+    CFTypeRef raw = nullptr;
+    if (AXUIElementCopyAttributeValue(element, attribute, &raw) != kAXErrorSuccess || !raw) {
+        if (raw) CFRelease(raw);
+        return NO;
+    }
+    id obj = CFBridgingRelease(raw);
+    if (![obj isKindOfClass:NSNumber.class]) return NO;
+    *outValue = [(NSNumber *)obj boolValue];
+    return YES;
+}
+
+/// 仅当布尔型 AX 属性当前不为 `YES` 时写入 `kCFBooleanTrue`，返回本次是否成功写入。
+BOOL EnableAXBoolAttributeIfNeeded(AXUIElementRef element, CFStringRef attribute) {
+    BOOL current = NO;
+    if (CopyAXBoolAttribute(element, attribute, &current) && current) {
+        return NO;
+    }
+    return AXUIElementSetAttributeValue(element, attribute, kCFBooleanTrue) == kAXErrorSuccess;
+}
+
+/// 记录已完成首次唤醒写入的目标进程 `pid`（上限 256，防止长驻期间无界增长）。
+BOOL MarkPIDWokenOnce(pid_t pid) {
+    if (pid <= 0) return NO;
+    static os_unfair_lock lock = OS_UNFAIR_LOCK_INIT;
+    static NSMutableSet<NSNumber *> *wokenPIDs = nil;
+    os_unfair_lock_lock(&lock);
+    if (!wokenPIDs) {
+        wokenPIDs = [NSMutableSet set];
+    } else if (wokenPIDs.count >= 256) {
+        [wokenPIDs removeAllObjects];
+    }
+    NSNumber *key = @(pid);
+    const BOOL inserted = ![wokenPIDs containsObject:key];
+    if (inserted) {
+        [wokenPIDs addObject:key];
+    }
+    os_unfair_lock_unlock(&lock);
+    return inserted;
 }
 
 /// 通过 IMKTextInput 客户端兜底读取光标后文（原生 AppKit 编辑器在不依赖 AX 时亦可用）。
@@ -490,9 +509,40 @@ BOOL MSIMEIsBrowserBundleIdentifier(NSString * _Nullable bundleID) {
             @"com.operasoftware.opera",
             @"com.kagi.kagimacos",
             @"com.openai.atlas",
+            @"app.zen-browser.zen",
+            @"org.waterfoxproject.waterfox",
+            @"io.gitlab.librewolf-community.librewolf",
+            @"com.floorp.floorp",
+            @"ai.perplexity.comet",
         ]];
     });
     return [browsers containsObject:lower];
+}
+
+BOOL MSIMEWakeAXAccessibilityIfSupported(AXUIElementRef _Nullable app, NSString * _Nullable bundleID) {
+    if (!app || !bundleID.length || MSIMEIsAXBlacklistedBundleIdentifier(bundleID)) return NO;
+
+    // 1. 动态探测 `AXManualAccessibility`（覆盖 Electron / Chromium / Qt 等惰性无障碍容器，无需逐个硬编码 bundleID）。
+    Boolean manualSettable = false;
+    const BOOL supportsManual =
+        (AXUIElementIsAttributeSettable(app, CFSTR("AXManualAccessibility"), &manualSettable) == kAXErrorSuccess &&
+         manualSettable);
+
+    BOOL wroteWake = NO;
+    if (supportsManual) {
+        wroteWake = EnableAXBoolAttributeIfNeeded(app, CFSTR("AXManualAccessibility")) || wroteWake;
+    }
+
+    // 2. 浏览器与 Electron 容器按需补充唤醒 `AXEnhancedUserInterface`，促使完整文档/编辑节点暴露到无障碍树。
+    NSString *lower = bundleID.lowercaseString;
+    if (supportsManual || MSIMEIsBrowserBundleIdentifier(lower) || [lower containsString:@"electron"]) {
+        wroteWake = EnableAXBoolAttributeIfNeeded(app, CFSTR("AXEnhancedUserInterface")) || wroteWake;
+    }
+
+    if (!wroteWake) return NO;
+    pid_t pid = 0;
+    if (AXUIElementGetPid(app, &pid) != kAXErrorSuccess || pid <= 0) return NO;
+    return MarkPIDWokenOnce(pid);
 }
 
 BOOL MSIMEIsAXBlacklistedBundleIdentifier(NSString * _Nullable bundleID) {
@@ -759,7 +809,7 @@ MSIMEVoiceContextSnapshot *MSIMECaptureVoiceContext(id _Nullable client) {
     if (canQueryAX) {
         ScopedAXElement app(AXUIElementCreateApplication(front.processIdentifier), CFRelease);
         if (app && AXUIElementSetMessagingTimeout(app.get(), kPerCallAXTimeoutSec) == kAXErrorSuccess) {
-            EnableEnhancedUIForAppIfSupported(app.get(), bundleID);
+            (void)MSIMEWakeAXAccessibilityIfSupported(app.get(), bundleID);
             id focusObj = CopyAXElementAttribute(app.get(), kAXFocusedUIElementAttribute);
             AXUIElementRef focus = focusObj ? (__bridge AXUIElementRef)focusObj : nullptr;
             if (focus) {
@@ -844,7 +894,7 @@ NSString *MSIMECaptureVisibleScreenTextForPID(
     if (!app || AXUIElementSetMessagingTimeout(app.get(), kPerCallAXTimeoutSec) != kAXErrorSuccess) {
         return @"";
     }
-    EnableEnhancedUIForAppIfSupported(app.get(), bundleID);
+    (void)MSIMEWakeAXAccessibilityIfSupported(app.get(), bundleID);
 
     id focusObj = CopyAXElementAttribute(app.get(), kAXFocusedUIElementAttribute);
     AXUIElementRef focus = focusObj ? (__bridge AXUIElementRef)focusObj : nullptr;

@@ -1,4 +1,5 @@
 #pragma once
+#import <ApplicationServices/ApplicationServices.h>
 #import <Foundation/Foundation.h>
 
 NS_ASSUME_NONNULL_BEGIN
@@ -65,6 +66,10 @@ extern "C" {
 
 /// 判断 bundle identifier 是否属于已知浏览器（仅对浏览器尝试读取网页域名）。
 BOOL MSIMEIsBrowserBundleIdentifier(NSString * _Nullable bundleID);
+
+/// 为浏览器、Electron/Chromium 及支持惰性无障碍开关（如 `AXManualAccessibility`）的应用按需唤醒无障碍树。
+/// 仅当本次针对该 `pid` 首次成功发出唤醒写入时返回 `YES`，后续调用返回 `NO`。
+BOOL MSIMEWakeAXAccessibilityIfSupported(AXUIElementRef _Nullable app, NSString * _Nullable bundleID);
 
 /// 判断 bundle identifier 是否命中内建 AX 防卡死黑名单（如微信、Sublime Text 4）。
 BOOL MSIMEIsAXBlacklistedBundleIdentifier(NSString * _Nullable bundleID);
