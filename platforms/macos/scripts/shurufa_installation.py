@@ -32,17 +32,47 @@ def registered_paths(dump):
     return paths
 
 
+def _matching_registered_paths(dump, path):
+    target = path.resolve()
+    matches = []
+    for existing in registered_paths(dump):
+        try:
+            if existing == path or existing.resolve() == target:
+                matches.append(existing)
+        except OSError:
+            continue
+    return matches
+
+
 def unregister(path):
     dump = subprocess.check_output([LSREGISTER, "-dump"], text=True)
-    target = path.resolve()
-    if not any(existing.resolve() == target for existing in registered_paths(dump)):
+    matches = _matching_registered_paths(dump, path)
+    if not matches:
         return
-    result = subprocess.run([LSREGISTER, "-u", str(path)], capture_output=True, text=True)
-    if result.returncode:
-        # 没登记过的 bundle 也返回失败；以注销后的登记表为准。
-        dump = subprocess.check_output([LSREGISTER, "-dump"], text=True)
-        if any(existing.resolve() == target for existing in registered_paths(dump)):
-            raise RuntimeError(f"无法注销：{path}: {result.stderr}")
+    last_error = ""
+    for candidate in dict.fromkeys([*matches, path]):
+        result = subprocess.run([LSREGISTER, "-u", str(candidate)], capture_output=True, text=True)
+        if result.returncode and result.stderr:
+            last_error = result.stderr
+    dump = subprocess.check_output([LSREGISTER, "-dump"], text=True)
+    remaining = _matching_registered_paths(dump, path)
+    if not remaining:
+        return
+    # 跨卷符号链接旧路径或重链半成品在 lsregister -u 报 -10814 时，短暂改名为非 .app 隐藏名触发 -gc 清理悬空记录后再无条件复原。
+    target = path.resolve()
+    if target.exists():
+        hidden = target.with_name(f".{target.name}.lsunregister-{os.getpid()}")
+        if not hidden.exists():
+            target.rename(hidden)
+            try:
+                subprocess.run([LSREGISTER, "-gc"], capture_output=True, text=True)
+                for candidate in dict.fromkeys([*remaining, path]):
+                    subprocess.run([LSREGISTER, "-u", str(candidate)], capture_output=True, text=True)
+            finally:
+                hidden.rename(target)
+    dump = subprocess.check_output([LSREGISTER, "-dump"], text=True)
+    if _matching_registered_paths(dump, path):
+        raise RuntimeError(f"无法注销：{path}: {last_error}")
 
 
 def preserve_bundle(bundle):
@@ -87,7 +117,7 @@ def prepare(destination):
     dump = subprocess.check_output([LSREGISTER, "-dump"], text=True)
     for path in registered_paths(dump):
         # 安装位置原地替换后由 lsregister -f 更新；先注销它会让系统把 Shurufa 移出输入菜单。
-        if path == destination:
+        if path.resolve() == destination.resolve():
             continue
         unregister(path)
         print(f"Unregistered: {path}")
@@ -196,7 +226,7 @@ if __name__ == "__main__":
     elif len(sys.argv) == 3 and sys.argv[1] == "preserve":
         print(preserve_bundle(Path(sys.argv[2])))
     elif len(sys.argv) == 3 and sys.argv[1] == "unregister":
-        unregister(Path(sys.argv[2]).resolve())
+        unregister(Path(sys.argv[2]))
     elif len(sys.argv) == 4 and sys.argv[1] == "retire-caches":
         moved = retire_app_input_source_caches(Path(sys.argv[2]), Path(sys.argv[3]))
         print(json.dumps({"retired_input_source_caches": moved}, ensure_ascii=False))

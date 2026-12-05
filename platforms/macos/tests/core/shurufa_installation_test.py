@@ -116,6 +116,41 @@ class InstallationTests(unittest.TestCase):
             saved.rename(bundle)
             self.assertEqual((contents / "Info.plist").read_bytes(), payload)
 
+    def test_unregister_prefers_symlink_registered_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            real_dir = root / "real"
+            real_dir.mkdir()
+            real_bundle = real_dir / "Shurufa.app"
+            real_bundle.mkdir()
+            link_dir = root / "link"
+            link_dir.symlink_to(real_dir)
+            registered = link_dir / "Shurufa.app"
+            dump_before = f"path: {registered} (0x1234)\nidentifier: {installation.IDENTIFIER}"
+            with mock.patch.object(installation.subprocess, "check_output", side_effect=[dump_before, ""]), \
+                 mock.patch.object(installation.subprocess, "run",
+                                   return_value=mock.Mock(returncode=0, stderr="")) as run_mock:
+                installation.unregister(real_bundle)
+            commands = [call.args[0] for call in run_mock.call_args_list]
+            self.assertEqual(commands[0], [installation.LSREGISTER, "-u", str(registered)])
+
+    def test_unregister_falls_back_to_gc_with_temporary_rename_when_u_keeps_entry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            bundle = Path(directory) / "Shurufa.app"
+            marker = bundle / "Contents/marker"
+            marker.parent.mkdir(parents=True)
+            marker.write_text("ok", encoding="utf-8")
+            dump_present = f"path: {bundle} (0x5678)\nidentifier: {installation.IDENTIFIER}"
+            with mock.patch.object(installation.subprocess, "check_output",
+                                   side_effect=[dump_present, dump_present, ""]), \
+                 mock.patch.object(installation.subprocess, "run",
+                                   return_value=mock.Mock(returncode=1, stderr="-10814")) as run_mock:
+                installation.unregister(bundle)
+            self.assertEqual(marker.read_text(encoding="utf-8"), "ok")
+            self.assertEqual([p.name for p in Path(directory).iterdir()], ["Shurufa.app"])
+            commands = [call.args[0] for call in run_mock.call_args_list]
+            self.assertIn([installation.LSREGISTER, "-gc"], commands)
+
 
 if __name__ == "__main__":
     unittest.main()
