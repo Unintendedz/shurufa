@@ -115,11 +115,21 @@ result = subprocess.run([contents/'Helpers/ShurufaChime', contents/'Resources/Ch
                         input='dangqianma\n', text=True, capture_output=True, check=True, timeout=60)
 if result.stdout.splitlines() != ['当前吗']:
     raise SystemExit('Chime 装包检查失败，真实模型没有返回预期整句')
-packet = '\0'.join(['嘴角露出', 'yisi', '意思', '一丝']).encode()
+# 语境首选：每条用例的前文、拼音和候选交给排名服务，排完之后的首选要与期望一致。
+rows = [line.split('\t') for line in pathlib.Path('resources/eval/context-rank-v1.tsv').read_text().splitlines()
+        if line and not line.startswith('#')]
+frames = b''
+for _, left, keys, words, _ in rows:
+    packet = '\0'.join([left, keys, *words.split(' ')]).encode()
+    frames += len(packet).to_bytes(2, 'little') + packet
 rank = subprocess.run([contents/'Helpers/ShurufaChime', contents/'Resources/Chime', '--rank'],
-                      input=len(packet).to_bytes(2, 'little') + packet, capture_output=True, check=True, timeout=60)
-if rank.stdout != b'R\x01':
-    raise SystemExit('Chime 装包检查失败，语境首选与预期不符')
+                      input=frames, capture_output=True, check=True, timeout=60)
+if rank.stdout[:1] != b'R' or len(rank.stdout) != len(rows) + 1:
+    raise SystemExit('Chime 装包检查失败，排名服务没有逐条作答')
+wrong = [name for (name, _, _, words, expected), winner in zip(rows, rank.stdout[1:])
+         if words.split(' ')[0 if winner == 255 else winner] != expected]
+if wrong:
+    raise SystemExit('Chime 装包检查失败，语境首选与预期不符：' + ' '.join(wrong))
 PY
 wanxiang_gram="$HOME/Library/Application Support/Shurufa/resource-packs/grammar-model-wanxiang/wanxiang-lts-zh-hans.gram"
 if [[ -f "$wanxiang_gram" ]]; then

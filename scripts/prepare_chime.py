@@ -87,7 +87,8 @@ def prepare_build():
     (bin_dir / 'shurufa-chime.rs').unlink(missing_ok=True)
     entry = bin_dir / 'shurufa-chime/main.rs'
     entry.parent.mkdir(parents=True, exist_ok=True)
-    write_changed(entry, (ROOT / 'platforms/macos/chime/main.rs').read_text())
+    for source in (ROOT / 'platforms/macos/chime').glob('*.rs'):
+        write_changed(entry.with_name(source.name), source.read_text())
     # 保留入口到共享读音表的相对路径，两边都使用同一个全拼匹配实现。
     table = (entry.parent / '../../../shared/chime/readings.rs').resolve()
     table.parent.mkdir(parents=True, exist_ok=True)
@@ -126,6 +127,14 @@ def stage(contents):
         for name in ['core.imedict', 'neural/model.safetensors', 'neural/config.json',
                      'neural/vocab.json', 'neural/token_pinyin.json', 'neural/version.json']:
             unpack_zip(archive, 'Chime.app/Contents/Resources/' + name, assets / name)
+
+    # 排名服务按行读词元表（`编号<TAB>词元`）。带换行或制表符的词元写不进去；官方切分跳过空白，它们本来就切不出来。
+    tokens = json.loads((assets / 'neural/vocab.json').read_text())
+    rows = [(index, token) for index, token in enumerate(tokens) if token and not set(token) & set('\t\n\r')]
+    kept = {index for index, _ in rows}
+    if any(token.strip() for index, token in enumerate(tokens) if index not in kept):
+        raise ValueError('词元表里有写不进 pieces.tsv 的非空白词元')
+    (assets / 'pieces.tsv').write_text(''.join(f'{index}\t{token}\n' for index, token in rows))
 
     dictionary = ROOT / 'target/rime/template/dicts/zi.dict.yaml'
     readings = {}

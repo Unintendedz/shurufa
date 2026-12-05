@@ -209,6 +209,36 @@ TYPESAFE_API_KEY=... scripts/review-harvested-cases.py target/harvest.jsonl targ
 
 所以位置 1 到底是谁，随输入而变——词图的改动能不能反映到 top-1 也随之而变。`top1_source` 和 `gold_source` 每次运行都记录实际情况，而不是假定其中一种。
 
+## 语境首选：带前文逐词键入
+
+librime 路径上的[语境首选](../../.agents/notes/implemented/feature/2026-12-02-rime-context-first.md)按光标前文在同音候选里换首选。它可能把错的换对，也可能把对的换错，两样都要量；只拿「原顺序答不对」的同音词去验收，量不到后一样。
+
+### `context-words-ud-v1.tsv` — 1000 句、19,610 个词，自然文本
+
+取自 [UD_Chinese-GSDSimp](https://github.com/UniversalDependencies/UD_Chinese-GSDSimp) 的 test 与 dev 两个分集（各 500 句），CC BY-SA 4.0，署名在文件头里。每行一句：各词（金标准分词）和各词去声调的拼音。每个纯汉字词是一条用例：前文是同一句里它前面的原文，键入它的拼音，金标准是这个词。test 分集 9,530 条，dev 分集 10,080 条。
+
+文本是维基百科的书面语，分词比日常打字的词更碎（「位于」是「位」「于」两条）。它量得出「同一套候选里换对多少、换错多少」，不代表某个人的打字内容；个人词库学过的词不在其中。
+
+```sh
+cargo build --release -p msime-host-api
+python3 scripts/eval_context_first.py run --split test
+```
+
+脚本经 `libmsime_host_api.dylib` 从空的 librime 用户目录读每串拼音的候选（只键入不上屏），按会话里相同的规则留下前十二条中读音吻合的，连同前文直接交给包里的 `ShurufaChime --rank`，不经过按键时的有界等待。输出首选命中（`top1_off`、`top1_on`）、换了多少（`changed`）、由对换错（`changed_wrong`）与由错换对（`changed_right`）的条数。`--split dev` 跑另一个分集，`--limit N` 等距抽样，`--out` 写逐条结果。
+
+真实权重、万象 v18.1.14 加语法模型、空用户目录：
+
+| 分集 | n | 关 | 开 | 换了 | 由对换错 | 由错换对 |
+|---|---:|---:|---:|---:|---:|---:|
+| test | 9,530 | 0.7193 | 0.9085 | 2,321 | 155 | 1,958 |
+| dev | 10,080 | 0.7229 | 0.9115 | 2,470 | 158 | 2,059 |
+
+算法的取舍与其余对照臂的数字见[决策笔记](../../.agents/notes/implemented/bug-fix/2026-12-05-context-first-token-boundaries.md)。
+
+### `context-rank-v1.tsv` — 20 条装包检查，合成
+
+不是质量集。`platforms/macos/build-shurufa.sh` 签名之后把每条的前文、拼音和候选交给包里的排名进程，要求排名之后的首选全部符合预期。前五条是「前文和候选各自切成词元再连乘」会答错的写法，其余是同一串拼音随前文换写法的对照；每条的首选都比第二名高出 2.5 个自然对数单位以上。
+
 ## 已知测不到的东西
 
 词表覆盖（词级集的金标准 99.94% 本来就在词典里）、用户学习与调频（harness 强制关闭，否则前一条会污染后一条）、双拼路径、语言模型困惑度（没有语料）。九宫格由 `--nine-key` 的两份集合覆盖，14 键由 `--grid fourteen` 的两份覆盖，见上文。

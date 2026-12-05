@@ -1,0 +1,1005 @@
+# 逐词键入的带上文评测集，取自 UD_Chinese-GSDSimp 的金标准分词与拼音。
+# 来源：https://github.com/UniversalDependencies/UD_Chinese-GSDSimp 提交 b79a1c2f7ba7f9b264808d91c6886a67b7f847a3，CC BY-SA 4.0；
+# 文本出自维基百科，分词与拼音标注来自 Google 通用依存树库及 UD 社区的转换与修订。本文件是它的衍生品，同样按
+# CC BY-SA 4.0 提供。重新生成：python3 scripts/eval_context_first.py build --commit <提交> test=<conllu> dev=<conllu>
+# 列：句子编号 / 各词（空格分隔）/ 各词去声调的拼音（空格分隔；不键入的词写 -）
+test-s1	然而 ， 这样 的 处理 也 衍生 了 一些 问题 。	ran'er - zheyang de chuli ye yansheng le yixie wenti -
+test-s2	自从 2004 年 提出 了 兴建 人文 大楼 的 构想 ， 企业 界 陆续 有 人 提供 捐款 。	zicong - nian tichu le xingjian renwen dalou de gouxiang - qiye jie luxu you ren tigong juankuan -
+test-s3	杜鹃花 为 温带 植物 ， 台北 虽然 在 亚 热带 ， 但 冬季 的 东北 季风 却 使得 杜鹃花 在 台大 宜然自得 。	dujuanhua wei wendai zhiwu - taibei suiran zai ya redai - dan dongji de dongbei jifeng que shide dujuanhua zai taida yiranzide -
+test-s4	台大 医学 人文 博物 馆 是 一 栋 两 层 楼 的 建筑 ， 沿 中山 南 路 与 仁爱 路 成 L 型 。	taida yixue renwen bowu guan shi yi - liang ceng lou de jianzhu - yan zhongshan nan lu yu ren'ai lu cheng - xing -
+test-s5	楼顶 有 天文 台 ， 现 为 天文 社 使用 。	louding you tianwen tai - xian wei tianwen she shiyong -
+test-s6	国际 北极 研究 中心 的 主要 伙伴 是 日本 和 美国 ， 参与 会务 的 还 有 来 自 加拿大 、 中国 、 丹麦 、 德国 、 日本 、 挪威 、 俄罗斯 、 英国 和 美国 的 代表 。	guoji beiji yanjiu zhongxin de zhuyao huoban shi riben he meiguo - canyu huiwu de hai you lai zi jianada - zhongguo - danmai - deguo - riben - - - 'eluosi - yingguo he meiguo de daibiao -
+test-s7	其中 参赛 者 年龄 不可 超过 18 岁 （ 以 当年 7 月 1 日 为 准 ） ， 且 必须 就读 于 中 学校 （ Secondary School ） 。	qizhong cansai zhe nianling buke chaoguo - sui - yi dangnian - yue - ri wei zhun - - qie bixu jiudu yu zhong xuexiao - - - - -
+test-s8	同年 9 月 7 日 ， 亚奥 理事 会 主席 萨巴赫 亲王 为 国际 射击 中心 主持 铜像 揭幕 仪式 。	tongnian - yue - ri - ya'ao lishi hui zhuxi sabahe qinwang wei guoji sheji zhongxin zhuchi tongxiang jiemu yishi -
+test-s9	这些 电话 经 交换 机 处理 ， 使用 的 媒介 包括 海底 电缆 、 人 造 卫星 、 无线 电 、 光纤 及 IP 电话 （ VOIP ） 。	zhexie dianhua jing jiaohuan ji chuli - shiyong de meijie baokuo haidi - - ren zao weixing - wuxian dian - guangxian ji - dianhua - - - -
+test-s10	《 圆 月 弯 刀 》 为 古龙 晚期 作品 ， 1976 年 6 月 至 1978 年 5 月 ， 香港 〈 武侠 春秋 〉 282 至 348 期 断续 连载 ， 原名 《 刀神 》 ， 1978 年 汉麟 出版 改名 《 圆 月 弯 刀 》 。	- yuan yue wan dao - wei gulong wanqi zuopin - - nian - yue zhi - nian - yue - xianggang - - chunqiu - - zhi - qi duanxu lianzai - yuanming - daoshen - - - nian - chuban gaiming - yuan yue wan dao - -
+test-s11	圆齿龙 （ Globidens ） 意 为 “ 球状 牙齿 ” ， 是 沧龙 科 的 一 个 属 。	yuanchilong - - - yi wei - qiuzhuang yachi - - shi - ke de yi ge shu -
+test-s12	图波列夫 设计 局 在 1960 年代 末期 推出 图 -154 客机 后 ， 图波列夫 便 成 为 社会 主义 国家 民航 飞机 的 主要 供应 商 。	tuboliefu sheji ju zai - niandai moqi tuichu tu - keji hou - tuboliefu bian cheng wei shehui zhuyi guojia minhang feiji de zhuyao gongying shang -
+test-s13	事实 上 ， 团购 网站 的 产品 原价 和 购买 数量 经常 被 “ 注水 ” ， 而 产品 和 服务 的 品质 则 经常 “ 缩水 ” 。	shishi shang - tuangou wangzhan de chanpin yuanjia he goumai shuliang jingchang bei - zhushui - - 'er chanpin he fuwu de pinzhi ze jingchang - suoshui - -
+test-s14	团购 网站 的 主要 产品 分 为 家居 类 、 日用 品 类 、 旅游 优惠 、 机票 、 酒店 及 邮轮 等 。	tuangou wangzhan de zhuyao chanpin fen wei jiaju lei - riyong pin lei - lvyou - - jipiao - jiudian ji youlun deng -
+test-s15	可是 ， 魔牛肝菌 的 菌肉 在 被 切割 或 撞伤 后 会 变成 蓝色 的 ， 而 这 种 菌 的 菌肉 无论如何 都是 白色 的 ， 因 此 透过 切割 菌肉 便 能 分辨 二 者 。	keshi - moniuganjun de junrou zai bei qiege huo zhuangshang hou hui biancheng lanse de - 'er zhe zhong jun de junrou wulunruhe doushi baise de - yin ci touguo qiege junrou bian neng fenbian 'er zhe -
+test-s16	站牌 上 标示 着 “ 浪漫 和 传奇 的 入野松原 ” 。	zhanpai shang biaoshi zhe - langman he chuanqi de ruyesongyuan - -
+test-s17	自然 界 的 土 是 由 岩石 经 风化 、 搬运 、 堆积 而 形成 的 。	ziran jie de tu shi you yanshi jing fenghua - banyun - duiji 'er xingcheng de -
+test-s18	毛 泽东 早 在 1949 年 3 月 中共 七 届 二中全会 的 报告 中 就 明确 地 说 ： “ 占 国民 经济 总 产值 90% 的 分散 的 个体 的 农业 经济 和 手工 业 经济 ， 是 可能 和 必须 谨慎 地 、 逐步 地 而 又 积极 地 引导 它们 向 着 现代 化 和 集体 化 的 方向 发展 的 ， 任其自流 的 观点 是 错误 的 。 ”	mao - zao zai - nian - yue zhonggong qi jie 'erzhongquanhui de baogao zhong jiu mingque de shuo - - zhan guomin jingji zong chanzhi - de fensan de geti de nongye jingji he shougong ye jingji - shi keneng he bixu jinshen de - zhubu de 'er you jiji de yindao tamen xiang zhe xiandai hua he jiti hua de fangxiang fazhan de - renqiziliu de guandian shi cuowu de - -
+test-s19	它 主要 分布 在 表土 层 或 耕层 中 ， 深受 耕作 施肥 等 人为 因素 的 影响 而 极 不 稳定 。	ta zhuyao fenbu zai biaotu ceng huo gengceng zhong - shenshou gengzuo shifei deng renwei yinsu de yingxiang 'er ji bu wending -
+test-s20	土壤 是 重要 的 自然 资源 和 生产 资料 ， 土壤 的 植物 生产 能力 是 衡量 土壤 资源 质量 的 标志 。	turang shi zhongyao de ziran ziyuan he shengchan ziliao - turang de zhiwu shengchan nengli shi hengliang turang ziyuan zhiliang de biaozhi -
+test-s21	一些 土星 1 号 仪表 组 中 的 部分 也 被 用 在 土星 1B 中 了 。	yixie tuxing - hao yibiao zu zhong de bufen ye bei yong zai tuxing - zhong le -
+test-s22	它 在 位 于 亨茨维尔 的 空间 系统 中心 建造 。	ta zai wei yu - de kongjian xitong zhongxin jianzao -
+test-s23	这 个 计算 机 控制 了 火箭 从 起飞 前 一直 到 抛弃 S-IVB 推进 器 的 操作 过程 。	zhe ge jisuan ji kongzhi le huojian cong qifei qian yizhi dao paoqi - tuijin qi de caozuo guocheng -
+test-s24	2007 年 7 月 6 日 ， 圣乔治 教堂 被 马来西亚 政府 列 为 50 个 马来西亚 国家 宝藏 之 一 。	- nian - yue - ri - - jiaotang bei malaixiya zhengfu lie wei - ge malaixiya guojia baocang zhi yi -
+test-s25	圣伯多禄 堂 （ Iglesia de San Pedro ） 是 西班牙 南部 城市 科尔多瓦 的 一 座 罗马 天主 教 教堂 ， 供奉 圣伯多禄 ， 位 于 同名 的 广场 上 。	- tang - - - - - - shi xibanya nanbu chengshi ke'erduowa de yi zuo luoma tianzhu jiao jiaotang - gongfeng - - wei yu tongming de guangchang shang -
+test-s26	该 市镇 总 面积 11.61 平方公里 ， 2009 年 时 的 人口 为 323 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s27	该 市镇 总 面积 38.28 平方公里 ， 2009 年 时 的 人口 为 696 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s28	总 面积 14 平方公里 ， 人口 268 人 ， 人口 密度 19.1 人 / 平方公里 （ 2009 年 ） 。	zong mianji - pingfanggongli - renkou - ren - renkou midu - ren - pingfanggongli - - nian - -
+test-s29	该 市镇 总 面积 28.59 平方公里 ， 2009 年 时 的 人口 为 617 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s30	除 了 在 1900 年 到 1950 年 间 人口 上升 了 大约 25% ， 在 此后 人口 一直 下降 ， 现在 圣奥斯瓦尔德 乡 的 居民 总数 比 2005 年 还 要 少 大约 35% 。	chu le zai - nian dao - nian jian renkou shangsheng le dayue - - zai cihou renkou yizhi xiajiang - xianzai sheng'aosiwa'erde xiang de jumin zongshu bi - nian hai yao shao dayue - -
+test-s31	2007 年 ， 教堂 完成 了 主体 大修 工程 ， 工程 包括 内部 结构 的 调整 。	- nian - jiaotang wancheng le zhuti daxiu gongcheng - gongcheng baokuo neibu jiegou de diaozheng -
+test-s32	1907 年 到 1911 年 ， 教堂 立面 改建 为 目前 的 巴伐利亚 巴洛克 式 。	- nian dao - nian - jiaotang limian gaijian wei muqian de bafaliya baluoke shi -
+test-s33	该 市镇 总 面积 16.71 平方公里 ， 2009 年 时 的 人口 为 2070 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s34	岛屿 长度 约 为 11 公里 ， 宽度 6 公里 。	daoyu zhangdu yue wei - gongli - kuandu - gongli -
+test-s35	该岛 还 设有 8 个 网球 场 和 1 个 环绕 安娜费雷拉 峰 的 马术 中心 。	gaidao hai sheyou - ge wangqiu chang he - ge huanrao - feng de mashu zhongxin -
+test-s36	翻译 时 ， 除 使用 原文 外 ， 参考 的 考古 文献 则 多 以 法 、 德 两 文 记载 和 教会 用 的 拉丁 文 。	fanyi shi - chu shiyong yuanwen wai - cankao de kaogu wenxian ze duo yi fa - de liang wen jizai he jiaohui yong de lading wen -
+test-s37	后来 他 重回 桥梁 道路 学院 教学 ， 并 继续 他 的 研究 工作 。	houlai ta zhonghui qiaoliang daolu xueyuan jiaoxue - bing jixu ta de yanjiu gongzuo -
+test-s38	最 古老 的 是 安德里亚 · 皮萨诺 的 作品 ， 作 于 1330 年 到 1336 年 。	zui gulao de shi 'andeliya - - de zuopin - zuo yu - nian dao - nian -
+test-s39	该 市镇 总 面积 2.92 平方公里 ， 2009 年 时 的 人口 为 1097 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s40	1914 年 ， 政府 允诺 减少 在 南非 对 印度 人 的 歧视 。	- nian - zhengfu - jianshao zai nanfei dui yindu ren de - -
+test-s41	但是 甘地 更 相信 尼赫鲁 能 建立 保障 印度 人民 自由 的 政府 。	danshi gande geng xiangxin nihelu neng jianli baozhang yindu renmin ziyou de zhengfu -
+test-s42	在 艾哈迈达巴德 建立 了 Sabarmati Ashram （ 高僧 修行 所 ） ， 还 有 报纸 “ 年轻 的 印度 ” （ Young India ） 。	zai 'aihamaidabade jianli le - - - - xiuxing suo - - hai you baozhi - nianqing de yindu - - - - - -
+test-s43	除 了 抵制 英国 产品 外 ， 甘地 还 极力 鼓励 人们 抵制 英国 学校 ， 法律 机构 ， 辞退 政府 工作 ， 拒绝 缴税 ， 抛弃 英国 给 的 称号 和 荣誉 。	chu le dizhi yingguo chanpin wai - gande hai jili guli renmen dizhi yingguo xuexiao - falv jigou - citui zhengfu gongzuo - jujue jiaoshui - paoqi yingguo gei de chenghao he rongyu -
+test-s44	1941 年 ， 一些 反 法西斯 的 社会 党 和 民主 党 成员 再度 进入 圣马利诺 大 议会 ， 他们 秘密 组建 了 一 个 反 法西斯 的 政治 运动 ， 这 个 运动 越来越 严密 、 壮大 ， 到 1943 年 时 已经 成 为 一 支 可观 的 政治 力量 。	- nian - yixie fan faxisi de shehui dang he minzhu dang chengyuan zaidu jinru - da yihui - tamen mimi zujian le yi ge fan faxisi de zhengzhi yundong - zhe ge yundong yuelaiyue yanmi - zhuangda - dao - nian shi yijing cheng wei yi zhi keguan de zhengzhi liliang -
+test-s45	国家 博物 馆 和 图书 馆 收藏 的 文物 和 书籍 转移 到 山洞 里 ， 以 为 难民 腾出 住宿 空间 。	guojia bowu guan he tushu guan shoucang de wenwu he shuji zhuanyi dao shandong li - yi wei nanmin tengchu zhusu kongjian -
+test-s46	面对 南下 的 德国 大军 ， 圣马利诺 共和 国 再度 陷入 惊慌 之中 。	miandui nanxia de deguo dajun - - gonghe guo zaidu xianru jinghuang zhizhong -
+test-s47	圣马洛 区 辖有 9 个 县 ， 共 有 63 个 市镇 。	shengmaluo qu xiayou - ge xian - gong you - ge shizhen -
+test-s48	20 世纪 后 ， 飞机 被 发明 ， 航空 测绘 地图 兴起 。	- shiji hou - feiji bei faming - hangkong cehui detu xingqi -
+test-s49	但 在 2006 年 由于 公众 反对 ， 这 一 计划 受到 搁浅 。	dan zai - nian youyu gongzhong fandui - zhe yi jihua shoudao geqian -
+test-s50	在此 之后 ， 地形 图集 也 成 为 了 现代 化 国家 在 规划 基础 设施 和 矿产 探测 中 的 基础 国家 资源 。	zaici zhihou - dexing tuji ye cheng wei le xiandai hua guojia zai guihua jichu sheshi he kuangchan tance zhong de jichu guojia ziyuan -
+test-s51	换 句 话 说 ， 如果 每个 标注 的 点 都 在 100 米 的 高度 ， 这 条 线 代表 的 就是 100 米 海拔 。	huan ju hua shuo - ruguo meige biaozhu de dian dou zai - mi de gaodu - zhe tiao xian daibiao de jiushi - mi haiba -
+test-s52	滚球 的 球 主要 分 为 两 类 ， 一 种 由 金属 制 ， 另 一 种 则 塑质 所 造 ， 前者 称 金属 滚球 ， 后者 名 为 塑质 滚球 ， 在 这 两 大类 中 ， 再 有 小 金属 滚球 、 草 滚球 、 桌 掷球 （ 又 称 沙狐 球 ） 。	gunqiu de qiu zhuyao fen wei liang lei - yi zhong you jinshu zhi - ling yi zhong ze suzhi suo zao - qianzhe cheng jinshu gunqiu - houzhe ming wei suzhi gunqiu - zai zhe liang dalei zhong - zai you xiao jinshu gunqiu - cao gunqiu - zhuo zhiqiu - you cheng shahu qiu - -
+test-s53	地湾 城 遗址 ， 位 于 中国 甘肃 省 金塔 县 ， 为 一 个 省级 文物 保护 单位 ， 类型 为 古 遗址 。	dewan cheng yizhi - wei yu zhongguo gansu sheng jinta xian - wei yi ge shengji wenwu baohu danwei - leixing wei gu yizhi -
+test-s54	与 其他 胰岛 素 相 比较 ， 本品 引起 夜间 低 血糖 的 风险 较低 ， 因而 可以 进行 更为 积极 的 剂量 调整 以 实现 血糖 达标 。	yu qita - su xiang bijiao - benpin yinqi yejian di xuetang de fengxian jiaodi - yin'er keyi jinxing gengwei jiji de jiliang diaozheng yi shixian xuetang dabiao -
+test-s55	长期 血糖 水平 控制 良好 可以 降低 糖尿 病 视网 膜 病变 的 风险 。	zhangqi xuetang shuiping kongzhi lianghao keyi jiangdi tangniao bing shiwang mo bingbian de fengxian -
+test-s56	《 进化 特区 》 （ 英 文 ： Evolution ） 是 2001 年 首映 的 一 部 美国 科幻 喜剧 电影 。	- jinhua tequ - - ying wen - - - shi - nian shouying de yi bu meiguo kehuan xiju dianying -
+test-s57	游戏 的 任务 重心 就是 “ 自由 ” 。	youxi de renwu zhongxin jiushi - ziyou - -
+test-s58	NX-01 最初 的 武器 装备 只有 等 离子 炮 与 氚核 鱼雷 ， 并 由 电磁 极化 船甲 保护 。	- zuichu de wuqi zhuangbei zhiyou deng lizi pao yu - yulei - bing you dianci jihua chuanjia baohu -
+test-s59	但 在 另 一 方面 ， 少数 变化 使得 分子 的 复制 变 得 更快 或 更佳 ； 这些 “ 品系 ” 的 数量 较多 也 较 “ 成功 ” 。	dan zai ling yi fangmian - shaoshu bianhua shide fenzi de fuzhi bian de gengkuai huo gengjia - zhexie - pinxi - de shuliang jiaoduo ye jiao - chenggong - -
+test-s60	1788 年 ， 他 来到 了 所罗门 圣克鲁斯 群岛 的 ， 之后 便 杳无踪迹 。	- nian - ta laidao le suoluomen shengkelusi qundao de - zhihou bian - -
+test-s61	18 世纪 到 19 世纪 是 现代 地质 学 和 地理 学 的 创立 时期 ， 两 者 的 交叉 领域 则 为 地貌 学 提供 了 空间 。	- shiji dao - shiji shi xiandai dezhi xue he deli xue de chuangli shiqi - liang zhe de - lingyu ze wei demao xue tigong le kongjian -
+test-s62	20 世纪 50 年代 也是 地貌 学 出现 分支 学科 的 时期 ， 形成 了 河流 地貌 学 、 冰川 地貌 学 、 海岸 地貌 学 和 构造 地貌 学 。	- shiji - niandai yeshi demao xue chuxian fenzhi xueke de shiqi - xingcheng le heliu demao xue - bingchuan demao xue - hai'an demao xue he gouzao demao xue -
+test-s63	化学 中 的 场 效应 （ Field effect ， 记作 F ） 是 指 通过 空间 的 分子 内 静电 作用 ， 即 某 取代 基 在 空间 产生 一 个 电场 ， 它 对 另 一 处 的 反应 中心 发生 影响 。	huaxue zhong de chang xiaoying - - - - jizuo - - shi zhi tongguo kongjian de fenzi nei jingdian zuoyong - ji mou qudai ji zai kongjian chansheng yi ge dianchang - ta dui ling yi chu de fanying zhongxin fasheng yingxiang -
+test-s64	她 并 不 十分 擅长 为 唱片 封面 拍摄 ， 每 当 摄影 师 把 镜头 对准 她 ， 说道 ： “ 好 ， 开始 拍 ” 时 ， 或者 是 在 确定 拍摄 场景 后 ， 需要 根据 摄影 师 的 想法 去 调整 姿势 时 ， 她 总 是 显得 不 自在 。	ta bing bu shifen - wei changpian fengmian paishe - mei dang sheying shi ba jingtou duizhun ta - shuodao - - hao - kaishi pai - shi - huozhe shi zai queding paishe changjing hou - xuyao genju sheying shi de xiangfa qu diaozheng zishi shi - ta zong shi xiande bu zizai -
+test-s65	总之 她 对 颜色 的 要求 非常 严格 。	zongzhi ta dui yanse de yaoqiu feichang yange -
+test-s66	此法 既 能 解决 运费 高昂 的 问题 ， 又 可 调节 物价 。	cifa ji neng jiejue yunfei gao'ang de wenti - you ke diaojie wujia -
+test-s67	波利比奥斯 记述 道 ： “ 当 其 被 不断 切割 ， 生还 者 被 逼 站 在 原地 引颈就戮 。 ”	bolibi'aosi jishu dao - - dang qi bei buduan qiege - shenghai zhe bei bi zhan zai yuande - - -
+test-s68	总括 而 言 ， 整场 战役 的 总 伤亡 人数 大约 为 八万 人 。	zongkuo 'er yan - zhengchang zhanyi de zong shangwang renshu dayue wei bawan ren -
+test-s69	总 面积 11.37 平方公里 ， 总 人口 1579 人 ， 其中 男性 741 人 ， 女性 838 人 （ 2011 年 12 月 31 日 ） ， 人口 密度 139 人 / 平方公里 。	zong mianji - pingfanggongli - zong renkou - ren - qizhong nanxing - ren - nvxing - ren - - nian - yue - ri - - renkou midu - ren - pingfanggongli -
+test-s70	有些 现代 神话 学 家 认为 ， 坎珀 实际 是 厄客德娜 的 一 个 别名 ， 两 者 之间 有 很多 相似 之 处 。	youxie xiandai shenhua xue jia renwei - - shiji shi - de yi ge bieming - liang zhe zhijian you henduo xiangshi zhi chu -
+test-s71	他 是 一 个 典型 的 战士 ： 高大 ， 结实 ， 强壮 有力 。	ta shi yi ge dianxing de zhanshi - gaoda - jieshi - qiangzhuang youli -
+test-s72	统治 期 内 ， 梅葛 处死 了 三 位 大 学士 ； 他 还 拥有 为数 众多 的 妻子 ， 每个 时期 通常 都 不止 一 个 ， 因 此 臭名远扬 。	tongzhi qi nei - - chusi le san wei da xueshi - ta hai yongyou weishu zhongduo de qizi - meige shiqi tongchang dou buzhi yi ge - yin ci choumingyuanyang -
+test-s73	雷妮拉 的 母亲 没有 生下 男性 继承 人 就 死 了 ， 所以 韦赛里斯 一世 准备 让 雷妮拉 继承 王位 ， 成 为 坦格利安 家系 中 的 第一 位 女王 。	- de muqin meiyou shengxia nanxing jicheng ren jiu si le - suoyi - yishi zhunbei rang - jicheng wangwei - cheng wei tangeli'an jiaxi zhong de diyi wei nvwang -
+test-s74	由 节目 来宾 各自 抽签 选定 主持 人 当 助手 后 分成 两 队 比赛	you jiemu laibin gezi chouqian xuanding zhuchi ren dang zhushou hou fencheng liang dui bisai
+test-s75	他 亦 曾 代表 过 阿根廷 国家 队 出赛 ， 但 并 未 参与 任何 世界 杯 赛事 。	ta yi ceng daibiao guo 'agenting guojia dui chusai - dan bing wei canyu renhe shijie bei saishi -
+test-s76	而 埃姆登 号 的 残骸 在 1950 年 被 一 家 日本 公司 打捞 上来 作 废铁 处理 ， 但 仍 有 部分 残骸 未 被 打捞 上来 。	'er 'aimudeng hao de - zai - nian bei yi jia riben gongsi dalao shanglai zuo feitie chuli - dan reng you bufen - wei bei dalao shanglai -
+test-s77	根据 美国 舆论 调查 指出 ， 当时 隆美尔 是 美国 仅 次 于 希特勒 的 知名 度 最高 的 德国 人 。	genju meiguo yulun diaocha zhichu - dangshi longmei'er shi meiguo jin ci yu xitelei de zhiming du zuigao de deguo ren -
+test-s78	此处 不 需要 保护 补给 线 的 安全 而 持续 控制 。	cichu bu xuyao baohu bugei xian de 'anquan 'er chixu kongzhi -
+test-s79	由于 认为 德 义 军队 战力 已 就绪 ， 隆美尔 决定 再 发动 攻势 。	youyu renwei de yi jundui zhanli yi jiuxu - longmei'er jueding zai fadong gongshi -
+test-s80	起初 隆美尔 对 此 决定 甚为 恼怒 ， 但 回到 司令 部 后 重新 考虑 过 后 ， 隆美尔 认为 魏斯法尔 的 判断 是 正确 的 ， 中止 了 攻势 。	qichu longmei'er dui ci jueding shenwei naonu - dan huidao siling bu hou zhongxin kaolv guo hou - longmei'er renwei - de panduan shi zhengque de - zhongzhi le gongshi -
+test-s81	该 市镇 总 面积 10.94 平方公里 ， 2009 年 时 的 人口 为 600 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s82	几 个 月 后 的 一 次 采访 ， 艾米 说到 ： “ 如果 我们 没有 变化 的话 ， 是 没法 做出 第二 张 专辑 的 。 ”	ji ge yue hou de yi ci caifang - 'aimi shuodao - - ruguo women meiyou bianhua dehua - shi meifa zuochu di'er zhang zhuanji de - -
+test-s83	埃萨 河 是 白俄罗斯 的 河流 ， 由 明斯克 州 和 维捷布斯克 州 负责 管辖 ， 属 于 道加瓦 河 的 一 部分 ， 该湖 长 84 公里 ， 面积 1,040 平方公里 ， 最终 注入 列佩利 湖 。	'aisa he shi bai'eluosi de heliu - you mingsike zhou he weijiebusike zhou fuze guanxia - shu yu daojiawa he de yi bufen - gaihu zhang - gongli - mianji - pingfanggongli - zuizhong zhuru liepeili hu -
+test-s84	警方 前往 工作 坊 逮捕 席勒 的 同时 ， 也 扣押 了 一百多 张 被 认为 是 色情 物品 的 画作 。	jingfang qianwang gongzuo fang daibu xilei de tongshi - ye kouya le yibaiduo zhang bei renwei shi seqing wupin de huazuo -
+test-s85	卡斯特罗 出现 在 了 埃连 与 同学 在 一起 的 生日 派对 视频 中 。	kasiteluo chuxian zai le 'ailian yu tongxue zai yiqi de shengri paidui shipin zhong -
+test-s86	1916 年 至 1917 年 ， 他 在 美国 巡回 演讲 ， 之后 的 1920 年 ， 他 被 派任 苏门答腊 瑞典 领事 ， 1921 年 至 1925 年 ， 他 又 来到 美国 学习 。	- nian zhi - nian - ta zai meiguo xunhui yanjiang - zhihou de - nian - ta bei pairen - ruidian lingshi - - nian zhi - nian - ta you laidao meiguo xuexi -
+test-s87	曼施坦因 战后 继续 留 在 军队 ， 在 1920 年代 ， 他 参与 了 创建 德国 国防 军 的 进程 ， 1919 年 5 月 的 《 凡尔赛 条约 》 限定 魏玛 共和 国 只 能 拥有 最多 10万 人 的 军队 。	manshitanyin zhanhou jixu liu zai jundui - zai - niandai - ta canyu le chuangjian deguo guofang jun de jincheng - - nian - yue de - fan'ersai tiaoyue - xianding - gonghe guo zhi neng yongyou zuiduo - ren de jundui -
+test-s88	1918 年 ， 他 被 派去 指挥 占领 白俄罗斯 的 第十 军 ， 在 那里 他 一直 待到 战争 结束 。	- nian - ta bei paiqu zhihui zhanling bai'eluosi de dishi jun - zai nali ta yizhi daidao zhanzheng jieshu -
+test-s89	虽然 她 从来 没有 再婚 ， 她 又 找 了 几 任 情人 ， 并 于 1882 年 去世 。	suiran ta conglai meiyou zaihun - ta you zhao le ji ren qingren - bing yu - nian qushi -
+test-s90	这 个 长廊 顶部 覆盖 着 拱形 的 玻璃 和 铸铁 屋顶 ， 这 是 19 世纪 流行 的 商场 设计 。	zhe ge - dingbu fugai zhe gongxing de boli he zhutie wuding - zhe shi - shiji liuxing de shangchang sheji -
+test-s91	城东 湖 是 一 个 位 于 中国 安徽 省 霍丘 县 的 湖泊 ， 面积 约 为 115 平方千米 。	chengdong hu shi yi ge wei yu zhongguo - sheng - xian de hupo - mianji yue wei - pingfangqianmi -
+test-s92	评论 家 们 特别 赞赏 了 阿弗莱克 对于 抢劫 场景 的 导演 手法 。	pinglun jia men tebie zanshang le - duiyu - changjing de daoyan shoufa -
+test-s93	随 着 年代 的 变迁 ， 城堡 设计 的 美学 因素 越来越 重要 ， 城堡 的 外观 和 规模 开始 体现 它 的 居住 者 的 威望 和 权力 。	sui zhe niandai de bianqian - chengbao sheji de meixue yinsu yuelaiyue zhongyao - chengbao de waiguan he guimo kaishi tixian ta de juzhu zhe de weiwang he quanli -
+test-s94	以下 资料 以 2008 年 清明 节 为 准 。	yixia ziliao yi - nian qingming jie wei zhun -
+test-s95	每日 0515 - 0545 班次 到达 石排 湾 道 后 ， 绕经 华富 道 及 华富 （ 南 ） 巴士 总站 ， 再 返回 石排 湾 道 原有 路线 。	meiri - - - banci daoda shipai wan dao hou - raojing huafu dao ji huafu - nan - bashi zongzhan - zai fanhui shipai wan dao yuanyou luxian -
+test-s96	教会 每周 有 许多 不同 的 聚会 ， 分别 有 英 文 、 中 文 、 福建 话 、 广东 话 、 与 印尼 文 聚会 。	jiaohui meizhou you xuduo butong de juhui - fenbie you ying wen - zhong wen - fujian hua - guangdong hua - yu yinni wen juhui -
+test-s97	河姆渡 遗址 和 仰韶 遗址 出土 被 认为 最 原始 的 陶埙 均 只有 吹孔 ， 而 无 音孔 。	du yizhi he - yizhi chutu bei renwei zui yuanshi de - jun zhiyou chuikong - 'er wu yinkong -
+test-s98	我们 已经 提及 了 连续 偏序 集合 和 代数 偏序 集合 。	women yijing tiji le lianxu pianxu jihe he daishu pianxu jihe -
+test-s99	另 一 种 观点 认为 ， 两 种 复制 的 基因 同样 都 会 累积 退化 的 突变 ， 基因 重复 的 缺陷 也 能 相辅相成 。	ling yi zhong guandian renwei - liang zhong fuzhi de jiyin tongyang dou hui leiji tuihua de tubian - jiyin zhongfu de quexian ye neng xiangfuxiangcheng -
+test-s100	他 感到 自责 ， 认为 这样 的 复仇 超过 了 应 有 的 界限 。	ta gandao zize - renwei zheyang de fuchou chaoguo le ying you de jiexian -
+test-s101	在 格连 推动 之下 ， 大陆 军 在 12 日 决议 即时 撤出 纽约 ， 优先 把 伤兵 及 补给 送到 哈林 高地 ， 并 由 以色列 · 普特南 的 4,000 人 殿后 。	zai gelian tuidong zhixia - dalu jun zai - ri jueyi jishi chechu niuyue - youxian ba shangbing ji bugei songdao halin gaode - bing you yiselie - putenan de - ren dianhou -
+test-s102	翌日 （ 9 月 16 日 ） 一 支 英 军 向 北 侦察 时 与 美 军 交火 ， 引发 哈林 高地 战役 。	- - - yue - ri - yi zhi ying jun xiang bei zhencha shi yu mei jun jiaohuo - yinfa halin gaode zhanyi -
+test-s103	英 军 军舰 向 基普 湾 狂轰滥炸 近 一 小时 ， 使 滩头 浓烟 密布 。	ying jun junjian xiang jipu wan kuanghonglanzha jin yi xiaoshi - shi tantou nongyan mibu -
+test-s104	华盛顿 希望 先 获得 大陆 议会 准许 撤退 ， 然后 把 纽约 市 彻底 焚毁 ； 部分 将军 则 主张 死守 纽约 ， 等待 英 军 正面 进攻 ， 以 重演 邦克 山 战役 的 战果 。	huashengdun xiwang xian huode dalu yihui zhunxu chetui - ranhou ba niuyue shi chedi - - bufen jiangjun ze zhuzhang sishou niuyue - dengdai ying jun zhengmian jingong - yi zhongyan bangke shan zhanyi de zhanguo -
+test-s105	长岛 会战 后 ， 大陆 军 撤回 曼哈顿 岛 ， 但 在 撤离 纽约 市 一 事 上 仍然 犹豫不决 。	zhangdao huizhan hou - dalu jun chehui manhadun dao - dan zai cheli niuyue shi yi shi shang rengran youyubujue -
+test-s106	程序 性 给付 是 在 要求 国家 必须 提供 一 套 制度 ， 例如 考试 制度 和 选举 制度 等 ， 其 也 与 正当 法律 程序 条款 的 要求 有关 。	chengxu xing geifu shi zai yaoqiu guojia bixu tigong yi tao zhidu - liru kaoshi zhidu he xuanju zhidu deng - qi ye yu zhengdang falv chengxu tiaokuan de yaoqiu youguan -
+test-s107	主 武器 是 20 枚 P-700 花岗 岩 （ 厂号 3M45 ） 反舰 飞弹 （ 分装 在 20 座 垂直 发射 器 里 ） ， 可以 击沉 大型 水面 舰 。	zhu wuqi shi - mei - huagang yan - changhao - - fanjian feidan - fenzhuang zai - zuo chuizhi fashe qi li - - keyi jichen daxing shuimian jian -
+test-s108	根据 分析 它 和 德国 209 型 艇 的 静音 性能 在 伯仲之间 。	genju fenxi ta he deguo - xing ting de jingyin xingneng zai - -
+test-s109	基督 堂 草坪 （ Christ Church Meadow ） 是 英国 牛津 一 个 著名 的 洪水 草甸 ， 和 著名 的 步行 和 野餐 地点 。	jidu tang - - - - - - shi yingguo niujin yi ge zheming de hongshui caodian - he zheming de buxing he yecan dedian -
+test-s110	在 报复 的 过程 中 ， 报复 者 会 产生 一 种 罪恶 的 快感 。	zai baofu de guocheng zhong - baofu zhe hui chansheng yi zhong zui'e de kuaigan -
+test-s111	该 事件 被 称 为 睿问魔 谋杀 案 。	gai shijian bei cheng wei - mousha 'an -
+test-s112	塔尔卡 受 地中 海 气候 影响 ， 有 干燥 的 夏天 和 潮湿 的 冬天 ， 每年 平均 降雨 量 749 毫米 ， 平均 温度 摄氏 13 度 。	ta'erka shou dezhong hai qihou yingxiang - you ganzao de xiatian he chaoshi de dongtian - meinian pingjun jiangyu liang - haomi - pingjun wendu sheshi - du -
+test-s113	她 出生 的 日期 已 无法 确定 ， 因为 她 的 出生 记录 已 在 处决 时 被 销毁 。	ta chusheng de riqi yi wufa queding - yinwei ta de chusheng jilu yi zai chujue shi bei xiaohui -
+test-s114	她 是 伊朗 的 巴比 教 有 影响 力 的 诗人 和 神学 家 。	ta shi yilang de babi jiao you yingxiang li de shiren he shenxue jia -
+test-s115	很快 ， 她 就 因为 热情 地 传播 信仰 和 “ 无畏 的 忠信 ” 同时 赢得 了 声望 和 恶名 。	henkuai - ta jiu yinwei reqing de chuanbo xinyang he - wuwei de zhongxin - tongshi - le shengwang he 'eming -
+test-s116	查尔斯 · 克拉克 在 其 同年 出版 的 专著 《 苏门答腊 岛 与 西 马来西亚 的 猪笼草 》 中 拒绝 这 一 观点 。	cha'ersi - kelake zai qi tongnian chuban de zhuanzhe - - dao yu xi malaixiya de zhulongcao - zhong jujue zhe yi guandian -
+test-s117	他 先 在 印度 西姆拉 上学 ， 后来 毕业 于 加州 帕萨迪纳 的 艺术 设计 中心 学院 。	ta xian zai yindu ximula shangxue - houlai biye yu jiazhou pasadina de yishu sheji zhongxin xueyuan -
+test-s118	1553 年 ， 太美斯普 一世 抵御 了 奥斯曼 帝国 苏丹 苏里曼 一世 的 进攻 。	- nian - taimeisipu yishi diyu le 'aosiman diguo sudan suliman yishi de jingong -
+test-s119	2003 年 ， 阿齐兹 向 美 军 投降 。	- nian - - xiang mei jun toujiang -
+test-s120	这 是 阿齐兹 的 第一 项 死刑 ， 他 因 1992 年 处死 42 名 商人 而 被 判 15 年 有期 徒刑 。	zhe shi - de diyi xiang sixing - ta yin - nian chusi - ming shangren 'er bei pan - nian youqi tuxing -
+test-s121	塔里木 盆地 的 塔克拉玛干 沙漠 流沙 严重 ， 从 谷歌 卫星 图片 可以 清晰 看到 ， 沙漠 腹地 有些 已 建成 的 公路 由于 固沙 措施 不力 ， 导致 公路 抵御 流沙 的 力度 不够 ， 许多 连接 油田 基地 的 沥青 路面 被 强大 的 流动 沙丘 所 淹没 ， 阻断 交通 。	talimu pende de takelamagan shamo liusha yanzhong - cong guge weixing tupian keyi qingxi kandao - shamo fude youxie yi jiancheng de gonglu youyu gusha cuoshi buli - daozhi gonglu diyu liusha de lidu bugou - xuduo lianjie youtian jide de liqing lumian bei qiangda de liudong shaqiu suo yanmei - zuduan jiaotong -
+test-s122	其中 一 处 甚至 涂有 “ 小心 恶犬 ” 的 标语 。	qizhong yi chu shenzhi tuyou - xiaoxin 'equan - de biaoyu -
+test-s123	任何 人类 的 法则 倘若 与 此 法则 相 矛盾 ， 便 丧失 其 效力 ； 而 具有 效力 的 法律 ， 其 全部 法力 、 效力 和 权威 则 都是 间接 地 或 直接 地 从 这 一 根源 产生 的 。	renhe renlei de faze tangruo yu ci faze xiang maodun - bian sangshi qi xiaoli - 'er juyou xiaoli de falv - qi quanbu fali - xiaoli he quanwei ze doushi jianjie de huo zhijie de cong zhe yi genyuan chansheng de -
+test-s124	男人 宣称 ， 根据 使徒 教义 ， 妇女 不得 任 牧师 ， 除 了 个别 例外 的 ， 妇女 还 不得 在 公共 场合 参与 宗教 事务 。	nanren xuancheng - genju shitu jiaoyi - funv bude ren mushi - chu le gebie liwai de - funv hai bude zai gonggong changhe canyu zongjiao shiwu -
+test-s125	男人 强迫 妇女 服从 那些 她 无权 参与 制定 的 法律 。	nanren qiangpo funv fucong naxie ta wuquan canyu zhiding de falv -
+test-s126	詹姆斯 和 莫特 对 这 项 权益 持 相反 的 态度 。	- he mote dui zhe xiang quanyi chi xiangfan de taidu -
+test-s127	1896 年 至 1973 年 间 ， 该站 为 地上 车站 。	- nian zhi - nian jian - gaizhan wei deshang chezhan -
+test-s128	人们 建造 了 一 个 纪念 公园 ， 并且 为 受害 者 放置 了 纪念 石凳 。	renmen jianzao le yi ge jinian gongyuan - bingqie wei shouhai zhe fangzhi le jinian shideng -
+test-s129	古 罗马 人 利用 拱 结构 来 支撑 桥身 石材 与 水流 的 重量 。	gu luoma ren liyong gong jiegou lai zhicheng qiaoshen shicai yu shuiliu de zhongliang -
+test-s130	不过 有些 会 影响 到 玩家 的 游戏 体验 的 老版 程序 错误 ， 我们 不得 不 修复 了 它们 ， 所以 有些 原版 《 时 之 笛 》 存在 的 bug 将 不复 存在 。	buguo youxie hui yingxiang dao wanjia de youxi tiyan de laoban chengxu cuowu - women bude bu xiufu le tamen - suoyi youxie yuanban - shi zhi di - cunzai de - jiang bufu cunzai -
+test-s131	该 市镇 总 面积 9.58 平方公里 ， 2009 年 时 的 人口 为 81 人 。	gai shizhen zong mianji - pingfanggongli - - nian shi de renkou wei - ren -
+test-s132	塞普勒斯 众 议院 共 有 59 个 议席 ， 每 5 年 改选 一 届 。	saipuleisi zhong yiyuan gong you - ge yixi - mei - nian gaixuan yi jie -
+test-s133	自 1960 年代 以后 塞维亚 实力 每况愈下 ， 只 能 在 低 组别 联赛 打滚 ， 至 1990 年代 末 才 升上 甲组 。	zi - niandai yihou saiweiya shili meikuangyuxia - zhi neng zai di zubie liansai dagun - zhi - niandai mo cai shengshang jiazu -
+test-s134	2000 年代 九 广 铁路 计划 兴建 落马 洲 支线 经过 该地 ， 引起 了 对 该处 生态 影响 的 关注 。	- niandai jiu guang tielu jihua xingjian luoma zhou zhixian jingguo gaide - yinqi le dui gaichu shengtai yingxiang de guanzhu -
+test-s135	墨尔本 在 服饰 、 艺术 、 音乐 、 电视 制作 、 电影 及 舞蹈 等 潮流 文化 领域 引领 澳洲 ， 甚至 于 全球 该 领域 范围 都 具备 一定 的 影响 力 。	mo'erben zai fushi - yishu - yinle - dianshi zhizuo - dianying ji wudao deng chaoliu wenhua lingyu yinling 'aozhou - shenzhi yu quanqiu gai lingyu fanwei dou jubei yiding de yingxiang li -
+test-s136	2013 年 ， 历史 悠久 的 墨尔本 大学 即将 迎来 自己 的 160 周年 校庆 。	- nian - lishi youjiu de mo'erben daxue jijiang yinglai ziji de - zhounian xiaoqing -
+test-s137	1932 年 （ 昭和 7 年 ） 北部 成立 向岛 区 。	- nian - - - nian - beibu chengli xiangdao qu -
+test-s138	虽然 这些 小吃 一般 不 被 视作 正餐 ， 但 即使 作 为 前菜 ， 有时 它 的 丰腻 也 令 人 吃 得 很 饱肚 。	suiran zhexie xiaochi yiban bu bei shizuo zhengcan - dan jishi zuo wei qiancai - youshi ta de - ye ling ren chi de hen baodu -
+test-s139	国际 壁球 联盟 （ IRF ） 于 1979 年 由 十三 个 国家 共同 成立 ， 在 努力 推广 发展 下 ， 80 年代 早期 在 五 大洲 就 超过 80 个 国家 参与 壁球 的 活动 。	guoji biqiu lianmeng - - - yu - nian you shisan ge guojia gongtong chengli - zai nuli tuiguang fazhan xia - - niandai zaoqi zai wu dazhou jiu chaoguo - ge guojia canyu biqiu de huodong -
+test-s140	润滑 剂 中 加入 其它 物质 可以 控制 乳液 粘度 以及 热学 性能 。	runhua ji zhong jiaru qita wuzhi keyi kongzhi ruye zhandu yiji rexue xingneng -
+test-s141	然后 推杆 就 会 推出 所有 的 铸件 ， 由于 一 个 模具 内 可能 会 有 多 个 模腔 ， 所以 每次 铸造 过程 中 可能 会 产生 多 个 铸件 。	ranhou tuigan jiu hui tuichu suoyou de zhujian - youyu yi ge moju nei keneng hui you duo ge moqiang - suoyi meici zhuzao guocheng zhong keneng hui chansheng duo ge zhujian -
+test-s142	熔融 金属 可以 从 这里 进入 模具 ， 这 个 部位 的 形状 同 热室 压铸 中 的 注射 嘴 或是 冷室 压铸 中 的 注射 室 相 匹配 。	rongrong jinshu keyi cong zheli jinru moju - zhe ge buwei de xingzhuang tong reshi yazhu zhong de zhushe zui huoshi lengshi yazhu zhong de zhushe shi xiang pipei -
+test-s143	因为 这里 是 两 条 河川 （ 士别 川 、 剑渊 川 ） 汇合 至 天盐 川 的 地方 。	yinwei zheli shi liang tiao hechuan - shibie chuan - - chuan - huihe zhi tianyan chuan de defang -
+test-s144	在 雇用 一 位 法 语 向导 后 ， 旅行 者 及 其 随从 就 前往 巴黎 。	zai guyong yi wei fa yu xiangdao hou - lvxing zhe ji qi suicong jiu qianwang bali -
+test-s145	欧洲 旅行 是 一 件 微不足道 的 事 ， 景色 乏味 、 清 一 色 、 缺少 变化 ” 。	'ouzhou lvxing shi yi jian weibuzudao de shi - jingse fawei - qing yi se - queshao bianhua - -
+test-s146	此 理论 既 避免 了 浊 送气 音 的 不 对称 ， 也 可以 在 一定 程度 上 解释 同源 词 在 各 派生 语 中 的 词形 差异 。	ci lilun ji bimian le zhuo songqi yin de bu duicheng - ye keyi zai yiding chengdu shang jieshi tongyuan ci zai ge paisheng yu zhong de cixing chayi -
+test-s147	这 个 原理 有时 叫做 弗雷格 原理 ， 因为 普遍 认为 弗雷格 首先 公式 化 了 它 。	zhe ge yuanli youshi jiaozuo fuleige yuanli - yinwei pubian renwei fuleige shouxian gongshi hua le ta -
+test-s148	1915 年 ， 时任 校长 李 登辉 改革 课程 体系 ， 课程 分成 八 大 部类 ， 其中 哲学 部 为 首 ， 并 亲自 讲授 哲学 类 课程 ； 复旦 大学 逐渐 建立 起 由 逻辑 、 伦理 、 性理 （ 包括 心理 学 与 形而上 学 ） 组成 的 哲学 教学 体系 。	- nian - shiren xiaozhang li denghui gaige kecheng tixi - kecheng fencheng ba da bulei - qizhong zhexue bu wei shou - bing qinzi jiangshou zhexue lei kecheng - fudan daxue zhujian jianli qi you luoji - lunli - xingli - baokuo xinli xue yu xing'ershang xue - zucheng de zhexue jiaoxue tixi -
+test-s149	2000 年 ， 成立 复旦 大学 科学 技术 与 社会 发展 研究 中心 。	- nian - chengli fudan daxue kexue jishu yu shehui fazhan yanjiu zhongxin -
+test-s150	2009 年 ， 贝拉克 · 奥巴马 正式 地 邀请 同性 配偶 及 其 子女 出席 复活 节 滚 彩蛋 活动 。	- nian - beilake - 'aobama zhengshi de yaoqing tongxing pei'ou ji qi zinv chuxi fuhuo jie gun caidan huodong -
+test-s151	后来 ， 夏 志明 被 伯明翰 邀请 接受 测试 ， 他 参与 了 一 场 预备 组 赛事 后 ， 得知 不会 获得 合约 后 决定 于 英国 停学 ， 于 同年 12 月 返回 香港 跟随 杰志 参与 操练 。	houlai - xia zhiming bei - yaoqing jieshou ceshi - ta canyu le yi chang yubei zu saishi hou - dezhi buhui huode heyue hou jueding yu yingguo tingxue - yu tongnian - yue fanhui xianggang gensui jiezhi canyu caolian -
+test-s152	影片 也 从 田纳西 · 威廉斯 的 《 热 铁皮 屋顶 上 的 猫 》 中 汲取 了 灵感 。	yingpian ye cong tiannaxi - weiliansi de - re tiepi wuding shang de mao - zhong - le linggan -
+test-s153	太康 只 顾 游玩 ， 不理 政事 ， 在位 期间 ， 夏 部族 权威 削弱 ， 东夷 族 太昊 与 少昊 部落 趁机 西进 。	taikang zhi gu youwan - buli zhengshi - zaiwei qijian - xia buzu quanwei xueruo - - zu - yu - buluo chenji xijin -
+test-s154	夏绿蒂 从 1839 年 开始 在 约克 郡 担任 许多 家庭 的 女 教师 ， 直到 1841 年 为 止 。	xialvdi cong - nian kaishi zai yueke - danren xuduo jiating de nv jiaoshi - zhidao - nian wei zhi -
+test-s155	1965 年 12 月 14 日 ， 夏 继泉 在 北京 病逝 。	- nian - yue - ri - xia jiquan zai beijing bingshi -
+test-s156	日本 人 提出 请 夏 继泉 出任 山东 省 省长 ， 后来 又 提出 请 他 任 教育 督办 等 职务 ， 均 被 夏 继泉 拒绝 。	riben ren tichu qing xia jiquan churen shandong sheng shengzhang - houlai you tichu qing ta ren jiaoyu duban deng zhiwu - jun bei xia jiquan jujue -
+test-s157	夏道 镇 是 中国 福建 省 南平 市 延平 区 下辖 的 一 个 镇 。	xiadao zhen shi zhongguo fujian sheng nanping shi yanping qu xiaxia de yi ge zhen -
+test-s158	夏须草 属 （ 学名 ： Theropogon ） 是 百合 科 下 的 一 个 属 ， 为 多 年 生 草本 植物 。	xiaxucao shu - xueming - - - shi baihe ke xia de yi ge shu - wei duo nian sheng caoben zhiwu -
+test-s159	一般 来 说 ， 制定 外交 政策 是 由 政府 首脑 及 外长 负责 。	yiban lai shuo - zhiding waijiao zhengce shi you zhengfu shounao ji waizhang fuze -
+test-s160	这 项 设计 主要 是 当 人体 或是 金属 物体 碰触 到 触控 式 外出 开关 面板 时 ， 触控 式 外出 开关 会 启动 内部 设计 的 NC 接点 切换 到 NC 接点 ， 门 就 会 自动 开启 。	zhe xiang sheji zhuyao shi dang renti huoshi jinshu wuti pengchu dao chukong shi waichu kaiguan mianban shi - chukong shi waichu kaiguan hui qidong neibu sheji de - jiedian qiehuan dao - jiedian - men jiu hui zidong kaiqi -
+test-s161	科学 家 认为 生命 可能 曾经 存在 过 或者 依然 存在 的 地方 包括 金星 、 火星 、 木星 的 卫星 （ 如 木卫 二 、 木卫 六 ） 、 土星 的 卫星 （ 如 土卫 六 和 土卫 二 ） 。	kexue jia renwei shengming keneng cengjing cunzai guo huozhe yiran cunzai de defang baokuo jinxing - huoxing - muxing de weixing - ru muwei 'er - muwei liu - - tuxing de weixing - ru tuwei liu he tuwei 'er - -
+test-s162	你 可以 应用 这 种 逻辑 系统 作 为 模糊 集合 论 的 理论 基础 。	ni keyi yingyong zhe zhong luoji xitong zuo wei mohu jihe lun de lilun jichu -
+test-s163	多利纳 是 乌克兰 的 城市 ， 位 于 该国 西南 部 ， 距离 伊万诺 - 弗兰科夫斯克 州 58 公里 ， 由 伊万诺 - 弗兰科夫斯克 州 负责 管辖 ， 始建 于 979 年 ， 面积 27 平方公里 ， 2011 年 人口 20,453 。	duolina shi wukelan de chengshi - wei yu gaiguo xinan bu - juli - - fulankefusike zhou - gongli - you - - fulankefusike zhou fuze guanxia - shijian yu - nian - mianji - pingfanggongli - - nian renkou - -
+test-s164	MS 也 常见 于 欧洲 北部 族群 分布 区域 ， 但是 在 这些 MS 常见 的 区域 ， 某些 种族 群体 发病 风险 较低 。	- ye changjian yu 'ouzhou beibu zuqun fenbu quyu - danshi zai zhexie - changjian de quyu - mouxie zhongzu qunti fabing fengxian jiaodi -
+test-s165	神经 元 传递 信息 ， 形成 思维 和 感觉 ， 以 使 大脑 控制 身体 。	shenjing yuan chuandi xinxi - xingcheng siwei he ganjue - yi shi danao kongzhi shenti -
+test-s166	杜笃玛 属 半 干旱 气候 ， 全年 气候 相对 温暖 ， 全年 平均 降雨 量 约 570 毫米 ， 降雨 主要 集中 于 12 月 至 翌年 3 月 的 雨季 ， 其他 月份 属 相对 干燥 的 旱季 。	- shu ban ganhan qihou - quannian qihou xiangdui wennuan - quannian pingjun jiangyu liang yue - haomi - jiangyu zhuyao jizhong yu - yue zhi - - yue de yuji - qita yuefen shu xiangdui ganzao de hanji -
+test-s167	次日 ， 近卫 首相 宣言 “ 不 以 蒋 中正 为 谈判 对手 ” 。	ciri - jinwei shouxiang xuanyan - bu yi - zhongzheng wei tanpan duishou - -
+test-s168	结合 起来 的 火箭 称 为 运载 火箭 。	jiehe qilai de huojian cheng wei yunzai huojian -
+test-s169	此套 电影 引起 了 一 位 名 叫 马 徐 维邦 的 中国 人 兴趣 ， 他 把 此 电影 拍成 华 语 版 ， 不单 引起 更大 的 轰动 ， 而且 更为 中国 电影 史 上 第一 部 恐怖 片 。	citao dianying yinqi le yi wei ming jiao ma xu weibang de zhongguo ren xingqu - ta ba ci dianying paicheng hua yu ban - budan yinqi gengda de hongdong - 'erqie gengwei zhongguo dianying shi shang diyi bu kongbu pian -
+test-s170	达哉 的 表姊 ， 由于 亲生 父母 夫妻 不合 且 家庭 乱七八糟 的 关系 ， 于是 在 达哉 父母 的 考量 下 被 收养 为 养女 。	- de biaozi - youyu qinsheng fumu fuqi buhe qie jiating luanqibazao de guanxi - yushi zai - fumu de kaoliang xia bei shouyang wei yangnv -
+test-s171	2008 年 10 月 起 ， 本作 改编 的 动画 开始 在 TBS 系 电视 台 放映 。	- nian - yue qi - benzuo gaibian de donghua kaishi zai - xi dianshi tai fangying -
+test-s172	《 夜行 神龙 》 （ Gargoyles ） 是 美国 迪士尼 公司 推出 的 动画 影集 ， 从 1994 年 到 1997 年 播出 ， 共 78 集 ， 每集 30 分钟 （ 含 广告 的 时间 ） 。	- yexing shenlong - - - - shi meiguo dishini gongsi tuichu de donghua yingji - cong - nian dao - nian bochu - gong - ji - meiji - fenzhong - han guanggao de shijian - -
+test-s173	他们 也 需 保守 有关 他们 关系 的 秘密 ， 相较 美朱 在 第一 集 跟 鬼宿 表白 ， 这 种 关系 显得 比较 成熟 。	tamen ye xu baoshou youguan tamen guanxi de mimi - xiangjiao - zai diyi ji gen guisu biaobai - zhe zhong guanxi xiande bijiao chengshu -
+test-s174	头上 发饰 的 皇冠 就是 宫廷 蛋糕 师 的 印记 。	toushang fashi de huangguan jiushi gongting dangao shi de yinji -
+test-s175	秦 月香 为 保护 女儿 采青 误杀 桑 老三 ， 被 知县 萧 汝章 利用 ， 将 月香 的 旧 主子 、 采青 生父 青城 富商 沈 渊 卷入 是非 漩涡 。	- yuexiang wei baohu nvr caiqing wusha sang laosan - bei zhixian - - liyong - jiang yuexiang de jiu zhuzi - caiqing shengfu qingcheng fushang - - juanru shifei xuanwo -
+test-s176	大义 （ 1360 年 五 月 - 十二 月 ） 是 元 朝 时期 陈 友谅 的 年号 ， 共计 8 个 月 。	dayi - - nian wu yue - shi'er yue - shi yuan chao shiqi chen youliang de nianhao - gongji - ge yue -
+test-s177	中国 的 塔什库尔干塔吉克 自治 县 有 波斯 人 聚居 ， 流行 波斯 文化 。	zhongguo de tashenku'ergantajike zizhi xian you bosi ren juju - liuxing bosi wenhua -
+test-s178	在 前 伊斯兰 时期 ， 伊朗 人 将 他们 的 土地 划分 为 两 个 主要 部分 ， 分别 是 伊朗 及 安勒尼兰 （ Aniran ） 。	zai qian yisilan shiqi - yilang ren jiang tamen de tude huafen wei liang ge zhuyao bufen - fenbie shi yilang ji 'anleinilan - - - -
+test-s179	六 年 后 的 1956 年 3 月 8 日 ， 位 于 德国 汉诺威 新 建成 的 福斯 商 用 车 工厂 正式 启用 ， 原 狼堡 工厂 停止 生产 福斯 厢型 车 。	liu nian hou de - nian - yue - ri - wei yu deguo - xin jiancheng de fusi shang yong che gongchang zhengshi qiyong - yuan langbao gongchang tingzhi shengchan fusi xiangxing che -
+test-s180	通过 将 原型 的 不断 完善 ， 其 具有 了 更低 的 风阻 系数 、 更佳 的 操控 性 和 耐用 度 。	tongguo jiang yuanxing de buduan wanshan - qi juyou le gengdi de fengzu xishu - gengjia de caokong xing he naiyong du -
+test-s181	大佛 口 亦为 湾仔 区 议会 其中 一 个 选区 ， 现任 议员 为 亲 建制 的 民建联 成员 李 匀颐 。	dafu kou yiwei wanzi qu yihui qizhong yi ge xuanqu - xianren yiyuan wei qin jianzhi de minjianlian chengyuan li - -
+test-s182	大兴 邨 位 于 今天 和平 区 桂林 路 与 衡阳 路 之间 的 重庆 道 上 ， 总 建筑 面积 为 5900 平方米 ， 其中 占地 面积 为 6100 平方米 。	daxing - wei yu jintian heping qu - lu yu hengyang lu zhijian de zhongqing dao shang - zong jianzhu mianji wei - pingfangmi - qizhong zhande mianji wei - pingfangmi -
+test-s183	大同 宝宝 是 台湾 的 大同 公司 于 1969 年 推出 的 吉祥 物 。	datong baobao shi taiwan de datong gongsi yu - nian tuichu de jixiang wu -
+test-s184	也 就是 说 ， 该 航程 主要 吸引 美 海军 战斗 机 向 大和 攻击 队 迎战 ， 缓和 对 日本 特攻 机 的 攻击 。	ye jiushi shuo - gai hangcheng zhuyao xiyin mei haijun zhandou ji xiang dahe gongji dui yingzhan - huanhe dui riben tegong ji de gongji -
+test-s185	在 3 月 30 日 ， 美 军 军机 在 吴 军港 及 广岛 湾 布置 了 1,034 个 水雷 ， 由于 需要 时间 清除 水雷 ， 所以 令 返回 吴 军港 相当 困难 。	zai - yue - ri - mei jun junji zai - jungang ji guangdao wan buzhi le - ge shuilei - youyu xuyao shijian qingchu shuilei - suoyi ling fanhui - jungang xiangdang kunnan -
+test-s186	往返 的 航程 中 ， 第一 炮塔 因 美 军 的 轰炸 而 中 了 4 枚 炸弹 ， 但 对 后续 战斗 没有 影响 。	wangfan de hangcheng zhong - diyi paota yin mei jun de hongzha 'er zhong le - mei zhadan - dan dui houxu zhandou meiyou yingxiang -
+test-s187	唯一 出现 的 人类 角色 ， 也是 养育 大嘴鸟 的 人 ， 角色 原型 是 凡尔纳 的 小说 环游 世界 八十 天 中 名 为 “ 万 事 通 ” 的 助手 。	weiyi chuxian de renlei jiaose - yeshi yangyu dazuiniao de ren - jiaose yuanxing shi fan'erna de xiaoshuo huanyou shijie bashi tian zhong ming wei - wan shi tong - de zhushou -
+test-s188	龙头 由 藤条 屈曲 为 骨架 ； 龙牙 以 锯齿 的 铁片 造成 ； 双 眼 是 手 电筒 ； 舌头 是 漆红 的 木片 。	longtou you tengtiao ququ wei gujia - longya yi juchi de tiepian zaocheng - shuang yan shi shou diantong - shetou shi qihong de mupian -
+test-s189	在 活动 期间 ， 该县 被 广东 省 文化 厅 授予 广东 省 “ 汉 乐 之 乡 ” 称号 。	zai huodong qijian - gaixian bei guangdong sheng wenhua ting shouyu guangdong sheng - han le zhi xiang - chenghao -
+test-s190	此作 也 被 改编 成 真人 电影 、 小说 、 动画 等 。	cizuo ye bei gaibian cheng zhenren dianying - xiaoshuo - donghua deng -
+test-s191	大孔多孔菌 ， 属 多孔菌 科 一 种 ， 是 木栖 腐生 的 中小型 菇类 。	dakongduokongjun - shu duokongjun ke yi zhong - shi - fusheng de zhongxiaoxing gulei -
+test-s192	大安 国际 大楼 是 位 于 台湾 台中 市 南区 忠明 南 路 上 的 一 幢 摩天 大楼 ， 楼 高 151.2 米 ， 共 地上 42 层 ， 地下 4 层 。	da'an guoji dalou shi wei yu taiwan taizhong shi nanqu zhongming nan lu shang de yi - motian dalou - lou gao - mi - gong deshang - ceng - dexia - ceng -
+test-s193	2005 年 12 月 ， 该剧 在 横店 开机 ， 除 保留 了 原 制作 班底 ， 主要 演员 全部 更换 。	- nian - yue - gaiju zai hengdian kaiji - chu baoliu le yuan zhizuo bandi - zhuyao yanyuan quanbu genghuan -
+test-s194	据 媒体 引述 ， 共 约 1500 名 国 立 大学 教员 涉案 ， 检调 单位 陆续 约谈 了 其中 约 700 人 。	ju meiti yinshu - gong yue - ming guo li daxue jiaoyuan she'an - jiandiao danwei luxu yuetan le qizhong yue - ren -
+test-s195	黄昏 时 ， 夕阳 照 在 山脉 上 ， 石头 反射 着 通红 色 ， 像 着 了 火 一样 ， 蔚 为 奇观 。	huanghun shi - xiyang zhao zai shanmai shang - shitou fanshe zhe tonghong se - xiang zhe le huo yiyang - - wei qiguan -
+test-s196	最大 振幅 的 大气 潮 产生 于 日间 太阳 辐射 对 对流 层 的 水 蒸气 和 平流 层 的 臭氧 周期 性 加热 。	zuida zhenfu de daqi chao chansheng yu rijian taiyang fushe dui duiliu ceng de shui zhengqi he pingliu ceng de chouyang zhouqi xing jiare -
+test-s197	1949 年 之后 ， 广州 地区 铁路 运量 逐年 增大 ， 广州 铁路 分局 也 对 铁路 及 站场 进行 整体 改造 。	- nian zhihou - guangzhou dequ tielu yunliang zhunian zengda - guangzhou tielu fenju ye dui tielu ji zhanchang jinxing zhengti gaizao -
+test-s198	2011 年 7 月 21 日 ， 大津 祐树 和 德国 足球 甲级 联赛 球队 门兴格拉德巴赫 签约 三 年 。	- nian - yue - ri - dajin - he deguo zuqiu jiaji liansai qiudui menxinggeladebahe qianyue san nian -
+test-s199	这些 人 大量 捕杀 大海牛 ， 吃 它们 的 肉 、 用 它们 的 皮 来 制造 与 修补 船只 。	zhexie ren daliang busha dahainiu - chi tamen de rou - yong tamen de pi lai zhizao yu xiubu chuanzhi -
+test-s200	2006 年 ， 桃园 县 政府 结合 蒋 公 行馆 、 角板 山 行馆 、 慈湖 陵寝 、 大溪 陵寝 、 慈湖 雕塑 纪念 公园 为 “ 两 蒋 文化 园区 ” 。	- nian - taoyuan xian zhengfu jiehe - gong xingguan - jiaoban shan xingguan - cihu - - daxi - - cihu diaosu jinian gongyuan wei - liang - wenhua yuanqu - -
+test-s201	海域 东北 处 有 一 岛屿 名 为 塔门 ， 形成 连接 大 赤门 的 海域 及 连接 大鹏 湾 的 塔门 口 。	haiyu dongbei chu you yi daoyu ming wei tamen - xingcheng lianjie da chimen de haiyu ji lianjie - wan de tamen kou -
+test-s202	车站 建 于 1928 年 ， 有 蒙 宝 铁路 经过 该站 ， 现 仅 办理 货运 ， 不 办理 客运 业务 ， 车站 及 其 上下行 区间 均 未 电气 化 。	chezhan jian yu - nian - you meng bao tielu jingguo gaizhan - xian jin banli huoyun - bu banli keyun yewu - chezhan ji qi shangxiaxing qujian jun wei dianqi hua -
+test-s203	大石 桥 乡 ， 是 下辖 的 一 个 乡镇 级 行政 单位 。	dashi qiao xiang - shi xiaxia de yi ge xiangzhen ji xingzheng danwei -
+test-s204	大统华 拥有 四 处 物流 中心 ， 其中 3 处 在 大 温哥华 地区 ， 1 处 在 多伦多 。	datonghua yongyou si chu wuliu zhongxin - qizhong - chu zai da wengehua dequ - - chu zai duolunduo -
+test-s205	从此 大统华 便 完全 成 为 一 间 由 加拿大 资金 经营 的 本地 公司 。	congci datonghua bian wanquan cheng wei yi jian you jianada zijin jingying de bende gongsi -
+test-s206	1933 年 ， 李 吟秋 主持 修建 新桥 ， 工程 技术 人员 在 加固 护岸 的 同时 还 加大 孔径 使 桥长 增加 约 20余 米 。	- nian - li yinqiu zhuchi xiujian xinqiao - gongcheng jishu renyuan zai jiagu hu'an de tongshi hai jiada kongjing shi qiaozhang zengjia yue - mi -
+test-s207	这里 的 竞争 不断 ， 四 位 妻子 不断 去 争夺 丈夫 对 自己 的 注意 和 感情 ， 虽然 大 太太 的 竞争 没有 这么 多 。	zheli de jingzheng buduan - si wei qizi buduan qu zhengduo zhangfu dui ziji de zhuyi he ganqing - suiran da taitai de jingzheng meiyou zheme duo -
+test-s208	几 天 以后 ， 总 经理 李 俊英 在 四川 路上 也 被 枪杀 。	ji tian yihou - zong jingli li - zai sichuan lushang ye bei qiangsha -
+test-s209	该报 以 旅 沪 美国 侨民 为 主要 读者 对象 ， 着重 报道 美国 和 其他 西方 侨民 在 中国 的 活动 。	gaibao yi lv - meiguo - wei zhuyao duzhe duixiang - zhezhong baodao meiguo he qita xifang - zai zhongguo de huodong -
+test-s210	在 2007 年 ， 耶茨 将 大脚 类 归类 于 板龙 类 。	zai - nian - - jiang dajiao lei guilei yu banlong lei -
+test-s211	大脚 类 包含 大椎龙 科 与 里奥哈龙 科 等 科 。	dajiao lei baohan - ke yu li'aohalong ke deng ke -
+test-s212	可 自创 主角 或者 选择 游戏 提供 的 两 个 虚拟 的 主角 （ 一 为 葡萄牙 籍 ， 另 一 为 西班牙 籍 ） 。	ke zichuang zhujiao huozhe xuanze youxi tigong de liang ge xuni de zhujiao - yi wei putaoya ji - ling yi wei xibanya ji - -
+test-s213	大花蕙兰 的 生产 地 主要 是 日本 ， 韩国 和 中国 ， 澳洲 及 美国 等 。	- de shengchan de zhuyao shi riben - hanguo he zhongguo - 'aozhou ji meiguo deng -
+test-s214	她 受到 野生 动物 保护 官 的 父亲 的 影响 ， 使 她 也 有 很强 的 正义 感 。	ta shoudao yesheng dongwu baohu guan de fuqin de yingxiang - shi ta ye you henqiang de zhengyi gan -
+test-s215	另 一 种 解释 来 自 奥地利 经济 学派 。	ling yi zhong jieshi lai zi 'aodeli jingji xuepai -
+test-s216	这 项 分析 否定 了 存贷 的 作用 ， 提出 了 股本 衰退 的 假设 。	zhe xiang fenxi fouding le - de zuoyong - tichu le guben shuaitui de jiashe -
+test-s217	大葆台 站 投入 使用 时 是 房山 线 市区 一 端 的 终点 站 ， 在 本站 设有 临 1 路 公交 车 前往 大兴 线 新宫 站 并 设置 虚拟 换乘 ， 以 解决 房山 线 无法 与 其他 线路 换乘 问题 。	- zhan touru shiyong shi shi fangshan xian shiqu yi duan de zhongdian zhan - zai benzhan sheyou lin - lu gongjiao che qianwang daxing xian xingong zhan bing shezhi xuni huancheng - yi jiejue fangshan xian wufa yu qita xianlu huancheng wenti -
+test-s218	Rize 在 当年 的 圣丹斯 电影 节 首映 。	- zai dangnian de shengdansi dianying jie shouying -
+test-s219	他 也 参与 了 Courtney Love 新 专辑 的 制作 。	ta ye canyu le - - xin zhuanji de zhizuo -
+test-s220	这 场 秀 大量 使用 了 各种 影片 技术 ， 舞台 布景 中 还 包括 了 一 面 巨形 LED 萤幕 墙 。	zhe chang xiu daliang shiyong le gezhong yingpian jishu - wutai bujing zhong hai baokuo le yi mian juxing - yingmu qiang -
+test-s221	《 纽约 时报 》 认为 本剧 “ 深刻 地 揭示 了 现实 生活 中 ， 野心 与 自省 之间 的 无 休止 争斗 ” 。	- niuyue shibao - renwei benju - shenke de jieshi le xianshi shenghuo zhong - yexin yu zisheng zhijian de wu xiuzhi zhengdou - -
+test-s222	尽管 本剧 在 收视 率 上 并 不 理想 （ 第一 季 全年 收视 排行 第27 名 ， 第二 季 为 第46 名 ） ， 但是 并 不 妨碍 本剧 成 为 “ 艾美 奖 宠儿 ” 。	jinguan benju zai shoushi lv shang bing bu lixiang - diyi ji quannian shoushi paixing - ming - di'er ji wei - ming - - danshi bing bu fang'ai benju cheng wei - 'aimei jiang - - -
+test-s223	迦陵 舍利塔 为 松柏 环绕 ， 南面 一 棵 松树 ， 北面 一 棵 柏树 ， 松树 和 柏树 的 枝条 向 白塔 生长 ， 似乎 是 要 伸手 将 白塔 抱住 ， 因 此 得名 松柏 抱塔 。	- ta wei songbai huanrao - nanmian yi ke songshu - beimian yi ke baishu - songshu he baishu de zhitiao xiang baita shengzhang - shihu shi yao shenshou jiang baita baozhu - yin ci deming songbai baota -
+test-s224	1920 年 （ 大正 九 年 ） 8 月 ， 泽田 俊郎 归国 到 仙台 结婚 ， 后 偕 新婚 妻子 再度 回到 满洲 。	- nian - dazheng jiu nian - - yue - - - guiguo dao xiantai jiehun - hou - xinhun qizi zaidu huidao manzhou -
+test-s225	1921 年 （ 大正 十 年 ） 6 月 ， 泽田 俊郎 的 长男 在 满洲 出生 。	- nian - dazheng shi nian - - yue - - - de zhangnan zai manzhou chusheng -
+test-s226	哥特 式 建筑 ， 位 于 中山 路 和 玉光 街 之间 。	gete shi jianzhu - wei yu zhongshan lu he yuguang jie zhijian -
+test-s227	最终 沙俄 战败 ， 规划 未能 实现 。	zuizhong sha'e zhanbai - guihua weineng shixian -
+test-s228	同年 ， 该 公司 宣布 ， 自 2006 年 1 月 1 日 起 大幅 削减 对 全国 的 退休 人员 的 卫生 保健 开销 。	tongnian - gai gongsi xuanbu - zi - nian - yue - ri qi dafu xuejian dui quanguo de tuixiu renyuan de weisheng baojian kaixiao -
+test-s229	该 公司 总部 设 在 德国 汉诺威 。	gai gongsi zongbu she zai deguo - -
+test-s230	《 大雄 的 宇宙 开拓 史 》 ， 是 藤子 · F · 不二雄 执笔 ， 于 1980 年 9 月 号 到 1981 年 2 月 连载 于 《 快乐 快乐 月刊 》 月刊 ， 是 《 哆啦A梦 》 大 长篇 的 一 部分 。	- daxiong de yuzhou - shi - - shi tengzi - - - bu'erxiong zhibi - yu - nian - yue hao dao - nian - yue lianzai yu - kuaile kuaile yuekan - yuekan - shi - - - da zhangpian de yi bufen -
+test-s231	3 月 1 日 在 为 高宗 举行 国葬 时 ， 韩国 民众 借机 在 各地 游行 ， 韩国 独立 运动 者 在 京城 塔洞 公园 发表 了 独立 宣言 ， 要求 韩国 独立 ， 是 为 “ 三一 运动 ” 。	- yue - ri zai wei gaozong juxing guozang shi - hanguo minzhong jieji zai gede youxing - hanguo duli yundong zhe zai jingcheng tadong gongyuan fabiao le duli xuanyan - yaoqiu hanguo duli - shi wei - sanyi yundong - -
+test-s232	朝 韩 分治 后 ， 大韩 民国 经历 了 民主 与 独裁 统治 的 反复 交替 。	chao han fenzhi hou - dahan minguo jingli le minzhu yu ducai tongzhi de fanfu jiaoti -
+test-s233	韩国 气候 受 东 韩 暖流 影响 ， 气候 相对 温暖 湿润 ， 与 日本 气候 相似 。	hanguo qihou shou dong han nuanliu yingxiang - qihou xiangdui wennuan shirun - yu riben qihou xiangshi -
+test-s234	大额蛇鳗 ， 为 辐鳍鱼 纲 鳗鲡 目 糯鳗 亚目 蛇鳗 科 的 其中 一 种 ， 分布 于 中东 太平 洋 区 ， 从 加利福尼亚 湾 中部 至 巴拿马 海域 ， 栖息 深度 35 - 760 公尺 ， 体长 可 达 86 公分 ， 栖息 在 沙泥 底质 海域 ， 为 底栖 性 鱼类 ， 属 肉食 性 ， 生活 习性 不明 。	- - wei - gang - mu - yamu - ke de qizhong yi zhong - fenbu yu zhongdong taiping yang qu - cong jialifuniya wan zhongbu zhi banama haiyu - - shendu - - - gongchi - tizhang ke da - gongfen - - zai shani dizhi haiyu - wei - xing yulei - shu roushi xing - shenghuo xixing buming -
+test-s235	2010 年 有 教友 54,942 人 、 廿一 个 堂区 、 廿九 名 司铎 。	- nian you jiaoyou - ren - nianyi ge tangqu - nianjiu ming - -
+test-s236	教区 成立 于 1956 年 12 月 17 日 ， 包括 兰巴耶克 大区 和 卡哈马卡 大区 的 圣克鲁斯 省 。	jiaoqu chengli yu - nian - yue - ri - baokuo lanbayeke daqu he kahamaka daqu de shengkelusi sheng -
+test-s237	天主 教 安国 教区 是 中国 第一 批 6 个 国籍 教区 中 教友 人数 较多 的 一 个 。	tianzhu jiao 'anguo jiaoqu shi zhongguo diyi pi - ge guoji jiaoqu zhong jiaoyou renshu jiaoduo de yi ge -
+test-s238	教长 区 成立 于 1951 年 11 月 14 日 ， 1997 年 有 教友 10,000 人 、 四 个 堂区 、 五 名 司铎 。	jiaozhang qu chengli yu - nian - yue - ri - - nian you jiaoyou - ren - si ge tangqu - wu ming - -
+test-s239	教区 下辖 七十四 个 堂区 ， 有 八十七 名 司铎 。	jiaoqu xiaxia qishisi ge tangqu - you bashiqi ming - -
+test-s240	现任 主教 为 朱斯廷 · 苏敏德 。	xianren zhujiao wei - - suminde -
+test-s241	1815 年 ， 嘉庆 皇帝 强化 禁教 ， 将 法国 籍 主教 徐德新 等 11 名 传教 士 ， 斩首 于 成都 ， 并 悬头 于 城门 三 日 。	- nian - jiaqing huangdi qianghua jinjiao - jiang faguo ji zhujiao xudexin deng - ming chuanjiao shi - - yu chengdou - bing xuantou yu chengmen san ri -
+test-s242	教区 下辖 218 个 堂区 ， 有 327 名 司铎 。	jiaoqu xiaxia - ge tangqu - you - ming - -
+test-s243	教区 成立 于 2013 年 2 月 22 日 ， 范围 包括 高原 省 。	jiaoqu chengli yu - nian - yue - ri - fanwei baokuo gaoyuan sheng -
+test-s244	教区 成立 于 1969 年 7 月 18 日 ， 位 于 布宜诺斯艾利斯 省 马坦萨 县 。	jiaoqu chengli yu - nian - yue - ri - wei yu - sheng matansa xian -
+test-s245	中国 有 35 属 约 206 种 ， 主要 分布 在 南方 各地 。	zhongguo you - shu yue - zhong - zhuyao fenbu zai nanfang gede -
+test-s246	那 座 天后 庙 位 于 天后 庙 道 ， 建 于 1747 年 。	na zuo tianhou miao wei yu tianhou miao dao - jian yu - nian -
+test-s247	和 其他 动作 作品 中 敌人 的 破坏 不同 ， 《 天地 创造 》 引入 了 创造 主题 ， 这 也 激发 玩家 想像 他们 行动 可能 带来 的 效果 。	he qita dongzuo zuopin zhong diren de pohuai butong - - tiande chuangzao - yinru le chuangzao zhuti - zhe ye jifa wanjia xiangxiang tamen xingdong keneng dailai de xiaoguo -
+test-s248	在 植物 的 帮助 下 ， 阿空 穿过 了 基亚那 山 。	zai zhiwu de bangzhu xia - 'akong chuanguo le jiyana shan -
+test-s249	游戏 世界 以 俯视 视角 显示 ， 并 使用 动作 制 即时 战斗 系统 ， 通过 跑动 、 跳跃 、 攻击 ， 或 将 这些 动作 结合 ， 玩家 可 使用 不同 的 技能 。	youxi shijie yi fushi shijiao xianshi - bing shiyong dongzuo zhi jishi zhandou xitong - tongguo paodong - tiaoyue - gongji - huo jiang zhexie dongzuo jiehe - wanjia ke shiyong butong de jineng -
+test-s250	因为 非常 有 威严 ， 往往 一般 认为 她 是 园长 。	yinwei feichang you weiyan - wangwang yiban renwei ta shi yuanzhang -
+test-s251	添 和 李 护士 怀疑 郑 明 有 宝物 私藏 着 ， 乃 引诱 他 吐露 宝物 所 在 。	tian he li hushi huaiyi zheng ming you baowu sicang zhe - nai yinyou ta tulu baowu suo zai -
+test-s252	界人 曾 说 过 很 喜欢 她 出 的 谜题 。	jieren ceng shuo guo hen xihuan ta chu de - -
+test-s253	每 出 一 题 ， 探长 会 指定 任 一 参赛 者 回答 该题 ， 答对 者 加 50 分 。	mei chu yi ti - tanzhang hui zhiding ren yi cansai zhe huida gaiti - dadui zhe jia - fen -
+test-s254	每集 统计 两 队 总分 ， 总分 最高 者 即 是 该集 的 优胜 队 ， 优胜 队 队员 各 获得 同 一 个 奖品 。	meiji tongji liang dui zongfen - zongfen zuigao zhe ji shi gaiji de yousheng dui - yousheng dui duiyuan ge huode tong yi ge jiangpin -
+test-s255	这 和 世界 上 其他 的 编号 系统 有 所 差异 。	zhe he shijie shang qita de bianhao xitong you suo chayi -
+test-s256	河 长 176 千米 ， 流域 面积 3700 平方千米 ， 年均 流量 11 立方米每秒 。	he zhang - qianmi - liuyu mianji - pingfangqianmi - nianjun liuliang - lifangmimeimiao -
+test-s257	到 了 2004 年 5 月 ， 天水 围 北 唯一 私人 屋苑 慧景 轩 正式 入伙 。	dao le - nian - yue - tianshui wei bei weiyi siren - huijing - zhengshi ruhuo -
+test-s258	为 营造 新 一 代 新 市镇 形象 ， 当年 所 规划 屋邨 均 设有 大量 休憩 用地 ， 并且 设有 少量 预留 空间 作 日后 发展 。	wei yingzao xin yi dai xin shizhen xingxiang - dangnian suo guihua - jun sheyou daliang - yongde - bingqie sheyou shaoliang yuliu kongjian zuo rihou fazhan -
+test-s259	天津 利顺德 大 饭店 是 天津 市 历史 上 第一 家 外资 大 饭店 ， 在 近代 史 上 曾 是 重要 的 外交 活动 场所 ， 英国 、 美国 、 加拿大 、 日本 等 国家 曾 先后 将 领事 馆 设 于 酒店 内 。	tianjin lishunde da fandian shi tianjin shi lishi shang diyi jia waizi da fandian - zai jindai shi shang ceng shi zhongyao de waijiao huodong changsuo - yingguo - meiguo - jianada - riben deng guojia ceng xianhou jiang lingshi guan she yu jiudian nei -
+test-s260	根据 天津 市 地域 内 的 地貌 、 气候 、 土壤 、 植被 等 的 自然 条件 的 差异 ， 以 满足 城市 需求 为 目标 天津 市 的 农业 可 分 为 都市 型 、 滨海 型 和 城郊 型 ， 据此 天津 市域 的 农业 区划 可以 划分 为 都市 型 环城 农业 区 、 都市 型 滨海 农业 区 、 城郊 型 平原 综合 农业 区 和 城郊 型 山区 生态 农业 区 四 个 农业 区划 。	genju tianjin shi deyu nei de demao - qihou - turang - zhibei deng de ziran tiaojian de chayi - yi manzu chengshi xuqiu wei mubiao tianjin shi de nongye ke fen wei doushi xing - binhai xing he chengjiao xing - juci tianjin shiyu de nongye quhua keyi huafen wei doushi xing huancheng nongye qu - doushi xing binhai nongye qu - chengjiao xing pingyuan zonghe nongye qu he chengjiao xing shanqu shengtai nongye qu si ge nongye quhua -
+test-s261	除此 之外 ， 天津 市 河东 区 还 管辖 位 于 河北 省 涉县 的 一 块 飞地 ， 即 天津 铁厂 街道 。	chuci zhiwai - tianjin shi hedong qu hai guanxia wei yu hebei sheng shexian de yi kuai feide - ji tianjin tiechang jiedao -
+test-s262	天津 市 人民 政府 驻 乌鲁木齐 办事 处 ， 是 中华 人民 共和 国 天津 市 人民 政府 驻 乌鲁木齐 市 的 办事 处 ， 该 办事 处 负责 领导 联络 协调 、 招商 引资 、 信息 调研 、 对外 宣传 、 接待 服务 以及 服务 驻 乌鲁木齐 市 天津 企业 等 相关 事项 。	tianjin shi renmin zhengfu zhu wulumuqi banshi chu - shi zhonghua renmin gonghe guo tianjin shi renmin zhengfu zhu wulumuqi shi de banshi chu - gai banshi chu fuze lingdao lianluo xiediao - zhaoshang yinzi - xinxi diaoyan - duiwai xuanchuan - jiedai fuwu yiji fuwu zhu wulumuqi shi tianjin qiye deng xiangguan shixiang -
+test-s263	历史 上 ， 1982 年 11 月 至 1994 年 10 月 期间 ， 天津 市 人民 政府 建立 了 驻 福州 和 驻 厦门 办事 处 。	lishi shang - - nian - yue zhi - nian - yue qijian - tianjin shi renmin zhengfu jianli le zhu fuzhou he zhu shamen banshi chu -
+test-s264	1919 年 扩建 东厂 后 ， 年 产量 可 达 6万2千多 吨 。	- nian kuojian dongchang hou - nian chanliang ke da - dun -
+test-s265	1959 年 3 月 13 日 ， 永久 沽厂 改 为 隶属 于 河北 省 化学 石油 工业 厅 。	- nian - yue - ri - yongjiu - gai wei lishu yu hebei sheng huaxue shiyou gongye ting -
+test-s266	参赛 者 于 前 三 个 提示 可以 允许 失误 。	cansai zhe yu qian san ge tishi keyi yunxu shiwu -
+test-s267	伟 是 一 名 国军 空军 飞行 少尉 ， 是 来 自 于 一 个 显赫 家族 的 二 少爷 。	wei shi yi ming guojun kongjun feixing - - shi lai zi yu yi ge xianhe jiazu de 'er shaoye -
+test-s268	它们 身体 的 颜色 非常 显目 ， 雄性 为 蓝色 ， 雌性 则 为 绿色 。	tamen shenti de yanse feichang xianmu - xiongxing wei lanse - cixing ze wei lvse -
+test-s269	因 发展 迅速 ， 众多 支派 经 几 番 整合 于 西元 1988 年 正式 成立 社会 团体 “ 中华 民国 一贯 道 总会 ” ， 同时 向 台湾 政府 登记 为 “ 一贯 道 ” 。	yin fazhan xunsu - zhongduo zhipai jing ji fan zhenghe yu xiyuan - nian zhengshi chengli shehui tuanti - zhonghua minguo yiguan dao zonghui - - tongshi xiang taiwan zhengfu dengji wei - yiguan dao - -
+test-s270	他 也 写 了 许多 给 管乐团 的 曲目 ， 其 作品 有 被 东京 佼成 管乐团 选作 录音 。	ta ye xie le xuduo gei guanletuan de qumu - qi zuopin you bei dongjing - guanletuan xuanzuo luyin -
+test-s271	观景 台 于 2011 年 4 月 17 日 起 试业 ， 开放 时间 为 早上 10 时 至 晚上 8 时 半 。	guanjing tai yu - nian - yue - ri qi shiye - kaifang shijian wei zaoshang - shi zhi wanshang - shi ban -
+test-s272	这 个 时代 的 天皇 是 近卫 天皇 。	zhe ge shidai de tianhuang shi jinwei tianhuang -
+test-s273	此时 ， 真正 的 中情 局 要员 林 奇 把 叛变 的 林 奇 带走 了 。	cishi - zhenzheng de zhongqing ju yaoyuan lin qi ba panbian de lin qi daizou le -
+test-s274	太平 公主 号 的 理赔 问题 等 将 交 由 保险 公司 、 船 公司 与 香港 方面 处理 。	taiping gongzhu hao de lipei wenti deng jiang jiao you baoxian gongsi - chuan gongsi yu xianggang fangmian chuli -
+test-s275	1939 年 4 月 ， 日 军 攻占 太平 岛 ， 并 将 其 更名 为 长岛 ， 纳入 高雄 州 管理 。	- nian - yue - ri jun gongzhan taiping dao - bing jiang qi gengming wei zhangdao - naru gaoxiong zhou guanli -
+test-s276	在 岛 西南 方 的 防波 堤 末端 竖立 起 “ 太平 岛 ” 石碑 ， 并 在 岛 之 东端 ， 另立 “ 南沙 群岛 太平 岛 ” 石碑 。	zai dao xinan fang de fangbo di moduan shuli qi - taiping dao - shibei - bing zai dao zhi dongduan - lingli - nansha qundao taiping dao - shibei -
+test-s277	本岛 东部 有 一 片 热带 海岸 林 ， 其 树高 可 达 20 公尺 ， 主要 以 檄树 、 榄仁树 、 莲叶桐 、 葛塔德木 、 草海桐 、 白水木 、 海柠檬 、 藤蟛蜞菊 、 长柄菊 、 长鞍藤 、 葛蕾草 等 乔木 为 主 ， 林间 杂有 林投 、 可可椰子 。	bendao dongbu you yi pian redai hai'an lin - qi shugao ke da - gongchi - zhuyao yi - - - - - - - - - - baishuimu - - - - - zhangbingju - - - - deng - wei zhu - linjian zayou lintou - - -
+test-s278	他 对 澳大利亚 报纸 谈到 ： “ 与其 在 无核 议题 这 种 遗物 上 试图 说服 对方 ， 不如 把 精力 集中 于 我们 能够 合作 的 事情 上 。 ”	ta dui 'aodaliya baozhi tandao - - yuqi zai wuhe yiti zhe zhong yiwu shang shitu shuofu duifang - buru ba jingli jizhong yu women nenggou hezuo de shiqing shang - -
+test-s279	在 此 条约 之下 的 美 澳 同盟 仍然 完全 有效 ， 两 国 的 国防 部长 经常 列席 年度 部长 级 会议 ， 美国 太平 洋 地区 总 司令 和 澳洲 参谋 总长 也 常 进行 咨商 ， 美国 国务卿 和 澳洲 外交 部长 每年 会 就 条约 相关 事务 进行 会议 ， 第17 届 部长 级 会议 在 2005 年 11 月 澳洲 阿德莱德 召开 。	zai ci tiaoyue zhixia de mei 'ao tongmeng rengran wanquan youxiao - liang guo de guofang buzhang jingchang liexi niandu buzhang ji huiyi - meiguo taiping yang dequ zong siling he 'aozhou canmou zongzhang ye chang jinxing - - meiguo - he 'aozhou waijiao buzhang meinian hui jiu tiaoyue xiangguan shiwu jinxing huiyi - - jie buzhang ji huiyi zai - nian - yue 'aozhou - zhaokai -
+test-s280	根据 1984 年 大选 前 的 民意 调查 ， 百分之五十八 的 民众 明确 反对 美国 军舰 的 访问 。	genju - nian daxuan qian de minyi diaocha - baifenzhiwushiba de minzhong mingque fandui meiguo junjian de fangwen -
+test-s281	许多 美国 报纸 因 此 在 几 周 内 都 以 头条 批评 美国 内阁 成员 出卖 盟友 。	xuduo meiguo baozhi yin ci zai ji zhou nei dou yi toutiao piping meiguo - chengyuan chumai mengyou -
+test-s282	但是 在 本剧 后半 有关 观应 之 乱 等 故事 ， 则是 吉川 原作 没有 的 创作 。	danshi zai benju houban youguan guanying zhi luan deng gushi - zeshi jichuan yuanzuo meiyou de chuangzuo -
+test-s283	太平 里 乡 原属 湖南 省 宜章 县 下辖 乡 ， 2012 年 4 月 撤销 ， 与 沙坪 乡 一起 成 建制 合并 至 新设 的 五岭 乡 。	taiping li xiang yuanshu hunan sheng yizhang xian xiaxia xiang - - nian - yue chexiao - yu - xiang yiqi cheng jianzhi hebing zhi xinshe de wuling xiang -
+test-s284	太极 剑 的 历史 虽 不长 ， 但 很 受 太极 爱好 者 欢迎 ， 其 流行 程度 实 超过 太极 刀 、 枪 、 棍 、 杆 等 器械 。	taiji jian de lishi sui buzhang - dan hen shou taiji 'aihao zhe huanying - qi liuxing chengdu shi chaoguo taiji dao - qiang - gun - gan deng qixie -
+test-s285	太极 分别 于 2012 年 5 月 4 日 及 2012 年 8 月 11 日 在 红磡 体育 馆 举行 入行 27 周年 演唱 会 。	taiji fenbie yu - nian - yue - ri ji - nian - yue - ri zai - tiyu guan juxing ruxing - zhounian yanchang hui -
+test-s286	但是 由于 丰臣 秀吉 在 日本 人 心中 的 影响 ， 人们 把 平民 出身 的 政要 与 丰 太合 相比 ， 称 为 “ 今 太合 ” 。	danshi youyu fengchen xiuji zai riben ren xinzhong de yingxiang - renmen ba pingmin chushen de zhengyao yu feng taihe xiangbi - cheng wei - jin taihe - -
+test-s287	丰臣 秀吉 将 关白 之 职 让给 了 外甥 丰臣 秀次 后 ， 自称 太合 。	fengchen xiuji jiang guanbai zhi zhi ranggei le - fengchen xiuci hou - zicheng taihe -
+test-s288	太阳 能 发电 把 阳光 转换 成 电能 ， 可 直接 使用 太阳 能 光伏 （ PV ） ， 或 间接 使用 聚光 太阳 能 热 发电 （ CSP ） 。	taiyang neng fadian ba yangguang zhuanhuan cheng dianneng - ke zhijie shiyong taiyang neng guangfu - - - - huo jianjie shiyong juguang taiyang neng re fadian - - - -
+test-s289	而 宫内 的 每个 房间 门口 ， 又 各 有 几 名 看门 妇 把守 。	'er gongnei de meige fangjian menkou - you ge you ji ming kanmen fu bashou -
+test-s290	赫伯特 的 一些 日记 被 送回 英国 ， 到 了 丹尼尔 手里 。	hebote de yixie riji bei songhui yingguo - dao le danni'er shouli -
+test-s291	同时 ， 凌 统 骗 曹 仁 误信 周 瑜 大营 仍 有 大军 留守 ， 未 予 以 全力 袭击 。	tongshi - - tong pian - ren wuxin zhou - daying reng you dajun liushou - wei yu yi quanli xiji -
+test-s292	夸克 有 着 多 种 不同 的 内在 特性 ， 包括 电荷 、 色荷 、 自旋 及 质量 等 。	kuake you zhe duo zhong butong de neizai texing - baokuo dianhe - sehe - zixuan ji zhiliang deng -
+test-s293	夸克 新星 是 一 种 假设 的 超 新星 ， 当 中子 星 发生 自发 性 的 塌缩 变 可能 成 为 夸克 星 。	kuake xinxing shi yi zhong jiashe de chao xinxing - dang zhongzi xing fasheng zifa xing de tasuo bian keneng cheng wei kuake xing -
+test-s294	12 月 4 日 奇尔沙治 号 离开 舰队 ， 在 6 日 抵达 横须贺 休假 。	- yue - ri qi'ershazhi hao likai jiandui - zai - ri dida hengxuhe xiujia -
+test-s295	1961 年 3 月 3 日 ， 奇尔沙治 号 再次 前往 西 太平 洋 巡航 。	- nian - yue - ri - qi'ershazhi hao zaici qianwang xi taiping yang xunhang -
+test-s296	辖区 北部 属 于 中国 山地 ， 多 为 山林 地 ， 南部 为 日本 原 高原 。	xiaqu beibu shu yu zhongguo shande - duo wei shanlin de - nanbu wei riben yuan gaoyuan -
+test-s297	随 着 香港 社会 的 资讯 逐渐 流通 ， 节目 的 需求 也 大 为 降低 ， 因 此 于 1996 年 停播 。	sui zhe xianggang shehui de zixun zhujian liutong - jiemu de xuqiu ye da wei jiangdi - yin ci yu - nian tingbo -
+test-s298	奋斗 中学 ， 是 内 蒙古 自治 区 巴彦淖尔 市 杭锦后旗 设立 的 一 个 高级 中学 ， 位 于 杭锦后旗 陕坝 镇 ， 学校 成立 于 1942 年 ， 为 爱国 将领 傅 作义 创建 ， 也是 内 蒙古 第一 所 中学 。	fendou zhongxue - shi nei menggu zizhi qu - shi - sheli de yi ge gaoji zhongxue - wei yu - - zhen - xuexiao chengli yu - nian - wei 'aiguo jiangling fu zuoyi chuangjian - yeshi nei menggu diyi suo zhongxue -
+test-s299	近代 意义 上 的 “ 契约 自由 原则 ” ， 可以 追溯 到 1804 年 颁布 的 《 法国 民法 典 》 。	jindai yiyi shang de - - ziyou yuanze - - keyi - dao - nian banbu de - faguo minfa dian - -
+test-s300	园内 拥有 19万 平方呎 天然 树林 ， 当中 大小 树木 多达 千余 棵 。	yuannei yongyou - - tianran shulin - dangzhong daxiao shumu duoda qianyu ke -
+test-s301	中 世纪 的 印度 大 哲学 家 商羯罗 选出 一些 重要 的 奥义 书 作注 ， 称 它们 为 “ 主要 奥义 书 ” （ Mukhya Upanishad ） 。	zhong shiji de yindu da zhexue jia - xuanchu yixie zhongyao de 'aoyi shu zuozhu - cheng tamen wei - zhuyao 'aoyi shu - - - - - -
+test-s302	不过 ， 吸引 游客 的 不 只 是 这些 主题 公园 。	buguo - xiyin youke de bu zhi shi zhexie zhuti gongyuan -
+test-s303	城市 地标 为 伊欧拉 湖 （ Lake Eola ） ， 而 奥兰多 市长 为 巴迪 · 戴尔 （ Buddy Dyer ） 。	chengshi debiao wei yi'oula hu - - - - - 'er 'aolanduo shizhang wei badi - dai'er - - - - -
+test-s304	他 的 一 个 儿子 Luna 后来 成 了 著名 水文 学 家 和 加州 大学 伯克利 分校 的 地质 学 教授 。	ta de yi ge rzi - houlai cheng le zheming shuiwen xue jia he jiazhou daxue bokeli fenxiao de dezhi xue jiaoshou -
+test-s305	他 的 自然 写作 以 其 朴素 直接 而 闻名 。	ta de ziran xiezuo yi qi pusu zhijie 'er wenming -
+test-s306	离开 本国 很久 的 阿凯亚 首领 们 纷纷 回国 ， 奥德修斯 也 带 着 他 的 伙伴 ， 乘船 向 他 的 故乡 伊塔克 出发 。	likai benguo henjiu de - shouling men fenfen huiguo - 'aodexiusi ye dai zhe ta de huoban - chengchuan xiang ta de guxiang yitake chufa -
+test-s307	1945 年 3 月 ， 苏 军 攻打 柯尼斯堡 。	- nian - yue - su jun gongda - -
+test-s308	绝 大 多数 最佳 影片 是 在 美国 以外 拍摄 的 ， 这 说明 了 电影 制作 国际 化 水平 的 提高 ， 也 模糊 了 所 谓 好莱坞 电影 的 定义 。	jue da duoshu zuijia yingpian shi zai meiguo yiwai paishe de - zhe shuoming le dianying zhizuo guoji hua shuiping de tigao - ye mohu le suo wei - dianying de dingyi -
+test-s309	奥斯曼 旗帜 是 指 奥斯曼 王朝 苏丹 使用 的 任何 一 面 旗帜 ， 包括 奥斯曼 帝国 的 各种 旗帜 ， 以及 苏丹 在 不同 场合 使用 的 旗帜 。	'aosiman qizhi shi zhi 'aosiman wangchao sudan shiyong de renhe yi mian qizhi - baokuo 'aosiman diguo de gezhong qizhi - yiji sudan zai butong changhe shiyong de qizhi -
+test-s310	镇上 有 3630 人口 （ 2010 年 1 月 1 日 ） ， 一 个 火车 站 （ 由 丹麦 国 有 铁路 运营 ） 和 到 欧登塞 和 斯文堡 的 公交 车 （ 由 菲英 公交 公司 运营 ） 。	zhenshang you - renkou - - nian - yue - ri - - yi ge huoche zhan - you danmai guo you tielu yunying - he dao 'oudengsai he siwenbao de gongjiao che - you feiying gongjiao gongsi yunying - -
+test-s311	2000 年 ， 挪威 国会 宪法 委员 会 为 此 事件 ， 召开 一 项 公听 会 ， 以 听取 机场 规划 时期 所有 可疑 的 不 正当 事件 ， 并 于 2001 年 发表 正式 报告 。	- nian - - guohui xianfa weiyuan hui wei ci shijian - zhaokai yi xiang gongting hui - yi tingqu jichang guihua shiqi suoyou keyi de bu zhengdang shijian - bing yu - nian fabiao zhengshi baogao -
+test-s312	机场 所 在 区域 ， 有 一 大型 地下 水 地层 ， 机场 运作 受 质疑 会 污染 水源 。	jichang suo zai quyu - you yi daxing dexia shui deceng - jichang yunzuo shou zhiyi hui wuran shuiyuan -
+test-s313	勒维耶 推测 是 因为 存在 一 颗 未知 行星 的 引力 作用 ， 使 天王 星 的 轨道 运动 受到 干扰 ， 也 就是 天文 学 上 所 谓 的 “ 摄动 ” 影响 。	leiweiye tuice shi yinwei cunzai yi ke weizhi xingxing de yinli zuoyong - shi tianwang xing de guidao yundong shoudao ganrao - ye jiushi tianwen xue shang suo wei de - shedong - yingxiang -
+test-s314	1980 年代 中期 起 奥林匹亚 公司 的 经济 状况 开始 变 坏 。	- niandai zhongqi qi 'aolinpiya gongsi de jingji zhuangkuang kaishi bian huai -
+test-s315	工厂 在 德国 西北 部 到处 购置 车床 。	gongchang zai deguo xibei bu daochu gouzhi chechuang -
+test-s316	2009 年 ， 希腊 政府 面对 负债 累累 的 奥林匹克 航空 公司 ， 决定 实行 私有 化 计划 。	- nian - - zhengfu miandui fuzhai leilei de 'aolinpike hangkong gongsi - jueding shixing siyou hua jihua -
+test-s317	1689 年 英国 在 光荣 革命 后 加入 同盟 ， 奥格斯堡 同盟 改称 “ 大 同盟 ” ， 此时 与 法国 发生 激烈 的 大 同盟 战争 （ 1688 - 1697 年 ， 又 称 “ 九 年 战争 ” ） ， 虽 未能 战胜 法国 陆军 ， 但 一定 程度 上 维持 住 欧洲 的 势力 均衡 。	- nian yingguo zai guangrong geming hou jiaru tongmeng - 'aogesibao tongmeng gaicheng - da tongmeng - - cishi yu faguo fasheng jilie de da tongmeng zhanzheng - - - - nian - you cheng - jiu nian zhanzheng - - - sui weineng zhansheng faguo lujun - dan yiding chengdu shang weichi zhu 'ouzhou de shili junheng -
+test-s318	然而 ， 他 最终 在 2001 年 转会 的 球队 却是 英超 的 阿斯顿维拉 ， 转会 费 为 500万 英 镑 。	ran'er - ta zuizhong zai - nian zhuanhui de qiudui queshi yingchao de 'asidunweila - zhuanhui fei wei - ying - -
+test-s319	该 小镇 位 于 布莱克伍德 河 流入 弗林德斯 湾 的 河口 旁 。	gai xiaozhen wei yu - he liuru fulindesi wan de hekou pang -
+test-s320	古代 ， 奥塞提亚 语 曾 采用 希腊 字母 拼写 ， 现代 则 使用 一 套 改良 过 的 西里尔 字母 。	gudai - 'aosaitiya yu ceng caiyong - zimu pinxie - xiandai ze shiyong yi tao gailiang guo de xili'er zimu -
+test-s321	希拉蕊 的 得票 率 只有 37% 。	- de depiao lv zhiyou - -
+test-s322	他 目前 效力 于 法甲 球队 波尔多 。	ta muqian xiaoli yu fajia qiudui bo'erduo -
+test-s323	尽管 博伊西 县 、 内兹佩尔塞 县 和 肖肖尼 县 与 奥怀希 县 同时 成立 ， 但是 因 它们 是 由 华盛顿 领地 成立 的 ， 因 此 直至 1864 年 2 月 都 不 被 爱达荷 领地 承认 。	jinguan boyixi xian - - xian he xiaoxiaoni xian yu 'aohuaixi xian tongshi chengli - danshi yin tamen shi you huashengdun lingde chengli de - yin ci zhizhi - nian - yue dou bu bei 'aidahe lingde chengren -
+test-s324	平均 每户 有 2.85 人 ， 而 平均 每个 家庭 则 有 3.35 人 。	pingjun meihu you - ren - 'er pingjun meige jiating ze you - ren -
+test-s325	他 父亲 的 农 用 机械 厂 也 在 这 一 时期 倒闭 ， 辛德勒 为 此 失业 了 一 年 。	ta fuqin de nong yong jixie chang ye zai zhe yi shiqi daobi - xindelei wei ci shiye le yi nian -
+test-s326	奥斯卡 从 少年 时代 就 喜欢 摩托 车 ， 他 买下 了 一 辆 竞速 摩托 车 并 在 之后 几 年 里 参加 山区 的 赛车 比赛 。	'aosika cong shaonian shidai jiu xihuan motuo che - ta maixia le yi liang jingsu motuo che bing zai zhihou ji nian li canjia shanqu de saiche bisai -
+test-s327	念 完 小学 和 初中 后 ， 辛德勒 进入 一 所 技校 学习 ， 但 于 1924 年 因 伪造 成绩 被 开除 。	nian wan xiaoxue he chuzhong hou - xindelei jinru yi suo jixiao xuexi - dan yu - nian yin weizao chengji bei kaichu -
+test-s328	莫里逊 组 过去 是 个 多样 化 的 动物 群 。	molixun zu guoqu shi ge duoyang hua de dongwu qun -
+test-s329	南非 之前 的 国旗 （ 1927 - 1994 ） 中 也 有 一 支 直挂 的 奥兰治 自由 邦 国旗 ， 就 在 它 中间 的 白色 条纹 里 。	nanfei zhiqian de guoqi - - - - - zhong ye you yi zhi zhigua de 'aolanzhi ziyou bang guoqi - jiu zai ta zhongjian de baise tiaowen li -
+test-s330	他 出生 于 雷昂 ， 是 弗鲁埃拉 （ 父亲 为 坎塔布里亚 的 佩德罗 ） 的 儿子 ； 阿斯图里亚斯 的 阿方索 一世 的 侄子 ； 并且 是 阿方索 继承 人 残酷 的 弗鲁埃拉 的 一 个 堂弟 。	ta chusheng yu lei'ang - shi fulu'aila - fuqin wei kantabuliya de peideluo - de rzi - 'asituliyasi de 'afangsuo yishi de - - bingqie shi 'afangsuo jicheng ren canku de fulu'aila de yi ge tangdi -
+test-s331	史书 上 唯一 有 记载 的 他 的 事迹 是 镇压 一 起 农奴 的 动乱 。	shishu shang weiyi you jizai de ta de shiji shi zhenya yi qi nongnu de dongluan -
+test-s332	结党 后 ， 该党 即 展开 了 “ 公认 候选 人 公开 募集 ” 活动 ， 但 直至 选举 公示 之 日 ， 该党 也 没有 公认 任何 一 位 通过 这 一 方法 的 候选 人 。	jiedang hou - gaidang ji zhankai le - gongren houxuan ren gongkai - - huodong - dan zhizhi xuanju gongshi zhi ri - gaidang ye meiyou gongren renhe yi wei tongguo zhe yi fangfa de houxuan ren -
+test-s333	老街 以 红桧 建成 ， 早年 没有 街名 ， 当地 人 仅 以 “ 街仔 ” 称 之 。	laojie yi - jiancheng - zaonian meiyou jieming - dangde ren jin yi - jiezi - cheng zhi -
+test-s334	每段 介绍 两 个 无厘头 的 新闻 后 ， 方 芳芳 与 巴 戈 就 感谢 观众 收看 〈 新闻 炮 〉 ， 新闻 摄影 棚 灯光 调暗 ， 巴 戈 仍然 与 方 芳芳 进行 一 小段 对话 ； 跟 第一 段 短剧 一样 ， 有 时候 巴 戈 又 会 被 方 芳芳 打 一 巴掌 。	meiduan jieshao liang ge wulitou de xinwen hou - fang - yu ba - jiu ganxie guanzhong shoukan - xinwen pao - - xinwen sheying peng dengguang diao'an - ba - rengran yu fang - jinxing yi xiaoduan duihua - gen diyi duan duanju yiyang - you shihou ba - you hui bei fang - da yi bazhang -
+test-s335	李 妍采 从 小 跟 母亲 相依为命 ， 多 年 来 努力 存钱 ， 愿望 是 找 个 好 男人 结婚 ， 然后 买 房子 给 母亲 。	li - cong xiao gen muqin xiangyiweiming - duo nian lai nuli cunqian - yuanwang shi zhao ge hao nanren jiehun - ranhou mai fangzi gei muqin -
+test-s336	由于 客厅 女仆 主要 负责 接客 ， 因 此 穿着 比较 注重 外表 而 不 重 实用 性 。	youyu keting - zhuyao fuze jieke - yin ci chuanzhe bijiao zhuzhong waibiao 'er bu zhong shiyong xing -
+test-s337	除 了 女 管家 和 贴身 女仆 的 高级 女仆 外 ， 多数 大 宅第 中 女仆 都 必须 穿着 制服 。	chu le nv guanjia he tieshen - de gaoji - wai - duoshu da zhaidi zhong - dou bixu chuanzhe zhifu -
+test-s338	虽然 康 守时 在 战争 中途 带来 了 三万 人 来 援助 地下 军 ， 但 对于 敌方 拥有 五十五万 大军 的 情况 来 说 仍 是 杯水车薪 。	suiran kang shoushi zai zhanzheng zhongtu dailai le sanwan ren lai yuanzhu dexia jun - dan duiyu difang yongyou wushiwuwan dajun de qingkuang lai shuo reng shi beishuichexin -
+test-s339	因为 用 女性 的 角度 来 描写 战国 时代 ， 不 只 吸引 原本 男性 视角 观点 出发 的 日本 战国 迷 ， 也 广泛 受到 家庭 主妇 的 支持 ， 创下 平均 收视 率 31.8% 的 纪录 。	yinwei yong nvxing de jiaodu lai miaoxie zhanguo shidai - bu zhi xiyin yuanben nanxing shijiao guandian chufa de riben zhanguo mi - ye guangfan shoudao jiating zhufu de zhichi - chuangxia pingjun shoushi lv - de jilu -
+test-s340	女真 语 最初 使用 女真 文 ， 后来 这 种 文字 渐渐 消亡 。	nvzhen yu zuichu shiyong nvzhen wen - houlai zhe zhong wenzi jianjian xiaowang -
+test-s341	由于 隆也 的 寿命 差不多 已 到 尽头 ， 所以 他 希望 看到 将 世界 连同 他 自己 的 寿命 一起 结束 。	youyu longye de shouming chabuduo yi dao jintou - suoyi ta xiwang kandao jiang shijie liantong ta ziji de shouming yiqi jieshu -
+test-s342	虽然 这 种 分期 没有 严格 的 规则 ， 但是 解释 某些 变化 时 很 有用 。	suiran zhe zhong fenqi meiyou yange de guize - danshi jieshi mouxie bianhua shi hen youyong -
+test-s343	香会 的 历史 最早 可 溯 至 明朝 。	xianghui de lishi zuizao ke - zhi mingchao -
+test-s344	由于 喜欢 花 的 缘故 ， 罗宾 还 会 用 花 来 表达 对 别人 与 自己 的 评断 印象 ， 千阳 号 也 特别 为 她 设置 了 花圃 。	youyu xihuan hua de yuangu - luobin hai hui yong hua lai biaoda dui bieren yu ziji de pingduan yinxiang - qianyang hao ye tebie wei ta shezhi le - -
+test-s345	在 1963 年 ， 他们 找到 一 个 乡村 小 酒馆 并 在 加泰隆尼亚 期间 作 为 他们 的 家 和 工作 室 。	zai - nian - tamen zhaodao yi ge xiangcun xiao jiuguan bing zai jiatailongniya qijian zuo wei tamen de jia he gongzuo shi -
+test-s346	至 今 为 止 他 在 国家 队 最 出名 的 举动 是 在 温布利 球场 远射 破门 3-2 击败 英格兰 ， 并 将 后者 拒 于 2008 年 欧锦 赛 决赛 圈 之外 。	zhi jin wei zhi ta zai guojia dui zui chuming de judong shi zai wenbuli qiuchang yuanshe pomen - jibai yinggelan - bing jiang houzhe ju yu - nian 'oujin sai juesai quan zhiwai -
+test-s347	她 亦 曾 在 芬兰 、 瑞典 及 法国 学习 油画 ， 并 于 1939 年 开始 写作 。	ta yi ceng zai fenlan - ruidian ji faguo xuexi youhua - bing yu - nian kaishi xiezuo -
+test-s348	姆明 小说 系列 英 语 版本 及 出版 时间 如下 ：	muming xiaoshuo xilie ying yu banben ji chuban shijian ruxia -
+test-s349	始创 中心 前身 为 始创 行 、 凯声 戏院 及 丽声 戏院 ， 当中 始创 行 的 圆拱 形 顶 为 其 建筑 特色 ， 后来 重建 为 商场 及 办公 室 大厦 ， 并 设 停车 场 ， 于 1995 年 落成 ， 由 九龙 建业 有限 公司 发展 。	shichuang zhongxin qianshen wei shichuang xing - - xiyuan ji lisheng xiyuan - dangzhong shichuang xing de yuangong xing ding wei qi jianzhu tese - houlai zhongjian wei shangchang ji bangong shi dasha - bing she tingche chang - yu - nian luocheng - you jiulong jianye youxian gongsi fazhan -
+test-s350	它 能够 快速 的 短跑 ， 当 捕捉 猎物 后 ， 会 用 指爪 及 牙齿 撕开 猎物 。	ta nenggou kuaisu de duanpao - dang buzhuo liewu hou - hui yong zhizhao ji yachi sikai liewu -
+test-s351	在 2006 年 时 ， 古 生物 学 家 根据 在 阿尔及利亚 发现 的 始 新世 晚期 的 化石 ， 命名 了 一 个 最新 的 种 ： Moeritherium chehbeurameuri 。	zai - nian shi - gu shengwu xue jia genju zai 'a'erjiliya faxian de shi xinshi wanqi de huashi - mingming le yi ge zuixin de zhong - - - -
+test-s352	于 1984 年 ， 查吉特 （ Sankar Chatterjee ） 发现 了 化石 ， 他 于 1991 年 指 这些 化石 属 于 一 种 比 始祖鸟 更为 古老 的 鸟类 。	yu - nian - chajite - - - - faxian le huashi - ta yu - nian zhi zhexie huashi shu yu yi zhong bi shizuniao gengwei gulao de niaolei -
+test-s353	这 一 建议 在 国际 动物 命名 法 委员 会 经过 多 年 辩论 后 ， 2011 年 10 月 3 日 伦敦 标本 被 指定 为 新 模式 标本 。	zhe yi jianyi zai guoji dongwu mingming fa weiyuan hui jingguo duo nian bianlun hou - - nian - yue - ri - biaoben bei zhiding wei xin moshi biaoben -
+test-s354	始镜猴 科 有 可以 抓住 东西 的 手 及 脚 ， 手指 及 脚趾 有 指甲 而 没有 爪 。	shijinghou ke you keyi zhuazhu dongxi de shou ji jiao - shouzhi ji - you zhijia 'er meiyou zhao -
+test-s355	熟 料 联赛 开打 前 申花 与 联城 合并 ， 姚 立君 又 回到 了 熟悉 的 康桥 基地 ， 成 为 当年 最 富 戏剧 性 的 “ 转会 案例 ” 。	shu liao liansai kaida qian shenhua yu liancheng hebing - - lijun you huidao le shuxi de kangqiao jide - cheng wei dangnian zui fu xiju xing de - zhuanhui 'anli - -
+test-s356	1991 年 ， 姚 夏 就 入选 四川 队 。	- nian - - xia jiu ruxuan sichuan dui -
+test-s357	2002 年 姚 福信 在 辽阳 市 看守 所 拘留 期间 ， 受到 了 当地 公安 机关 的 严重 虐待 ， 导致 姚 福信 的 腿 落下 了 抽搐 的 毛病 。	- nian - fuxin zai liaoyang shi kanshou suo juliu qijian - shoudao le dangde gong'an jiguan de yanzhong - - daozhi - fuxin de tui luoxia le - de maobing -
+test-s358	他 担任 多 媒体 音乐 剧 《 琥珀 》 以及 儿童 狂欢 剧 《 魔山 》 的 音乐 总监 。	ta danren duo meiti yinle ju - - - yiji rtong kuanghuan ju - moshan - de yinle zongjian -
+test-s359	但 这 次 风波 并 未 将 其 打倒 ， 在 年底 《 Grazia 》 杂志 评选 的 “ 十 大 最佳 着装 人士 ” 的 评选 中 Kate Moss 又 一 次 获得 第一 名 ， 证明 了 其 的 人气 与 在 时尚 界 的 地位 。	dan zhe ci fengbo bing wei jiang qi dadao - zai niandi - - - zazhi pingxuan de - shi da zuijia zhezhuang renshi - de pingxuan zhong - - you yi ci huode diyi ming - zhengming le qi de renqi yu zai shishang jie de dewei -
+test-s360	例如 ， 猎户 座 大 星云 有 单纯 的 发射 谱线 ， 是 典型 的 气体 特征 ； 仙女 座 星系 的 谱线 特征 如同 恒星 。	liru - liehu zuo da xingyun you danchun de fashe - - shi dianxing de qiti tezheng - xiannv zuo xingxi de - tezheng rutong hengxing -
+test-s361	1882 年 8 月 13 日 ， 杰文斯 在 黑斯廷斯 城 附近 洗 海水 澡 时 溺水 身亡 。	- nian - yue - ri - jiewensi zai heisitingsi cheng fujin xi haishui zao shi - shenwang -
+test-s362	威廉 · 普拉格 ， 是 在 德国 出生 的 美国 应用 数学 家 。	weilian - pulage - shi zai deguo chusheng de meiguo yingyong shuxue jia -
+test-s363	柏洛兹 于 青春 期 早期 着手 开始 写 文章 与 报导 。	- yu qingchun qi zaoqi zheshou kaishi xie wenzhang yu baodao -
+test-s364	身为 颓废 的 一 代 的 主要 成员 ， 他 是 影响 流行 文化 以及 文学 的 前卫 作家 。	shenwei - de yi dai de zhuyao chengyuan - ta shi yingxiang liuxing wenhua yiji wenxue de qianwei zuojia -
+test-s365	他 宣布 自己 为 共和 国 总统 ， 同伴 瓦特金斯 为 副 总统 。	ta xuanbu ziji wei gonghe guo zongtong - tongban watejinsi wei fu zongtong -
+test-s366	回到 加利福尼亚 州 后 ， 他 由于 支持 了 一 场 违反 中立 法 的 战争 而 遭到 法庭 审判 。	huidao jialifuniya zhou hou - ta youyu zhichi le yi chang weifan zhongli fa de zhanzheng 'er zaodao fating shenpan -
+test-s367	在 他 留学 期间 ， 欧洲 发生 了 1848 年 革命 。	zai ta liuxue qijian - 'ouzhou fasheng le - nian geming -
+test-s368	在 民主 党 领袖 卡斯特伦 的 同意 下 ， 沃克 袭击 了 位 于 里瓦斯 的 保守 党 势力 。	zai minzhu dang lingxiu kasitelun de tongyi xia - woke xiji le wei yu liwasi de baoshou dang shili -
+test-s369	阿姆斯特朗 结婚 时 买下 了 位 于 新堡 西杰斯蒙丹尼 的 杰斯蒙丹尼 楼 ， 并 开始 装修 这 个 庄园 。	'amusitelang jiehun shi maixia le wei yu xinbao xijiesimengdanni de jiesimengdanni lou - bing kaishi zhuangxiu zhe ge zhuangyuan -
+test-s370	两 国 在 1897 年 开始 就 这 一 问题 进行 谈判 ， 但 没有 取得 任何 共识 ， 因为 西班牙 不愿 赋予 古巴 独立 ， 而 古巴 也 不愿 作出 任何 让步 。	liang guo zai - nian kaishi jiu zhe yi wenti jinxing tanpan - dan meiyou qude renhe gongshi - yinwei xibanya buyuan - guba duli - 'er guba ye buyuan zuochu renhe rangbu -
+test-s371	科特柳 的 任期 几乎 和 麦金莱 的 任期 一样 长 ， 他 在 这 段 时间 内 ， 逐渐 变成 了 麦金莱 的 重要 助手 ， 相当 于 出版 秘书 （ Press secretary ） 和 今日 的 幕僚 长 。	keteliu de renqi jihu he - de renqi yiyang zhang - ta zai zhe duan shijian nei - zhujian biancheng le - de zhongyao zhushou - xiangdang yu chuban mishu - - - - he jinri de muliao zhang -
+test-s372	基 于 大量 工人 阶级 行动 的 压力 ， 法例 于 1890 年 10 月 1 日 被 废除 。	ji yu daliang gongren jieji xingdong de yali - fali yu - nian - yue - ri bei feichu -
+test-s373	虽然 俾斯麦 说 他 和 威廉 的 工作 关系 是 一 个 臣子 对 他 的 长官 尽忠 ， 实际 上 俾斯麦 拿 着 管理 内政 和 外交 的 实权 。	suiran - shuo ta he weilian de gongzuo guanxi shi yi ge chenzi dui ta de zhangguan jinzhong - shiji shang - na zhe guanli neizheng he waijiao de shiquan -
+test-s374	2013 年 4 月 ， 威廉玛丽 校友 玛丽 · 乔 · 怀特 （ Mary Jo White ） 经 美国 参议 院 一致 同意 ， 担任 美国 证监 会 主席 。	- nian - yue - weilianmali xiaoyou mali - - - huaite - - - - - jing meiguo canyi yuan yizhi tongyi - danren meiguo zhengjian hui zhuxi -
+test-s375	不少 从 威廉玛丽 学院 毕业 的 学生 ， 成 为 早期 美国 历史 中 的 重要 政治 任务 的 参与 者 ， 包括 5 位 美国 总统 和 12 位 独立 宣言 签署 者 （ 总共 56 位 签字 人 ， 威廉玛丽 学院 的 毕业 生 占 了 将近 四分之一 ， 这些 人 创建 了 美国 ） 和 许许多多 的 美国 国务 卿 （ 举例 来 说 ， 美国 最初 的 10 位 国务 卿 ， 竟 有 6 位 毕业 于 威廉玛丽 学院 ， 其余 的 均 毕业 于 哈佛 大学 和 普林斯顿 大学 ） 。	bushao cong weilianmali xueyuan biye de xuesheng - cheng wei zaoqi meiguo lishi zhong de zhongyao zhengzhi renwu de canyu zhe - baokuo - wei meiguo zongtong he - wei duli xuanyan qianshu zhe - zonggong - wei qianzi ren - weilianmali xueyuan de biye sheng zhan le jiangjin sifenzhiyi - zhexie ren chuangjian le meiguo - he xuxuduoduo de meiguo guowu - - juli lai shuo - meiguo zuichu de - wei guowu - - jing you - wei biye yu weilianmali xueyuan - qiyu de jun biye yu hafu daxue he pulinsidun daxue - -
+test-s376	威廉玛丽 学院 是 全 美 第二 历史 悠久 的 高等 学府 。	weilianmali xueyuan shi quan mei di'er lishi youjiu de gaodeng xuefu -
+test-s377	学院 于 1776 年 与 英国 脱离 关系 ， 1906 年 成 为 公 立 大学 ， 1918 年 男女 合校 ， 直到 1967 年 才 成 为 现代 综合 性 大学 。	xueyuan yu - nian yu yingguo tuoli guanxi - - nian cheng wei gong li daxue - - nian nannv hexiao - zhidao - nian cai cheng wei xiandai zonghe xing daxue -
+test-s378	为了 纪念 威廉 三世 和 玛丽 二世 ， 学院 被 命名 为 威廉 与 玛丽 学院 ， 更 因 皇家 宪章 而 必须 “ 永远 地 ” 保留 这 校名 。	weile jinian weilian sanshi he mali 'ershi - xueyuan bei mingming wei weilian yu mali xueyuan - geng yin huangjia xianzhang 'er bixu - yongyuan de - baoliu zhe xiaoming -
+test-s379	威斯康辛 号 在 1941 年 按照 11% 扩充 法案 ， 于 费城 造船 厂 开始 建造 ， 在 1943 年 下水 ， 于 1944 年 服役 。	weisikangxin hao zai - nian 'anzhao - kuochong fa'an - yu feicheng zaochuan chang kaishi jianzao - zai - nian xiashui - yu - nian fuyi -
+test-s380	在 盾 的 四周 是 威斯特法伦 的 王冠 和 代表 法国 的 大 鹰 。	zai dun de sizhou shi weisitefalun de wangguan he daibiao faguo de da ying -
+test-s381	较 近期 的 说法 是 极权 主义 或 君主 专制 更 偏重 于 对于 领袖 的 个人 崇拜 ， 前者 是 真正 的 独裁 政体 ， 后者 则是 君权 神 授 或 政教 合 一 的 制度 ， 常 以 世袭 的 方式 固定 下来 。	jiao jinqi de shuofa shi jiquan zhuyi huo junzhu zhuanzhi geng pianzhong yu duiyu lingxiu de geren chongbai - qianzhe shi zhenzheng de ducai zhengti - houzhe zeshi junquan shen shou huo zhengjiao he yi de zhidu - chang yi shixi de fangshi guding xialai -
+test-s382	21 世纪 初 ， 这些 住房 均 为 一 位 老 阿妈 家 所 有 ， 其余 人家 均 为 租住 户 ， 租住 户 大 都 在 八廓 附近 有 自己 的 生意 。	- shiji chu - zhexie zhufang jun wei yi wei lao 'ama jia suo you - qiyu renjia jun wei zuzhu hu - zuzhu hu da dou zai bakuo fujin you ziji de shengyi -
+test-s383	《 婚前 特急 》 ， 2011 年 4 月 1 日 上映 的 日本 电影 。	- hunqian teji - - - nian - yue - ri shangying de riben dianying -
+test-s384	人类 婚姻 史 的 第二 时期 ， 妇女 劳动 范围 逐渐 变小 ， 财富 及 继承 问题 日趋 突出 ， 于是 关于 个人 至亲 骨肉 的 后代 观念 便 成 了 婚姻 的 主导 动机 。	renlei hunyin shi de di'er shiqi - funv laodong fanwei zhujian bianxiao - caifu ji jicheng wenti riqu tuchu - yushi guanyu geren zhiqin gurou de houdai guannian bian cheng le hunyin de zhudao dongji -
+test-s385	通常 ， 婚姻 是 组成 家庭 的 基础 和 根据 ， 是 家庭 成立 的 标志 。	tongchang - hunyin shi zucheng jiating de jichu he genju - shi jiating chengli de biaozhi -
+test-s386	青岛 天后 宫 始建 于 明代 成化 三 年 ， 初称 “ 天妃 宫 ” ， 是 青岛 市区 现存 最 古老 的 明 清 砖木 结构 建筑 群 。	qingdao tianhou gong shijian yu mingdai chenghua san nian - chucheng - - gong - - shi qingdao shiqu xiancun zui gulao de ming qing zhuanmu jiegou jianzhu qun -
+test-s387	唐国 的 末期 国君 叫做 唐 叔虞 。	tangguo de moqi guojun jiaozuo tang - -
+test-s388	河南 中部 某些 方言 中 的 子 变韵 已经 成 为 残余 现象 。	henan zhongbu mouxie fangyan zhong de zi - yijing cheng wei canyu xianxiang -
+test-s389	孔恩 瀑布 由 两 部分 组成 ， 西边 的 是 “ 桑法尼 瀑布 ” ， 地势 较高 ， 枯水 时 断流 ， 东边 的 名 为 “ 发芬 瀑布 ” （ Phapheng Falls ） ， 是 孔恩 主瀑 ， 孔恩 瀑布 总宽 9.7 公里 ， 落差 15 ~ 24 米 ， 年均 流量 1.2万 立方米 / 秒 ， 号称 世界 上 最宽 的 瀑布 。	kong'en pubu you liang bufen zucheng - xibian de shi - sangfani pubu - - deshi jiaogao - kushui shi duanliu - dongbian de ming wei - fafen pubu - - - - - - shi kong'en zhupu - kong'en pubu zongkuan - gongli - luocha - - - mi - nianjun liuliang - lifangmi - miao - haocheng shijie shang zuikuan de pubu -
+test-s390	孔雀石 和 蓝铜矿 ， 来 自 美国 亚利桑那 州 。	kongqueshi he lantongkuang - lai zi meiguo yalisangna zhou -
+test-s391	它们 在 欧洲 是 较为 普遍 的 蝴蝶 。	tamen zai 'ouzhou shi jiaowei pubian de hudie -
+test-s392	翅膀 底色 是 锈红 色 ， 翅端 上 有 黑色 、 蓝色 及 黄色 的 眼状 斑点 。	chibang dise shi xiuhong se - chiduan shang you heise - lanse ji huangse de yanzhuang - -
+test-s393	1929 年 ， 十三 世 达赖 喇嘛 和 九 世 班禅 额尔德尼 发生 斗争 。	- nian - shisan shi dalai lama he jiu shi - 'e'erdeni fasheng douzheng -
+test-s394	为 便利 使用 ， 形码 输入 法 大多 设有 容错 码 、 万用 码 以 增加 输入 法 对于 异体 字 的 处理 能力 ， 有些 还 设有 简码 以 加快 输入 速度 。	wei bianli shiyong - xingma shuru fa daduo sheyou rongcuo ma - wanyong ma yi zengjia shuru fa duiyu yiti zi de chuli nengli - youxie hai sheyou jianma yi jiakuai shuru sudu -
+test-s395	孙 中山 故居 纪念 馆 坐落 于 中国 广东 省 中山 市 翠亨 村 。	sun zhongshan guju jinian guan zuoluo yu zhongguo guangdong sheng zhongshan shi - cun -
+test-s396	1925 年 1 月 至 5 月 ， 孙 云鹏 担任 正太 铁路 总 工会 会长 （ 委员 长 ） 。	- nian - yue zhi - yue - sun - danren zhengtai tielu zong gonghui huizhang - weiyuan zhang - -
+test-s397	孙 啸南 旧居 建筑 面积 为 420 平方米 ， 是 一 座 三 层 砖木 结构 英 庭院 式 楼房 。	sun xiaonan jiuju jianzhu mianji wei - pingfangmi - shi yi zuo san ceng zhuanmu jiegou ying tingyuan shi loufang -
+test-s398	教育 部 在 教育 系统 开展 了 “ 向 孟 二冬 学习 ” 的 活动 。	jiaoyu bu zai jiaoyu xitong kaizhan le - xiang - 'erdong xuexi - de huodong -
+test-s399	2013 年 第十二 届 全国 运动 会 上 ， 巴特尔 已 签约 辽宁 出战 。	- nian dishi'er jie quanguo yundong hui shang - bate'er yi qianyue liaoning chuzhan -
+test-s400	巴特尔 作 为 第二 位 加盟 NBA 之 中国 篮球 运动 员 ， 于 2001 年 与 丹佛 掘金 队 签约 ， 成 为 第一 个 在 NBA 首发 的 中国 球员 。	bate'er zuo wei di'er wei jiameng - zhi zhongguo lanqiu yundong yuan - yu - nian yu danfu juejin dui qianyue - cheng wei diyi ge zai - shoufa de zhongguo qiuyuan -
+test-s401	孟加拉狐 是 较为 细小 的 狐狸 ， 吻 较长 ， 耳朵 尖长 ， 尾巴 约 是 体长 的 50 - 60% 。	- shi jiaowei xixiao de huli - wen jiaozhang - 'erduo jianzhang - weiba yue shi tizhang de - - - -
+test-s402	884 年 秋 ， 在 李 克用 要求 下 ， 僖宗 任 李 克修 为 昭义 节度 使 ， 使得 昭义 镇 出现 了 两 位 节度 使 。	- nian qiu - zai li keyong yaoqiu xia - - ren li kexiu wei - jiedu shi - shide - zhen chuxian le liang wei jiedu shi -
+test-s403	孟 道 ， 五 代 十 国 邢州 龙冈 人 ， 为 邢州 郡校 。	- dao - wu dai shi guo - longgang ren - wei - - -
+test-s404	3 月 底 ， 法 军 攻占 澎湖 ； 6 月 11 日 ， 孤拔 因 病 死 于 澎湖 马公 。	- yue di - fa jun gongzhan penghu - - yue - ri - guba yin bing si yu penghu magong -
+test-s405	孤子 波 是 一 类 由于 非 线性 作用 引起 的 横波 ， 它 在 运动 过程 中 形状 保持 不变 。	guzi bo shi yi lei youyu fei xianxing zuoyong yinqi de hengbo - ta zai yundong guocheng zhong xingzhuang baochi bubian -
+test-s406	孤海 浮灯 （ The Likes of Us ） 是 名 作曲 家 安德鲁 · 洛伊 · 韦伯 的 音乐 剧 ， 原书 由 莱斯利 · 汤玛斯 基于 慈善 家 汤玛斯 · 约翰 成立 贫困 儿童 院 的 真实 故事 创作 。	guhai fudeng - - - - - - shi ming zuoqu jia 'andelu - luoyi - - de yinle ju - yuanshu you - - tangmasi jiyu cishan jia tangmasi - - chengli pinkun rtong yuan de zhenshi gushi chuangzuo -
+test-s407	有 观点 认为 ， 朝鲜 语 和 日 语 也是 孤立 语言 ， 它们 跟 目前 世界 上 已知 的 语系 可能 都 没有 关联 。	you guandian renwei - chaoxian yu he ri yu yeshi guli yuyan - tamen gen muqian shijie shang yizhi de yuxi keneng dou meiyou guanlian -
+test-s408	知名 的 孤立 语言 如 苏美尔 语 、 巴斯克 语 、 阿伊努 语 等 。	zhiming de guli yuyan ru sumei'er yu - basike yu - 'ayinu yu deng -
+test-s409	后来 ， 孙 楚 先后 升任 第六 旅 旅长 及 第二 军 第六 师 师长 ， 任内 曾经 到 日本 参观 秋操 。	houlai - sun chu xianhou shengren diliu lv lvzhang ji di'er jun diliu shi shizhang - rennei cengjing dao riben canguan qiucao -
+test-s410	全国 警察 前 五 名 的 射击 能手 ， 为人 十分 豪爽 ， 恐怖 事件 开始 之后 ， 在 机场 担任 着 警备 工作 ， 负责 维持 机场 的 运作 畅通 。	quanguo jingcha qian wu ming de sheji nengshou - weiren shifen haoshuang - kongbu shijian kaishi zhihou - zai jichang danren zhe jingbei gongzuo - fuze weichi jichang de yunzuo changtong -
+test-s411	角色 名字 参考 日本 知名 漫画 家 永井 豪 。	jiaose mingzi cankao riben zhiming manhua jia yongjing hao -
+test-s412	1860 年 签订 的 中 俄 北京 条约 中 规定 清 政府 须 将 此地 大 部份 割予 沙俄 ， 今 归 俄罗斯 滨海 边疆 区 所 管 。	- nian qianding de zhong 'e beijing tiaoyue zhong guiding qing zhengfu xu jiang cide da bufen geyu sha'e - jin gui 'eluosi binhai bianjiang qu suo guan -
+test-s413	宁武 县 在 中国 山西 省 西北 部 、 汾河 和 桑干 河 上游 ， 是 忻州 市 所 辖 的 一 个 县 。	ningwu xian zai zhongguo shanxi sheng xibei bu - - he sanggan he shangyou - shi - shi suo xia de yi ge xian -
+test-s414	1840 年 以后 ， 由于 战乱 频发 ， 宁波 人口 增长 缓慢 ， 特别 是 抗 日 战争 时期 ， 宁波 人口 减少 了 近 20% 。	- nian yihou - youyu zhanluan pinfa - ningbo renkou zengzhang huanman - tebie shi kang ri zhanzheng shiqi - ningbo renkou jianshao le jin - -
+test-s415	外来 人口 在 为 宁波 带来 劳动 力 和 经济 发展 的 同时 ， 也 带来 了 社会 治安 状况 的 下降 和 社会 资源 紧缺 。	wailai renkou zai wei ningbo dailai laodong li he jingji fazhan de tongshi - ye dailai le shehui zhi'an zhuangkuang de xiajiang he shehui ziyuan jinque -
+test-s416	宁波 最早 的 广播 电台 开办 于 1932 年 ， 为 爱好 者 开办 的 业余 广播 电台 。	ningbo zuizao de guangbo diantai kaiban yu - nian - wei 'aihao zhe kaiban de yeyu guangbo diantai -
+test-s417	至少 从 宋代 开始 ， 明州 即 供奉 纪信 为 城隍 。	zhishao cong - kaishi - mingzhou ji gongfeng jixin wei - -
+test-s418	2004 年 起 ， 原 效实 中学 高中 所 辖 “ 国际 部 ” 取消 ， 其 编制 划入 宁波 外国 语 学校 编制 内 ， 称 为 “ 宁波 外国 语 学校 高中 部 ” 。	- nian qi - yuan xiaoshi zhongxue gaozhong suo xia - guoji bu - quxiao - qi bianzhi huaru ningbo waiguo yu xuexiao bianzhi nei - cheng wei - ningbo waiguo yu xuexiao gaozhong bu - -
+test-s419	宁波 效实 中学 是 一 所 位 于 中国 浙江 省 宁波 市 的 高级 中学 ， 有 100余 年 历史 ， 原 为 私 立 中学 。	ningbo xiaoshi zhongxue shi yi suo wei yu zhongguo - sheng ningbo shi de gaoji zhongxue - you - nian lishi - yuan wei si li zhongxue -
+test-s420	但 在 动画 版 中 ， 由于 得到 JAXA 的 协助 ， 得 以 使用 真实 姓名 。	dan zai donghua ban zhong - youyu dedao - de xiezhu - de yi shiyong zhenshi xingming -
+test-s421	天娱 传媒 旗下 “ 国民 美女 ” 杨 洋 ， 经过 精心 筹备 即 发行 个人 首 张 EP ， 歌曲 颇 具 文艺 气质 ， 配上 杨 洋 干净 声线 ， 为 华 语 乐坛 又 带来 了 多 首 独特 清新 的 民谣 新作 。	tianyu chuanmei qixia - guomin meinv - yang yang - jingguo jingxin - ji faxing geren shou zhang - - gequ po ju wenyi qizhi - peishang yang yang ganjing shengxian - wei hua yu - you dailai le duo shou dute qingxin de minyao xinzuo -
+test-s422	他 还 掌握 了 雷系 查克拉 的 “ 状态 变化 ” ， 可以 不 借助 任何 媒介 使 查克拉 刀 任意 变化 。	ta hai zhangwo le leixi chakela de - zhuangtai bianhua - - keyi bu jiezhu renhe meijie shi chakela dao renyi bianhua -
+test-s423	唯一 的 财源 为 青光 石 ， 由 附近 的 邻国 以 谷物 来 购买 。	weiyi de caiyuan wei qingguang shi - you fujin de linguo yi guwu lai goumai -
+test-s424	观察 空中 星宿 位置 的 模样 ， 以 占卜 未来 “ 天道 ” 的 学问 ， 来 作 为 学习 基础 的 制度 （ 不 过问 身份 、 只要 拥有 广泛 才能 的 人 就 能 被 选上 ） 。	guancha kongzhong xingsu weizhi de moyang - yi zhanbo weilai - tiandao - de xuewen - lai zuo wei xuexi jichu de zhidu - bu guowen shenfen - zhiyao yongyou guangfan caineng de ren jiu neng bei xuanshang - -
+test-s425	他 在 1990 年 友好 运动 会 和 1991 年 世界 游泳 锦标 赛 上 也 都 夺得 了 金牌 。	ta zai - nian youhao yundong hui he - nian shijie youyong jinbiao sai shang ye dou duode le jinpai -
+test-s426	他 几 次 搬家 和 转学 ， 同时 寻找 他 可以 充分 发挥 他 才华 的 地方 。	ta ji ci banjia he zhuanxue - tongshi xunzhao ta keyi chongfen fahui ta caihua de defang -
+test-s427	他 的 绘画 作品 已经 开始 被 欧洲 的 不同 私人 收藏 家 收藏 。	ta de huihua zuopin yijing kaishi bei 'ouzhou de butong siren shoucang jia shoucang -
+test-s428	在 一些 城市 中 ， 每层 的 门窗 都 会 安装 铁 栅栏 ， 另有 一些 宅邸 的 每间 房 都 会 安装 安全 门 ， 为 安全 部队 的 抵达 争取 时间 。	zai yixie chengshi zhong - meiceng de menchuang dou hui 'anzhuang tie - - lingyou yixie - de meijian fang dou hui 'anzhuang 'anquan men - wei 'anquan budui de dida zhengqu shijian -
+test-s429	越来越 多 的 轮船 也 开始 提供 安全 室 作 为 反 海盗 的 手段 。	yuelaiyue duo de lunchuan ye kaishi tigong 'anquan shi zuo wei fan haidao de shouduan -
+test-s430	据 阿卡德 史诗 《 埃努玛 · 埃利什 》 的 记载 ， 安努 是 安莎尔 与 吉莎尔 之 子 。	ju 'akade shishi - 'ainuma - 'ailishen - de jizai - 'annu shi 'ansha'er yu jisha'er zhi zi -
+test-s431	航空 公司 成立 于 1987 年 并 完全 由 TAAG 安哥拉 航空 拥有 。	hangkong gongsi chengli yu - nian bing wanquan you - 'angela hangkong yongyou -
+test-s432	此外 ， 他 还 创办 了 北京 市 伊斯兰 教 经 学院 ， 并 曾 任 中国 伊斯兰 教 经 学院 与 北京 市 伊斯兰 教 经 学院 院长 。	ciwai - ta hai chuangban le beijing shi yisilan jiao jing xueyuan - bing ceng ren zhongguo yisilan jiao jing xueyuan yu beijing shi yisilan jiao jing xueyuan yuanzhang -
+test-s433	1989 年 到 1994 年 ， 她 担任 芝加哥 大学 法 学院 的 教授 。	- nian dao - nian - ta danren zhijiage daxue fa xueyuan de jiaoshou -
+test-s434	1941 年 夏天 ， 安妮 姐妹 俩 因 此 不得 不 转入 犹太 人 学校 就读 ， 在 此 期间 安妮 开始 写 日记 。	- nian xiatian - - jiemei lia yin ci bude bu zhuanru youtai ren xuexiao jiudu - zai ci qijian - kaishi xie riji -
+test-s435	同年 接近 年尾 时 ， 艾迪特 带 着 安妮 与 玛戈 到 居 于 亚琛 的 外婆 罗莎 · 霍德兰 的 家中 居住 ， 而 奥托 则 继续 留 在 法兰克福 ， 直至 他 收到 在 荷兰 阿姆斯特丹 开设 公司 的 邀请 。	tongnian jiejin nianwei shi - 'aidite dai zhe - yu - dao ju yu - de waipo luosha - - de jiazhong juzhu - 'er 'aotuo ze jixu liu zai falankefu - zhizhi ta shoudao zai helan 'amusitedan kaishe gongsi de yaoqing -
+test-s436	洛姬诺娃 也是 俄罗斯 最 有名 的 女 保镖 之 一 。	- yeshi 'eluosi zui youming de nv - zhi yi -
+test-s437	根据 台湾 乌克兰 籍 艺人 瑞莎 的 说法 ， 瑞纱 与 贝索诺娃 在 德里乌矜斯 学校 同时 接受 韵律 体操 的 训练 ， 住 在 同 一 间 寝室 。	genju taiwan wukelan ji yiren ruisha de shuofa - ruisha yu - zai - xuexiao tongshi jieshou - ticao de xunlian - zhu zai tong yi jian - -
+test-s438	8 月 25 日 下午 1 时 ， 国民 党 成立 大会 在 湖广 会馆 召开 。	- yue - ri xiawu - shi - guomin dang chengli dahui zai huguang huiguan zhaokai -
+test-s439	在 丹麦 ， 一 个 人 的 姓名 只 用 首字 大写 字母 表示 是 个 被 接受 的 惯例 ， 正 如 美国 人 姓名 的 中间 单词 用 单词 的 首字 大写 字母 代替 。	zai danmai - yi ge ren de xingming zhi yong shouzi daxie zimu biaoshi shi ge bei jieshou de guanli - zheng ru meiguo ren xingming de zhongjian danci yong danci de shouzi daxie zimu daiti -
+test-s440	印度 安得拉 邦 分 为 23 个 县 ：	yindu 'andela bang fen wei - ge xian -
+test-s441	考南德 出生 在 巴黎 ， 1930 年 移居 美国 ， 1941 年 加入 美国 国籍 。	kaonande chusheng zai bali - - nian yiju meiguo - - nian jiaru meiguo guoji -
+test-s442	1764 年 ， 马塞纳 的 父亲 去世 ， 母亲 改嫁 ， 他 被 送到 亲戚 处 寄养 。	- nian - masaina de fuqin qushi - muqin gaijia - ta bei songdao qinqi chu jiyang -
+test-s443	该 文化 的 地理 分布 范围 和 界限 很难 精确 确定 。	gai wenhua de deli fenbu fanwei he jiexian hennan jingque queding -
+test-s444	目前 他 效力 于 德甲 球队 美因茨 。	muqian ta xiaoli yu dejia qiudui - -
+test-s445	手提 箱 载有 的 就是 他 在 西班牙 内战 时间 拍摄 的 3500 张 底片 。	shouti xiang zaiyou de jiushi ta zai xibanya neizhan shijian paishe de - zhang dipian -
+test-s446	然而 再 回到 伦敦 的 暗房 冲洗 时 ， 工作 人员 的 失误 毁掉 了 绝 大 多数 底片 ， 经过 一 番 努力 ， 抢救 出 了 其中 的 11 张 。	ran'er zai huidao - de 'anfang chongxi shi - gongzuo renyuan de shiwu huidiao le jue da duoshu dipian - jingguo yi fan nuli - qiangjiu chu le qizhong de - zhang -
+test-s447	就 我 所 知 ， 他 是 最 不 适合 担当 此职 者 之 一 。	jiu wo suo zhi - ta shi zui bu shihe dandang cizhi zhe zhi yi -
+test-s448	1960 年 9 月 30 日 ， 安徽 电视 台 开播 ， 是 中国 最早 建立 的 省级 电视 台 之 一 。	- nian - yue - ri - - dianshi tai kaibo - shi zhongguo zuizao jianli de shengji dianshi tai zhi yi -
+test-s449	这 是 继 CCTV 电视 剧 频道 、 湖南 电视 台 卫星 频道 之后 ， 中国 大陆 第三 家 引进 泰国 电视 剧 的 电视 机构 。	zhe shi ji - dianshi ju pindao - hunan dianshi tai weixing pindao zhihou - zhongguo dalu disan jia yinjin taiguo dianshi ju de dianshi jigou -
+test-s450	当年 冬 ， 安徽 省 高等 法院 迁回 安庆 原址 办公 。	dangnian dong - - sheng gaodeng fayuan qianhui 'anqing yuanzhi bangong -
+test-s451	1917 年 ， 在 巴埃萨 ， 他 认识 了 费德里克 加西亚 洛尔迦 ， 他们 建立 了 伟大 的 友谊 。	- nian - zai ba'aisa - ta renshi le feidelike jiaxiya - - tamen jianli le weida de youyi -
+test-s452	依据 《 海巡 勤务 》 所 列 ， 安检 所 内 一般 勤务 可 分 为 几 种 ： 值班 、 安检 、 守望 、 监卸 、 巡逻 、 备勤 。	yiju - haixun qinwu - suo lie - 'anjian suo nei yiban qinwu ke fen wei ji zhong - zhiban - 'anjian - shouwang - jianxie - xunluo - beiqin -
+test-s453	进出港 的 船只 均 需 经过 海巡 人员 的 安检 ， 故 安检 所 均 配合 派员 执行 此 一 勤务 。	jinchugang de chuanzhi jun xu jingguo haixun renyuan de 'anjian - gu 'anjian suo jun peihe paiyuan zhixing ci yi qinwu -
+test-s454	现时 该 公司 市场 遍布 香港 、 澳门 、 中国 大陆 、 台湾 、 日本 、 马来西亚 、 泰国 、 汶莱 、 印度 等 地 。	xianshi gai gongsi shichang bianbu xianggang - 'aomen - zhongguo dalu - taiwan - riben - malaixiya - taiguo - - - yindu deng de -
+test-s455	安班加 县 （ Ambanja District ） 位 于 马达加斯加 北部 ， 是 安齐拉纳纳 省 的 一 部分 ， 面积 6,328 平方公里 （ 2,443 平方英哩 ） ， 2001 年 人口 125,056 ， 人口 密度 为 每 平方公里 19.8 人 （ 每 平方英哩 2,443.3 人 ） 。	'anbanjia xian - - - - wei yu madajiasijia beibu - shi 'anqilanana sheng de yi bufen - mianji - pingfanggongli - - pingfangyingli - - - nian renkou - - renkou midu wei mei pingfanggongli - ren - mei pingfangyingli - ren - -
+test-s456	现时 首席 执行 官 为 Stuart Harrison 。	xianshi shouxi zhixing guan wei - - -
+test-s457	Anggun 是 世界 上 最 成功 的 亚 裔 歌手 ， 在 法国 、 美国 、 巴西 、 比利时 、 意大利 、 新加坡 、 印尼 、 马来西亚 、 芬兰 、 瑞士 、 西班牙 、 俄罗斯 、 德国 、 加拿大 、 荷兰 、 希腊 、 菲律宾 、 汶莱 、 日本 等 40多 个 国家 也 有 着 高 知名 度 。	- shi shijie shang zui chenggong de ya - geshou - zai faguo - meiguo - baxi - bilishi - yidali - xinjiapo - yinni - malaixiya - fenlan - ruishi - xibanya - 'eluosi - deguo - jianada - helan - - - feilvbin - - - riben deng - ge guojia ye you zhe gao zhiming du -
+test-s458	恒河 和 雅鲁藏布 江 河口 均 流出 至 安达曼 海 。	henghe he - jiang hekou jun liuchu zhi 'andaman hai -
+test-s459	他 效力 于 瑞典 球会 佐加顿斯 至 2009 年 6 月 合约 结束 。	ta xiaoli yu ruidian qiuhui - zhi - nian - yue heyue jieshu -
+test-s460	他 还 曾 效力 比摩治 、 奥林比查 和 马利迪莫 ， 他 曾 引起 了 多 间 球会 注意 ， 如 士砵亭 、 纽卡素 和 多蒙特 。	ta hai ceng xiaoli bimozhi - 'aolinbicha he malidimo - ta ceng yinqi le duo jian qiuhui zhuyi - ru - - niukasu he duomengte -
+test-s461	此外 当局 亦 会 研究 兴建 垂直 运输 系统 ， 提供 无 障碍 的 便利 连接 ， 以及 在 岩洞 提供 商业 设施 ， 例如 餐厅 及 咖啡 厅 。	ciwai dangju yi hui yanjiu xingjian chuizhi yunshu xitong - tigong wu zhang'ai de bianli lianjie - yiji zai yandong tigong shangye sheshi - liru canting ji kafei ting -
+test-s462	相关 基建 工程 在 2015 年 中 完成 后 ， 将 提供 道路 连接 安达臣 道 及 安达臣 道 石矿 场 发展 计划 用地 。	xiangguan jijian gongcheng zai - nian zhong wancheng hou - jiang tigong daolu lianjie 'andachen dao ji 'andachen dao shikuang chang fazhan jihua yongde -
+test-s463	而 岩壁 及 石矿 公园 的 设计 及 工程 将 会 考虑 采纳 早前 在 公众 参与 活动 中 举行 概念 设计 比赛 的 参赛 作品 ， 由 康乐 及 文化 事务 署 所 获得 的 拨款 进行 。	'er yanbi ji shikuang gongyuan de sheji ji gongcheng jiang hui kaolv caina zaoqian zai gongzhong canyu huodong zhong juxing gainian sheji bisai de cansai zuopin - you kangle ji wenhua shiwu shu suo huode de bokuan jinxing -
+test-s464	冬天 的 高原 更是 特别 的 严峻 。	dongtian de gaoyuan gengshi tebie de yanjun -
+test-s465	最热 的 地区 是 科尼亚 盆地 和 马拉蒂亚 盆地 ， 年 降雨 量 常常 少 于 300 毫米 。	zuire de dequ shi keniya pende he maladiya pende - nian jiangyu liang changchang shao yu - haomi -
+test-s466	安阳 县 是 中国 河南 省 安阳 市 下辖 的 一 个 县 ， 位 于 河南 省 北缘 ， 安阳 市 北部 。	'anyang xian shi zhongguo henan sheng 'anyang shi xiaxia de yi ge xian - wei yu henan sheng beiyuan - 'anyang shi beibu -
+test-s467	她 其后 更 与 Elite 签约 。	ta qihou geng yu - qianyue -
+test-s468	塔内 每层 都 有 一 道 宽 6 尺 宽 的 走廊 ， 游客 可 到 走廊 欣赏 安顺 市 的 景色 。	tanei meiceng dou you yi dao kuan - chi kuan de - - youke ke dao - xinshang 'anshun shi de jingse -
+test-s469	由于 宋 军 人数 太少 ， 刘 平 、 石 元孙 被 俘 。	youyu - jun renshu taishao - - ping - shi yuansun bei fu -
+test-s470	1952 年 12 月 美国 总统 艾森豪威尔 访问 韩国 ， 他 担任 检阅 主管 。	- nian - yue meiguo zongtong 'aisenhaowei'er fangwen hanguo - ta danren jianyue zhuguan -
+test-s471	1960 年 3·15 选举 舞弊 引发 群众 抗议 示威 ， 学生 示威 扩大 为 4·19 学运 ， 他 任 戒严 司令 官 ， 1960 年 5 月 辞去 陆军 参谋 长 职务 ， 并 在 美国 留学 1 年 ， 1961 年 5 月 在 华盛顿 DC 访问 时 得知 5.16 军事 政变 的 消息 。	- nian - xuanju - yinfa qunzhong kangyi shiwei - xuesheng shiwei kuoda wei - xueyun - ta ren jieyan siling guan - - nian - yue ciqu lujun canmou zhang zhiwu - bing zai meiguo liuxue - nian - - nian - yue zai huashengdun - fangwen shi dezhi - junshi zhengbian de xiaoxi -
+test-s472	抗战 胜利 后 ， 兼办 《 天 行 报 》 、 《 原子 能 》 杂志 。	kangzhan shengli hou - jianban - tian xing bao - - - yuanzi neng - zazhi -
+test-s473	神学 是 自觉 宗教 与 自发 宗教 的 最大 分别 ， 因为 神学 有 其 理论 化 及 系统 化 ， 而 自发 宗教 是 不 具 神学 体系 的 。	shenxue shi zijue zongjiao yu zifa zongjiao de zuida fenbie - yinwei shenxue you qi lilun hua ji xitong hua - 'er zifa zongjiao shi bu ju shenxue tixi de -
+test-s474	这 种 信仰 被 视 为 万物 的 起源 和 归宿 ， 一切 存在 的 根基 及 依据 。	zhe zhong xinyang bei shi wei wanwu de qiyuan he guisu - yiqie cunzai de genji ji yiju -
+test-s475	不料 明 军 舰队 挺进 江面 后 ， 以 大斧 斫断 大 铁索 ， 逆流 而 上 。	buliao ming jun jiandui tingjin jiangmian hou - yi dafu - da tiesuo - - 'er shang -
+test-s476	英 语 中 定语 从句 中 甚至 还 可能 包含 定语 从句 ， 即 多 重 定语 从句 。	ying yu zhong dingyu congju zhong shenzhi hai keneng baohan dingyu congju - ji duo zhong dingyu congju -
+test-s477	就 像 所有 的 大 卖场 一样 ， 宜家 家居 吸引 的 消费 者 来 自 于 范围 非常 广大 的 地区 。	jiu xiang suoyou de da maichang yiyang - yijia jiaju xiyin de xiaofei zhe lai zi yu fanwei feichang guangda de dequ -
+test-s478	这样 的 结果 是 可以 生产 出 具有 高度 适应 力 的 家具 ， 无论 是 大型 房屋 还是 为数 越来越 众多 却 受到 忽略 的 小型 寓所 ， 这些 家具 都 能够 改变 大小 来 容纳 。	zheyang de jieguo shi keyi shengchan chu juyou gaodu shiying li de jiaju - wulun shi daxing fangwu haishi weishu yuelaiyue zhongduo que shoudao hu'e de xiaoxing yusuo - zhexie jiaju dou nenggou gaibian daxiao lai rongna -
+test-s479	宜都 市 是 地 处 中华 人民 共和 国 湖北 省 西南 部 的 一 个 县级 市 ， 隶属 地级 宜昌 市 管辖 ， 位 于 长江 南岸 ， 长江 与 其 支流 清江 交汇 处 。	yidou shi shi de chu zhonghua renmin gonghe guo hubei sheng xinan bu de yi ge xianji shi - lishu deji - shi guanxia - wei yu zhangjiang nan'an - zhangjiang yu qi zhiliu qingjiang jiaohui chu -
+test-s480	宜都 市 处 于 鄂 西 山地 和 江汉 平原 过渡 地带 ， 地势 西南 高 、 东北 低 ， 由 西南 向 东北 倾斜 ， 是 一 个 丘陵 起伏 的 半 山区 。	yidou shi chu yu - xi shande he jianghan pingyuan guodu dedai - deshi xinan gao - dongbei di - you xinan xiang dongbei qingxie - shi yi ge qiuling qifu de ban shanqu -
+test-s481	2012 年 3 月 15 日 ， 徐 明 遭到 了 中纪委 调查 ， 大连 实德 集团 表示 徐 明 已 失去 联络 半 个 月 。	- nian - yue - ri - xu ming zaodao le zhongjiwei diaocha - dalian shide jituan biaoshi xu ming yi shiqu lianluo ban ge yue -
+test-s482	实德 集团 是 大连 市 的 一 家 民 营 企业 ， 成立 于 1992 年 。	shide jituan shi dalian shi de yi jia min ying qiye - chengli yu - nian -
+test-s483	总部 位 于 大连 市 西岗 区 高尔基 路 38 号 。	zongbu wei yu dalian shi xigang qu gao'erji lu - hao -
+test-s484	在 戏剧 上 ， 审美 距离 指 观众 不应 混淆 舞台 表演 与 现实 世界 的 距离 。	zai xiju shang - shenmei juli zhi guanzhong buying - wutai biaoyan yu xianshi shijie de juli -
+test-s485	审美 距离 的 存在 并 不 排除 观众 方面 出现 某种 “ 对号 入座 ” 的 现象 。	shenmei juli de cunzai bing bu paichu guanzhong fangmian chuxian mouzhong - duihao ruzuo - de xianxiang -
+test-s486	主要 职责 是 管理 宫廷 的 修缮 、 食事 、 扫除 、 医疗 等 事 庶务 ， 以及 天皇 财产 的 管理 。	zhuyao zhize shi guanli gongting de - - shishi - saochu - yiliao deng shi - - yiji tianhuang caichan de guanli -
+test-s487	10 日 上午 在 陆军 省 的 会议 中 ， 青年 军官 们 要求 阿南 惟几 辞职 ， 从而 逼迫 内阁 总 辞职 ， 以 达到 阻止 无 条件 投降 的 目的 。	- ri shangwu zai lujun sheng de huiyi zhong - qingnian junguan men yaoqiu 'anan weiji cizhi - cong'er bipo - zong cizhi - yi dadao zuzhi wu tiaojian toujiang de mude -
+test-s488	另 一 方面 ， 畑中 等 人 也 试图 做 近卫 师团 的 工作 。	ling yi fangmian - - deng ren ye shitu zuo jinwei shituan de gongzuo -
+test-s489	天皇 随即 表示 赞同 外相 东乡 的 主张 ， 会议 遂 做出 了 接受 波茨坦 宣言 的 决定 。	tianhuang suiji biaoshi zantong waixiang dongxiang de zhuzhang - huiyi - zuochu le jieshou - xuanyan de jueding -
+test-s490	宫城 因为 自负 的 性格 ， 曾经 与 三井 寿 有 过 一 段 私人 恩怨 。	gongcheng yinwei zifu de xingge - cengjing yu sanjing shou you guo yi duan siren 'enyuan -
+test-s491	1912 年 ， 宫崎 滔天 参加 了 孙 文 就任 临时 大 总统 的 仪式 。	- nian - gongqi taotian canjia le sun wen jiuren linshi da zongtong de yishi -
+test-s492	吉本 本 想 召集 沼田 一 家 进行 家访 ， 然而 关键 人物 茂之 却 不肯 露面 ， 面对 如此 学生 ， 吉本 作出 了 惊人 之 举 。	jiben ben xiang zhaoji - yi jia jinxing jiafang - ran'er guanjian renwu maozhi que buken lumian - miandui ruci xuesheng - jiben zuochu le jingren zhi ju -
+test-s493	安仁屋 政昭 以 长达 20多 年 对 当地 居民 的 采访 经验 为 依据 ， 其 证言 表明 无论 是 屠杀 居民 还是 集体 自杀 的 责任 都 在 日本 军方 ， 对于 居民 的 牺牲 ， 军方 总 指挥 官 曾 有 过 计划 （ 命令 ） ， 另外 即使 没有 命令 ， 各级 官兵 都 自发 作出 了 上述 行为 。	'anrenwu - yi zhangda - nian dui dangde jumin de caifang jingyan wei yiju - qi zhengyan biaoming wulun shi tusha jumin haishi jiti zisha de zeren dou zai riben junfang - duiyu jumin de xisheng - junfang zong zhihui guan ceng you guo jihua - mingling - - lingwai jishi meiyou mingling - geji guanbing dou zifa zuochu le shangshu xingwei -
+test-s494	家 用 伺服 器 通常 都 会 扮演 网路 储存 设备 的 角色 ， 为 所有 使用 者 提供 安全 的 档案 储存 服务 ， 而且 拥有 存取 控制 管理 。	jia yong cifu qi tongchang dou hui banyan wanglu chucun shebei de jiaose - wei suoyou shiyong zhe tigong 'anquan de dang'an chucun fuwu - 'erqie yongyou cunqu kongzhi guanli -
+test-s495	酪梨 糖 是 利用 高 科技 分子 蒸馏 法 由 天然 酪梨 中 萃取 。	- tang shi liyong gao keji fenzi - fa you tianran - zhong - -
+test-s496	宽吻海豚 可以 同 其他 种类 的 海豚 交配 ， 在 自然 界 和 圈养 状态 下 都 有 这 种 情况 发生 。	- keyi tong qita zhonglei de - jiaopei - zai ziran jie he quanyang zhuangtai xia dou you zhe zhong qingkuang fasheng -
+test-s497	宵禁 就是 管理 员 下班 （ 0:00 AM ） 到 次日 上班 之前 （ 9:00 AM ） 禁止 发帖 和 回复 ， 该 规则 在 2010 上海 世博 会 期间 实行 ， 导致 大量 海外 网友 由于 时差 缘故 无法 正常 发帖 。	xiaojin jiushi guanli yuan xiaban - - - - dao ciri shangban zhiqian - - - - jinzhi - he huifu - gai guize zai - shanghai shibo hui qijian shixing - daozhi daliang haiwai wangyou youyu shicha yuangu wufa zhengchang - -
+test-s498	分布 于 西达 印度 洋 塞席尔 群岛 及 马尔地夫 群岛 以及 海南 省 中沙 群岛 等 ， 属 于 热带 浅 海 底层 鱼 。	fenbu yu xida yindu yang saixi'er qundao ji ma'erdefu qundao yiji hainan sheng zhongsha qundao deng - shu yu redai qian hai diceng yu -
+test-s499	这 两 句 话 的 意思 分别 和 前述 两 句 话 意义 相同 。	zhe liang ju hua de yisi fenbie he qianshu liang ju hua yiyi xiangtong -
+test-s500	密室 推理 （ Locked room mystery ， 或 称 密室 杀人 ） 是 推理 小说 常见 的 一 种 类型 。	mishi tuili - - - - - huo cheng mishi sharen - shi tuili xiaoshuo changjian de yi zhong leixing -
+dev-s1	同样 ， 施力 的 大小 不同 ， 引起 的 加速 度 不同 ， 最终 的 结果 也 不 一样 ， 亦 可以 从 向量 的 加成 性 来 看 。	tongyang - shili de daxiao butong - yinqi de jiasu du butong - zuizhong de jieguo ye bu yiyang - yi keyi cong xiangliang de jiacheng xing lai kan -
+dev-s2	大 多数 的 加长 型 礼车 则是 租车 公司 的 财产 。	da duoshu de jiazhang xing liche zeshi zuche gongsi de caichan -
+dev-s3	这种 车辆 如果 归 私人 拥有 ， 多半 会 设置 昂贵 的 音频 设备 、 电视 机 、 影碟 机 ， 以及 吧台 和 冰箱 。	zhezhong cheliang ruguo gui siren yongyou - duoban hui shezhi 'anggui de yinpin shebei - dianshi ji - yingdie ji - yiji batai he bingxiang -
+dev-s4	动作 冒险 游戏 （ A-AVG ） ： 是 冒险 游戏 的 分支 ， 它 融合 了 动作 游戏 的 一些 特征 。	dongzuo maoxian youxi - - - - shi maoxian youxi de fenzhi - ta ronghe le dongzuo youxi de yixie tezheng -
+dev-s5	其 测试 包含 了 美术 治疗 法 ， 认知 行为 治疗 和 洞察 疗法 ， 同时 给 行为 分析 提供 了 一 个 理论 性 的 交流 平台 。	qi ceshi baohan le meishu zhiliao fa - renzhi xingwei zhiliao he dongcha liaofa - tongshi gei xingwei fenxi tigong le yi ge lilun xing de jiaoliu pingtai -
+dev-s6	数百万 的 巧克力 棒 被 撤下 柜台 ， 而 玛氏 则 中断 了 生产 ， 公司 损失 达 四百五十万 美 元 。	shubaiwan de qiaokeli bang bei chexia guitai - 'er mashi ze zhongduan le shengchan - gongsi sunshi da sibaiwushiwan mei yuan -
+dev-s7	努克 的 经济 以 渔业 为 主 ， 1960 年代 ， 鳕鱼 业 相当 发达 ， 现 已 没落 ， 目前 主要 出产 螃蟹 和 大比目鱼 。	nuke de jingji yi yuye wei zhu - - niandai - - ye xiangdang fada - xian yi meiluo - muqian zhuyao chuchan - he dabimuyu -
+dev-s8	随后 爱斯基摩 人 和 维京 人 相继 定居 于 此 。	suihou 'aisijimo ren he weijing ren xiangji dingju yu ci -
+dev-s9	五 月 二十一 日 ， 努尔哈赤 出城 迎接 前来 沈阳 的 科尔沁 部 奥巴 贝勒 。	wu yue 'ershiyi ri - nu'erhachi chucheng yingjie qianlai - de - bu 'aoba beilei -
+dev-s10	他 花费 了 许多 时间 来 比较 加拿大 地质 调查 局 博物 馆 中 的 恐龙 化石 。	ta huafei le xuduo shijian lai bijiao jianada dezhi diaocha ju bowu guan zhong de konglong huashi -
+dev-s11	1355 年 ， 勃兰登堡 被 神圣 罗马 帝国 皇帝 查理 四世 升 为 选侯 国 。	- nian - bolandengbao bei shensheng luoma diguo huangdi chali sishi sheng wei - guo -
+dev-s12	但是 迪士尼 的 公主 们 不会 都 太 局限 于 一 个 范围 之内 了 吗 ？	danshi dishini de gongzhu men buhui dou tai juxian yu yi ge fanwei zhinei le ma -
+dev-s13	华特 迪士尼 首次 邀请 数 名 香港 人气 博客 ， 参与 动画 《 勇敢 传说 之 幻险 森林 》 配音 工作 ， 让 他们 与 其他 明星 及 专业 配音 员 齐齐 声演 动画 。	huate dishini shouci yaoqing shu ming xianggang renqi boke - canyu donghua - yonggan chuanshuo zhi huanxian senlin - peiyin gongzuo - rang tamen yu qita mingxing ji zhuanye peiyin yuan qiqi shengyan donghua -
+dev-s14	1594 年 秋 ， 在 与 特兰西瓦尼亚 和 摩尔达维亚 签订 盟约 之后 ， 米哈伊 起兵 反抗 奥斯曼 帝国 ， 参加 神圣 罗马 帝国 发起 的 十三 年 战争 。	- nian qiu - zai yu telanxiwaniya he mo'erdaweiya qianding mengyue zhihou - mihayi qibing fankang 'aosiman diguo - canjia shensheng luoma diguo faqi de shisan nian zhanzheng -
+dev-s15	在 平原 、 塔 、 洞窟 、 海 或 迷宫 中 移动 时 ， 玩家 将 会 和 随机 遇到 的 敌人 作战 。	zai pingyuan - ta - dongku - hai huo migong zhong yidong shi - wanjia jiang hui he suiji yudao de diren zuozhan -
+dev-s16	当 《 Game Informer 》 提到 游戏 在 日本 的 知名 度 时 甚至 说 “ 四百万 日本 人 可能 错 了 ” 。	dang - - - - tidao youxi zai riben de zhiming du shi shenzhi shuo - sibaiwan riben ren keneng cuo le - -
+dev-s17	史莱姆 是 由 鸟山 明 为 《 勇者 斗 恶龙 》 设计 的 ， 并 成 为 了 系列 官方 的 吉祥 物 。	- shi you niaoshan ming wei - yongzhe dou 'elong - sheji de - bing cheng wei le xilie guanfang de jixiang wu -
+dev-s18	日本 FC 平台 的 前 两 作 通过 密码 记忆 系统 记录 进度 。	riben - pingtai de qian liang zuo tongguo mima jiyi xitong jilu jindu -
+dev-s19	由于 这次 失事 原因 涉及 很多 敏感 的 争议 性 ， 因 此 最后 仍 未 有 一 个 具体 及 统一 的 事故 调查 报告 。	youyu zheci shishi yuanyin sheji henduo mingan de zhengyi xing - yin ci zuihou reng wei you yi ge juti ji tongyi de shigu diaocha baogao -
+dev-s20	年 复 一 年 ， 无论 刮风 下雨 ， 不顾 警察 和 暴徒 骚扰 ， 白衣 女士 们 坚持 着 她们 无声 的 周日 步行 ， 抗议 关押 古巴 的 所有 良心 犯 。	nian fu yi nian - wulun guafeng xiayu - bugu jingcha he baotu - - baiyi nvshi men jianchi zhe tamen wusheng de zhouri buxing - kangyi guanya guba de suoyou liangxin fan -
+dev-s21	一 个 家庭 收入 的 中间 数 为 $ 16,250 ， 家庭 收入 的 中间 数 为 $ 16,250 ， 国民 平均 收入 为 $ 5,467 。	yi ge jiating shouru de zhongjian shu wei - - - jiating shouru de zhongjian shu wei - - - guomin pingjun shouru wei - - -
+dev-s22	劳特塔瓦尔 湖 是 印度尼西亚 的 湖泊 ， 位 于 苏门答腊 岛 北部 ， 由 亚齐 特别 行政 区 负责 管辖 ， 长 17 公里 、 宽 3 公里 ， 面积 70 平方公里 ， 海拔 高度 1,100 米 ， 最大 水深 80 米 ， 蓄水 量 25亿 立方米 。	laotetawa'er hu shi yindunixiya de hupo - wei yu - dao beibu - you yaqi tebie xingzheng qu fuze guanxia - zhang - gongli - kuan - gongli - mianji - pingfanggongli - haiba gaodu - mi - zuida shuishen - mi - xushui liang - lifangmi -
+dev-s23	总 面积 24.44 平方公里 ， 人口 3108 人 ， 人口 密度 127.2 人 / 平方公里 （ 2009 年 ） 。	zong mianji - pingfanggongli - renkou - ren - renkou midu - ren - pingfanggongli - - nian - -
+dev-s24	包 白 铁路 全线 共 设有 车站 19 座 。	bao bai tielu quanxian gong sheyou chezhan - zuo -
+dev-s25	包 盈盈 所 在 的 第三 区 ， 有 卫冕 冠军 、 6 号 种子 玛丽埃尔 · 扎格尼斯 。	bao - suo zai de disan qu - you - guanjun - - hao zhongzi mali'ai'er - zhagenisi -
+dev-s26	由于 包浩斯 学校 对于 现代 建筑 学 的 深远 影响 ， 今日 的 包浩斯 早 已 不单 是 指 学校 ， 而是 其 倡导 的 建筑 流派 或 风格 的 统称 ， 注重 建筑 造型 与 实用 机能 合而为一 。	youyu baohaosi xuexiao duiyu xiandai jianzhu xue de shenyuan yingxiang - jinri de baohaosi zao yi budan shi zhi xuexiao - 'ershi qi changdao de jianzhu liupai huo fengge de tongcheng - zhuzhong jianzhu zaoxing yu shiyong jineng he'erweiyi -
+dev-s27	1956 年 ， 首次 推行 的 许多 改革 措施 在 卡达尔 当政 期间 虽 依然 保留 ， 但 在 外交 上 却 没有 任何 大 的 改变 。	- nian - shouci tuixing de xuduo gaige cuoshi zai kada'er dangzheng qijian sui yiran baoliu - dan zai waijiao shang que meiyou renhe da de gaibian -
+dev-s28	化外 之 地 ， 文明 地区 以外 的 地方 ， 即 没有 开化 的 地方 。	huawai zhi de - wenming dequ yiwai de defang - ji meiyou kaihua de defang -
+dev-s29	地下 一 层 南北 两 侧 设有 公交 站 ， 地下 二 层 为 地铁 4 号 线 ， 地下 三 层 为 正 在 建设 的 地铁 14 号 线 。	dexia yi ceng nanbei liang ce sheyou gongjiao zhan - dexia 'er ceng wei detie - hao xian - dexia san ceng wei zheng zai jianshe de detie - hao xian -
+dev-s30	它 的 前身 是 1901 年 的 永定 门 站 ， 到 1957 年 至 1958 年 扩建 为 辅助 客运 站 ， 2006 年 至 2008 年 拆除 重建 。	ta de qianshen shi - nian de yongding men zhan - dao - nian zhi - nian kuojian wei fuzhu keyun zhan - - nian zhi - nian chaichu zhongjian -
+dev-s31	当时 国安 二 队 的 年轻 球员 普遍 达 不 到 一 队 的 水平 ， 以至 于 联赛 开始 时 国安 一 线 队 的 注册 队员 只有 十八 名 。	dangshi guo'an 'er dui de nianqing qiuyuan pubian da bu dao yi dui de shuiping - yizhi yu liansai kaishi shi guo'an yi xian dui de zhuce duiyuan zhiyou shiba ming -
+dev-s32	更新 日期 ： 2013 年 8 月 26 日 本 赛季 ， 北京 国安 再次 提前 一 轮 锁定 联赛 季军 ， 由于 亚足联 确认 中超 联赛 获得 3.5 个 亚冠 联赛 小组 赛 的 直接 参赛 席位 ， 故 国安 队 获得 了 下 赛季 亚冠 联赛 的 席位 ， 但 需 等到 中国 足协 杯 赛事 结束 后 方 可 确定 是否 能够 直接 晋级 小组 赛 。	gengxin riqi - - nian - yue - ri ben saiji - beijing guo'an zaici tiqian yi lun suoding liansai jijun - youyu yazulian queren zhongchao liansai huode - ge yaguan liansai xiaozu sai de zhijie cansai xiwei - gu guo'an dui huode le xia saiji yaguan liansai de xiwei - dan xu dengdao zhongguo zuxie bei saishi jieshu hou fang ke queding shifou nenggou zhijie - xiaozu sai -
+dev-s33	2008 年 ， 该 工程 并 未 完工 。	- nian - gai gongcheng bing wei wangong -
+dev-s34	北京 外城 共 有 七 门 ， 南面 三 门 ， 东西 各 一 门 ， 此外 还 有 两 座 便门 。	beijing waicheng gong you qi men - nanmian san men - dongxi ge yi men - ciwai hai you liang zuo bianmen -
+dev-s35	瓮城 为 元朝 末年 所 修 ， 因为 当时 崇仁 门 为 东垣 正中 城门 ， 因 此 瓮城 几乎 为 正 方形 ， 南北 宽 68 米 ， 东西 深 62 米 ， 南面 辟 闸楼 、 券门 。	- wei yuanchao monian suo xiu - yinwei dangshi chongren men wei - zhengzhong chengmen - yin ci - jihu wei zheng fangxing - nanbei kuan - mi - dongxi shen - mi - nanmian pi zhalou - - -
+dev-s36	该部 位 于 北京 大学 医学 部 逸夫 楼 7 楼 。	gaibu wei yu beijing daxue yixue bu - lou - lou -
+dev-s37	2010 年 1 月 7 日 ， 北京 市 教育 委员 会 正式 作出 批复 ， 要求 该校 停止 体制 改革 试点 ， 加入 公 立 校 行列 。	- nian - yue - ri - beijing shi jiaoyu weiyuan hui zhengshi zuochu pifu - yaoqiu gaixiao tingzhi tizhi gaige shidian - jiaru gong li xiao xinglie -
+dev-s38	而且 学校 的 伙食 和 住宿 条件 也 多 年 遭到 在校 生 的 诟病 。	'erqie xuexiao de huoshi he zhusu tiaojian ye duo nian zaodao zaixiao sheng de - -
+dev-s39	支线 从 朝阳 门 到 杨闸 环岛 后 继续 向 东 行驶 ， 上 京 哈 高速 后 到达 通州 武夷 花园 小区 。	zhixian cong chaoyang men dao yangzha huandao hou jixu xiang dong xingshi - shang jing ha gaosu hou daoda tongzhou - huayuan xiaoqu -
+dev-s40	车站 装有 屏蔽 门 ， 采用 与 轨道 交通 类似 的 管理 方法 ， 但 2 号 线 并 没有 全线 的 专用 路权 。	chezhan zhuangyou pingbi men - caiyong yu guidao jiaotong leishi de guanli fangfa - dan - hao xian bing meiyou quanxian de zhuanyong luquan -
+dev-s41	1978 年 ， 学院 恢复 了 本科 生 招生 ， 该届 学生 在 1982 年 成 为 北京 电影 学院 首批 被 授予 学士 学位 的 毕业 生 ， 在 这 以后 的 三十多 年 所 培养 的 各个 专业 的 众多 学生 ， 成 为 了 中国 乃至 世界 著名 的 电影 人 ， 为 中国 电影 在 全 世界 的 影响 做出 了 重要 的 贡献 。	- nian - xueyuan huifu le benke sheng zhaosheng - gaijie xuesheng zai - nian cheng wei beijing dianying xueyuan shoupi bei shouyu xueshi xuewei de biye sheng - zai zhe yihou de sanshiduo nian suo peiyang de gege zhuanye de zhongduo xuesheng - cheng wei le zhongguo naizhi shijie zheming de dianying ren - wei zhongguo dianying zai quan shijie de yingxiang zuochu le zhongyao de gongxian -
+dev-s42	2009 年 报考 人数 达 1.3万余 人次 ， 计划 招生 只有 440 人 ， 淘汰 率 超过 96% 。	- nian baokao renshu da - renci - jihua zhaosheng zhiyou - ren - taotai lv chaoguo - -
+dev-s43	北京 站 是 当时 中国 大陆 规模 最大 、 设备 最 先进 的 铁路 车站 ， 也是 第一 个 现代 化 大型 铁路 客运 站 。	beijing zhan shi dangshi zhongguo dalu guimo zuida - shebei zui xianjin de tielu chezhan - yeshi diyi ge xiandai hua daxing tielu keyun zhan -
+dev-s44	为了 改善 中央 空档 的 视觉 效果 ， 故 借鉴 中国 传统 城门 楼 的 设计 ， 设计 成 一 个 宽 45 米 、 高 50 米 的 “ 门洞 ” 。	weile gaishan zhongyang kongdang de shijue xiaoguo - gu jiejian zhongguo chuantong chengmen lou de sheji - sheji cheng yi ge kuan - mi - gao - mi de - mendong - -
+dev-s45	他 每天 赶 着 马车 到 灾区 逐村 收养 灾童 ， 总 人数 近 800 名 。	ta meitian gan zhe mache dao zaiqu zhucun shouyang zaitong - zong renshu jin - ming -
+dev-s46	在 北 印度 洋 产生 的 气旋 风暴 是 由 印度 气象 部 新 德里 台风 中心 命名 ， 而 在 该 地区 的 热带 低 气压 的 编号 都 以 A / B 字母 作结 。	zai bei yindu yang chansheng de qixuan fengbao shi you yindu qixiang bu xin deli taifeng zhongxin mingming - 'er zai gai dequ de redai di qiya de bianhao dou yi - - - zimu zuojie -
+dev-s47	此 气旋 季 之 风暴 通常 都 会 于 4 月 至 12 月 期间 形成 。	ci qixuan ji zhi fengbao tongchang dou hui yu - yue zhi - yue qijian xingcheng -
+dev-s48	天帝 军 得知 真相 后 ， 也 为 法鲁克 与 拳四郎 的 对决 划下 休止 符 。	tiandi jun dezhi zhenxiang hou - ye wei faluke yu - de duijue huaxia xiuzhi fu -
+dev-s49	而 解药 的 出现 也 使得 他们 在 公众 中 得到 了 威望 ， 并 将 北方 之 火 推上 权力 宝座 。	'er jieyao de chuxian ye shide tamen zai gongzhong zhong dedao le weiwang - bing jiang beifang zhi huo tuishang quanli baozuo -
+dev-s50	那 股 充满 狂气 的 演技 力 ， 并非 只有 身为 演员 的 狂气 ， 而是 表现 于 “ 演技 ” 上 的 狂气 。	na gu chongman kuangqi de yanji li - bingfei zhiyou shenwei yanyuan de kuangqi - 'ershi biaoxian yu - yanji - shang de kuangqi -
+dev-s51	北极 土著 民族 一直 与 外界 接触 甚少 ， 直到 现代 ， 与 其他 地区 的 交流 才 开始 变 得 频繁 。	beiji tuzhe minzu yizhi yu waijie jiechu shenshao - zhidao xiandai - yu qita dequ de jiaoliu cai kaishi bian de pinfan -
+dev-s52	为了 避免 此等 事故 发生 ， 飞机 的 所有 装置 ， 包括 发动 机 、 辅助 动力 装置 、 电力 、 液压 系统 等 ， 都 需要 更为 严格 的 防护 性 维修 。	weile bimian cideng shigu fasheng - feiji de suoyou zhuangzhi - baokuo fadong ji - fuzhu dongli zhuangzhi - dianli - yeya xitong deng - dou xuyao gengwei yange de fanghu xing weixiu -
+dev-s53	由于 北极 地区 的 盛行 西风 一般 强度 较弱 ， 再 加上 北极 航线 更 接近 大圆 航线 、 航程 较短 ， 因 此 ， 越来越 多 往西 飞 （ 例如 从 纽约 到 香港 ） 的 航班 ， 都 会 取道 北极 航线 ， 节省 时间 之 余 ， 还 可以 节省 燃料 ， 并 增加 有效 负载 。	youyu beiji dequ de shengxing xifeng yiban qiangdu jiaoruo - zai jiashang beiji hangxian geng jiejin dayuan hangxian - hangcheng jiaoduan - yin ci - yuelaiyue duo wangxi fei - liru cong niuyue dao xianggang - de hangban - dou hui qudao beiji hangxian - jiesheng shijian zhi yu - hai keyi jiesheng ranliao - bing zengjia youxiao fuzai -
+dev-s54	五 岁 后 ， 雌性 约 2.5 米 长 ， 300 公斤 ， 成长 速度 减慢 很多 ， 但 雄性 可能 到 五 到 八 岁 性 发育 完全 之后 才 停止 成长 ， 到 那 时 长到 3.33 m 左右 ， 而且 胸 ， 颈 和 上身 宽大 ， 重量 达到 600 - 1100 公斤 。	wu sui hou - cixing yue - mi zhang - - gongjin - chengzhang sudu jianman henduo - dan xiongxing keneng dao wu dao ba sui xing fayu wanquan zhihou cai tingzhi chengzhang - dao na shi zhangdao - - zuoyou - 'erqie xiong - jing he shangshen kuanda - zhongliang dadao - - - gongjin -
+dev-s55	位 于 校园 北区 的 重要 文化 遗产 札幌 农 学校 第二 农场 ， 是 根据 克拉克 博士 的 构想 而 建立 的 模范 家畜 饲育 场 ， 多 为 明治 时期 的 建筑 物 。	wei yu xiaoyuan beiqu de zhongyao wenhua yichan - nong xuexiao di'er nongchang - shi genju kelake boshi de gouxiang 'er jianli de mofan jiachu siyu chang - duo wei mingzhi shiqi de jianzhu wu -
+dev-s56	市内 后来 也 铺设 了 有轨 电车 系统 ， 地段 亦 被 投机 者 所 觊觎 。	shinei houlai ye pushe le yougui dianche xitong - deduan yi bei touji zhe suo - -
+dev-s57	天津 河北 体育 场 建成 后 占地 面积 为 20万 平方米 、 建筑 面积 为 4.5万 平方米 ， 体育 场 的 看台 设有 18 级 台阶 ， 为 马蹄 形 的 水泥 钢筋 建筑 。	tianjin hebei tiyu chang jiancheng hou zhande mianji wei - pingfangmi - jianzhu mianji wei - pingfangmi - tiyu chang de kantai sheyou - ji taijie - wei mati xing de shuini gangjin jianzhu -
+dev-s58	此后 ， 第18 届 华 北 运动 会 筹备 委员 会 利用 天津 市 政府 的 26万 元 拨款 和 河北 省 政府 的 20万 元 拨款 兴建 北站 体育 场 ， 其余 款项 用 于 招待 运动 员 和 华 北 运动 会 工作 人员 。	cihou - - jie hua bei yundong hui - weiyuan hui liyong tianjin shi zhengfu de - yuan bokuan he hebei sheng zhengfu de - yuan bokuan xingjian beizhan tiyu chang - qiyu kuanxiang yong yu zhaodai yundong yuan he hua bei yundong hui gongzuo renyuan -
+dev-s59	直至 2002 年 8 月 ， 将军 澳 线 全线 通车 ， 本站 变 为 港岛 线 及 将军 澳 线 的 转车 站 。	zhizhi - nian - yue - jiangjun 'ao xian quanxian tongche - benzhan bian wei gangdao xian ji jiangjun 'ao xian de zhuanche zhan -
+dev-s60	于是 李朝 政府 采取 措施 ： 一 方面 加强 朝鲜 半 岛 东北 面 的 防务 ； 一 方面 对 图们 江 南北 女真 施加 压力 ， 给 以 绝市 的 制裁 。	yushi lichao zhengfu caiqu cuoshi - yi fangmian jiaqiang chaoxian ban dao dongbei mian de fangwu - yi fangmian dui tumen jiang nanbei nvzhen shijia yali - gei yi jueshi de zhicai -
+dev-s61	北 黄土 沟 站 是 一 个 大准 线 上 的 铁路 车站 ， 位 于 内 蒙古 自治 区 丰镇 市 新城 湾 乡 北 黄土 沟 ， 建 于 1996 年 ， 目前 为 四 等 站 ， 邮政 编码 为 012105 。	bei huangtu gou zhan shi yi ge dazhun xian shang de tielu chezhan - wei yu nei menggu zizhi qu fengzhen shi xincheng wan xiang bei huangtu gou - jian yu - nian - muqian wei si deng zhan - youzheng bianma wei - -
+dev-s62	鉴 于 此 业务 模式 取得 空前 成功 ， 双 方 扩充 娱乐 场 业务 至 占据 新建业 商业 中心 五 层 空间 ， 集团 与 澳博 的 合作 亦 因而 更趋 紧密 。	jian yu ci yewu moshi qude kongqian chenggong - shuang fang kuochong yule chang yewu zhi zhanju xinjianye shangye zhongxin wu ceng kongjian - jituan yu 'aobo de hezuo yi yin'er gengqu jinmi -
+dev-s63	只 是 在 纽约 州 ， 就 有 500多 所 学校 将 匹克 球 设 为 课程 。	zhi shi zai niuyue zhou - jiu you - suo xuexiao jiang pike qiu she wei kecheng -
+dev-s64	区位 论 要 解决 的 是 经济 活动 的 地理 方位 及 其 形成 原因 的 问题 。	quwei lun yao jiejue de shi jingji huodong de deli fangwei ji qi xingcheng yuanyin de wenti -
+dev-s65	所 谓 医学 生物 化学 大多 是 将 生物 化学 中 与 医学 、 人体 功能 较为 相关 部分 整理 后 所 得 。	suo wei yixue shengwu huaxue daduo shi jiang shengwu huaxue zhong yu yixue - renti gongneng jiaowei xiangguan bufen zhengli hou suo de -
+dev-s66	消费 者 通过 线下 十二 篮 体重 秤 称重 ， 将 数据 传输 到 十二 篮 体重 资料 库 云端 ， 通过 app 、 官网 等 终端 为 消费 者 推送 个性 解决 方案 ， 实现 全程 数字 化 监测 管理 ， 确保 方案 科学 和 持续 性 。	xiaofei zhe tongguo xianxia shi'er lan tizhong cheng chengzhong - jiang shuju chuanshu dao shi'er lan tizhong ziliao ku yunduan - tongguo - - guanwang deng zhongduan wei xiaofei zhe tuisong gexing jiejue fang'an - shixian quancheng shuzi hua jiance guanli - quebao fang'an kexue he chixu xing -
+dev-s67	旧 街坊 改造 后 ， 十全 街 两 侧 为 新建 的 古典 风格 建筑 ， 是 餐饮 业 、 茶楼 酒吧 和 各式 工艺 品 商店 （ 苏绣 、 字画 古董 、 紫砂 陶器 、 红木 小件 ） 集中 的 特色 街道 。	jiu jiefang gaizao hou - shiquan jie liang ce wei xinjian de gudian fengge jianzhu - shi canyin ye - chalou jiuba he geshi gongyi pin shangdian - suxiu - zihua - - zisha taoqi - hongmu xiaojian - jizhong de tese jiedao -
+dev-s68	关于 十八 铜人 的 具体 描述 非常 分歧 。	guanyu shiba tongren de juti miaoshu feichang - -
+dev-s69	当年 为 培养 “ 天下 最恶 的 人 ” ， 说服 十 大 恶人 饶过 小鱼儿 。	dangnian wei peiyang - tianxia zui'e de ren - - shuofu shi da 'eren raoguo xiaoyur -
+dev-s70	黑 骏马 》 、 《 绿化 树 》 、 《 晚霞 消失 的 时候 》 、 《 高山 下 的 花环 》 、 《 雪城 》 、 《 北京 人 在 纽约 》 等 作品 都是 获得 该 奖项 的 文学 作品 。	hei - - - - lvhua shu - - - wanxia xiaoshi de shihou - - - gaoshan xia de huahuan - - - xuecheng - - - beijing ren zai niuyue - deng zuopin doushi huode gai jiangxiang de wenxue zuopin -
+dev-s71	本片 制作 成本 超越 上 一 部 ， 达 8000万 港 币 ， 故事 背景 也 与 上集 截然不同 。	benpian zhizuo chengben chaoyue shang yi bu - da - gang bi - gushi beijing ye yu shangji jieranbutong -
+dev-s72	截 至 2009 年 ， 千禧 公园 是 全 芝加哥 人气 第二 高 的 旅游 景点 ， 仅 次 于 海军 码头 （ Navy's Pier ） 。	jie zhi - nian - - gongyuan shi quan zhijiage renqi di'er gao de lvyou jingdian - jin ci yu haijun matou - - - - -
+dev-s73	老子 在 本章 中 主要 是 向 帝王 阐述 治国 之 术 ， 要 王者 注重 时政 中 细微 的 变化 ， 遵循 事物 发展 规律 ， 顺应 自然 ， 以 达 “ 无为 ” 而 治 之 目的 。	laozi zai benzhang zhong zhuyao shi xiang diwang chanshu zhiguo zhi shu - yao wangzhe zhuzhong shizheng zhong xiwei de bianhua - zunxun shiwu fazhan guilv - shunying ziran - yi da - wuwei - 'er zhi zhi mude -
+dev-s74	升 A 小调 是 一 个 于 升 A 音 开始 的 音乐 的 小调 ， 组成 的 音 有 #A 、 #B （ C ） 、 #C 、 #D 、 #E （ F ） 、 #F 、 #G 及 #A （ 和声 小调 ） 。	sheng - xiaodiao shi yi ge yu sheng - yin kaishi de yinle de xiaodiao - zucheng de yin you - - - - - - - - - - - - - - - - - - - ji - - hesheng xiaodiao - -
+dev-s75	半月 山 大佛 又 称 资阳 大佛 ， 位 于 四川 省 资阳 市 雁江 区 碑记 镇 ， 是 一 座 在 山崖 石壁 上 雕刻 的 佛像 。	banyue shan dafu you cheng ziyang dafu - wei yu sichuan sheng ziyang shi - qu beiji zhen - shi yi zuo zai shanya shibi shang diaoke de fuxiang -
+dev-s76	但 其 秘密 账户 最后 被 半泽 查获 ， 资产 全 遭 冻结 ， 身败名裂 。	dan qi mimi - zuihou bei - chahuo - zichan quan zao dongjie - shenbaiminglie -
+dev-s77	半 腰 座椅 ， 亦 称 半 腰 位 、 半 截 座椅 ， 铁路 车辆 座位 的 一 种 。	ban yao zuoyi - yi cheng ban yao wei - ban jie zuoyi - tielu cheliang zuowei de yi zhong -
+dev-s78	在 美国 人 的 心目 中 ， 华尔 街 是 一 个 依靠 贸易 、 资本 主义 和 创新 ， 而非 殖民 主义 和 掠夺 成长 的 国家 和 经济 系统 的 象征 。	zai meiguo ren de xinmu zhong - hua'er jie shi yi ge yikao maoyi - ziben zhuyi he chuangxin - 'erfei zhimin zhuyi he 'eduo chengzhang de guojia he jingji xitong de xiangzheng -
+dev-s79	华尔 街 的 公司 反对 政府 的 监督 与 管制 。	hua'er jie de gongsi fandui zhengfu de jiandu yu guanzhi -
+dev-s80	华山松 （ 学名 ： Pinus armandii ） ， 是 一 种 松科 植物 。	huashansong - xueming - - - - - shi yi zhong songke zhiwu -
+dev-s81	8 月 14 日 ， Radzymin 失守 ， 波兰 第五 军团 的 战线 被 突破 。	- yue - ri - - shishou - bolan diwu juntuan de zhanxian bei tupo -
+dev-s82	他 手上 有 24 师 的 兵力 ， 意图 仿效 俄 军 将领 Ivan Paskievich 在 1831 年 的 “ 十一 月 起义 ” 中 采用 的 方法 去 占领 华沙 。	ta shoushang you - shi de bingli - yitu fangxiao 'e jun jiangling - - zai - nian de - shiyi yue qiyi - zhong caiyong de fangfa qu zhanling huasha -
+dev-s83	这 是 红军 开战 以来 最 接近 华沙 的 时刻 ， 可是 形势 即 将 逆转 。	zhe shi hongjun kaizhan yilai zui jiejin huasha de shike - keshi xingshi ji jiang - -
+dev-s84	但 哈利 · 华纳 表示 反对 意见 ： “ 谁 会 想 要 听到 演员 开口 说话 呢 ？ ” 。	dan hali - huana biaoshi fandui yijian - - shui hui xiang yao tingdao yanyuan kaikou shuohua ne - - -
+dev-s85	在 山姆 · 华纳 逝世 后 ， 杰克 · 华纳 成 为 制作 部门 的 领导 者 ， 但 杰克 · 华纳 也 因 兄长 逝世 而 遭受 打击 。	zai shanmu - huana shishi hou - jieke - huana cheng wei zhizuo bumen de lingdao zhe - dan jieke - huana ye yin xiongzhang shishi 'er zaoshou daji -
+dev-s86	1923 年 ， 威廉 · 莱昂 · 麦肯齐 · 金 的 联邦 自由 党 政府 ， 通过 1923 年 华 人 移民 法案 ， 完全 禁止 了 华 人 移民 。	- nian - weilian - - - maikenqi - jin de lianbang ziyou dang zhengfu - tongguo - nian hua ren yimin fa'an - wanquan jinzhi le hua ren yimin -
+dev-s87	由于 加拿大 在 二战 后 签署 了 联合 国 世界 人权 宣言 ， 加拿大 政府 必须 废除 与 宣言 抵触 的 排 华 法案 。	youyu jianada zai 'erzhan hou qianshu le lianhe guo shijie renquan xuanyan - jianada zhengfu bixu feichu yu xuanyan dichu de pai hua fa'an -
+dev-s88	这些 人 主要 居住 在 维多利亚 、 温哥华 、 蒙特利尔 和 多伦多 。	zhexie ren zhuyao juzhu zai weiduoliya - wengehua - mengteli'er he duolunduo -
+dev-s89	2003 年 11 月 15 日 ， 法航 协和 飞机 的 一 批 剩余 零部件 和 纪念 品 在 巴黎 佳士得 拍卖 行 公开 拍卖 ， 有 约 13,000 人 到场 竞投 ， 共 拍卖 得 320万 欧 元 ， 部分 拍卖 品 的 成交 价 远超 预期 。	- nian - yue - ri - fahang xiehe feiji de yi pi shengyu lingbujian he jinian pin zai bali jiashide paimai xing gongkai paimai - you yue - ren daochang jingtou - gong paimai de - 'ou yuan - bufen paimai pin de chengjiao jia yuanchao yuqi -
+dev-s90	拍卖 的 物品 包括 原来 存放 在 图卢兹 市 欧洲 航天 航空 防务 集团 工厂 仓库 内 的 超过 1000 件 客机 零部件 和 机舱 内 装饰 物品 ， 其中 包括 起价 为 600 欧 元 的 乘客 座椅 、 300 欧 元 的 应急 氧气 罩 、 许多 银质 和 陶瓷 餐具 以及 其他 飞机 零件 ， 甚至 包括 一 个 起落 架 ， 并且 这些 拍卖 物品 都是 从来 没有 被 旅客 使用 过 的 。	paimai de wupin baokuo yuanlai cunfang zai - shi 'ouzhou hangtian hangkong fangwu jituan gongchang cangku nei de chaoguo - jian keji lingbujian he jicang nei zhuangshi wupin - qizhong baokuo qijia wei - 'ou yuan de chengke zuoyi - - 'ou yuan de yingji yangqi zhao - xuduo yinzhi he taoci canju yiji qita feiji lingjian - shenzhi baokuo yi ge qiluo jia - bingqie zhexie paimai wupin doushi conglai meiyou bei lvke shiyong guo de -
+dev-s91	自 此 卓 义峰 便 拥有 “ 丐帮 帮主 ” 的 外号 。	zi ci - yifeng bian yongyou - - bangzhu - de waihao -
+dev-s92	虽则 日 语 存在 “ 二 段 音阶 ” 的 变化 ， 但 只 凭 这 二 音 变化 ， 也 没有 协音 的 可能 。	suize ri yu cunzai - 'er duan yinjie - de bianhua - dan zhi ping zhe 'er yin bianhua - ye meiyou xieyin de keneng -
+dev-s93	从 中华 人民 共和 国 建政 到 文化 大 革命 结束 ， 单县 历任 县长 或 革委 会 主任 ：	cong zhonghua renmin gonghe guo jianzheng dao wenhua da geming jieshu - danxian liren xianzhang huo gewei hui zhuren -
+dev-s94	1960 年代 后 ， 随 着 殖民 地 独立 ， 作 为 “ 单独 关税 区 ” 的 非 主权 政治 实体 渐渐 减少 。	- niandai hou - sui zhe zhimin de duli - zuo wei - dandu guanshui qu - de fei zhuquan zhengzhi shiti jianjian jianshao -
+dev-s95	尽管 概念 一般 是 一致 的 ， 两 个 学科 已经 发展 出 稍微 不同 的 术语 。	jinguan gainian yiban shi yizhi de - liang ge xueke yijing fazhan chu shaowei butong de shuyu -
+dev-s96	在 微积分 中 ， 它们 是 带有 平常 次序 的 实数 集 的 子集 之间 的 函数 ， 但是 定义 仍 保持 同 更 一般 的 序 理论 定义 一样 。	zai weijifen zhong - tamen shi daiyou pingchang cixu de shishu ji de ziji zhijian de - - danshi dingyi reng baochi tong geng yiban de xu lilun dingyi yiyang -
+dev-s97	国民 革命 军 面临 前后 夹攻 ， 因 此 下令 全线 撤退 。	guomin geming jun mianlin qianhou jiagong - yin ci xialing quanxian chetui -
+dev-s98	2009 年 7 月 1 日 ， 南京 大学 2007 、 2008 级 学生 由 浦口 校区 搬迁 至 新 建成 的 仙林 校区 。	- nian - yue - ri - nanjing daxue - - - ji xuesheng you - xiaoqu banqian zhi xin jiancheng de xianlin xiaoqu -
+dev-s99	南京 官话 曾经 长期 是 中国 的 官方 语言 。	nanjing guanhua cengjing zhangqi shi zhongguo de guanfang yuyan -
+dev-s100	雅 语 和 吴 语 融合 ， 逐渐 形成 南方 的 江淮 官话 。	- yu he - yu ronghe - zhujian xingcheng nanfang de - guanhua -
+dev-s101	南京 其他 重要 的 水体 还 包括 从 六合 区 流过 的 滁河 、 高淳 的 固城 湖 、 溧水 的 石臼 湖 等 。	nanjing qita zhongyao de shuiti hai baokuo cong liuhe qu liuguo de - - gaochun de gucheng hu - - de - hu deng -
+dev-s102	市区 除 玄武 湖 外 、 还 有 莫愁 湖 、 南湖 、 琵琶 湖 、 前湖 、 紫霞 湖 、 月牙 湖 等 天然 或 人工 湖泊 。	shiqu chu - hu wai - hai you mochou hu - nanhu - - hu - qianhu - zixia hu - yueya hu deng tianran huo rengong hupo -
+dev-s103	温泉 是 南京 市 主要 的 地热 资源 ， 著名 的 有 汤山 温泉 、 汤泉 温泉 、 珍珠 泉 温泉 等 。	wenquan shi nanjing shi zhuyao de dere ziyuan - zheming de you tangshan wenquan - tangquan wenquan - zhenzhu quan wenquan deng -
+dev-s104	1991 年 南 加州 铁路 地区 管理 局 成立 。	- nian nan jiazhou tielu dequ guanli ju chengli -
+dev-s105	该 方案 最终 于 2006 年 11 月 投票 通过 。	gai fang'an zuizhong yu - nian - yue toupiao tongguo -
+dev-s106	朝鲜 虽然 认为 渤海 国 是 本国 历史 ， 但 不 使用 “ 南北国 时代 ” 这 个 词汇 。	chaoxian suiran renwei - guo shi benguo lishi - dan bu shiyong - nanbeiguo shidai - zhe ge cihui -
+dev-s107	有 人 上告 说 刘 三吾 暗嘱 张 信 等 人 故意 以 陋卷 进呈 。	you ren shanggao shuo - - 'anzhu zhang xin deng ren guyi yi loujuan jincheng -
+dev-s108	中校 威廉 ‧ 陆斯佛得 （ William Drayton Rutherford ） 是 此 步兵 团 的 英勇 将领 之 一 ， 死 于 斯特拉斯堡 。	zhongxiao weilian - lusifude - - - - - shi ci bubing tuan de yingyong jiangling zhi yi - si yu sitelasibao -
+dev-s109	南坑 ， 位 于 台湾 北部 ， 为 三姓公 溪 的 支流 ， 位 于 新竹 市 香山 区 中部 。	nankeng - wei yu taiwan beibu - wei sanxinggong xi de zhiliu - wei yu xinzhu shi xiangshan qu zhongbu -
+dev-s110	2007 年 5 月 3 日 ， 中 石油 高调 宣称 冀东 南堡 油田 油气 总 储量 为 10.2亿 吨 ， 探明 储量 4.05亿 吨 ， 约 为 30亿 桶 ， 媒体 称 之 为 “ 40多 年 来 中国 石油 勘探 最 激动 人心 的 发现 ” 。	- nian - yue - ri - zhong shiyou gaodiao xuancheng - nanbao youtian youqi zong chuliang wei - dun - tanming chuliang - dun - yue wei - tong - meiti cheng zhi wei - - nian lai zhongguo shiyou kantan zui jidong renxin de faxian - -
+dev-s111	“ 文化 大 革命 ” 中 各级 教育 行政 机构 陷入 瘫痪 ， 1978 年 后 恢复 发展 。	- wenhua da geming - zhong geji jiaoyu xingzheng jigou xianru - - - nian hou huifu fazhan -
+dev-s112	“ 南曲 戏文 ” 跟 宋 金 “ 北曲 杂剧 ” 有 很大 不同 ， 它 在 表演 的 体制 与 结构 上 都 要 比 杂剧 来 得 自由 ， 可以 根据 剧情 需要 作 不同 选择 ， 具备 了 戏剧 的 特征 。	- nanqu xiwen - gen - jin - beiqu zaju - you henda butong - ta zai biaoyan de tizhi yu jiegou shang dou yao bi zaju lai de ziyou - keyi genju juqing xuyao zuo butong xuanze - jubei le xiju de tezheng -
+dev-s113	元朝 末年 发展 到 巅峰 ， 明 中叶 后 逐渐 被 新兴 的 昆山 腔 所 替代 ， 并 演化 为 明 清 的 主要 戏剧 ---- 传奇 。	yuanchao monian fazhan dao - - ming zhongye hou zhujian bei xinxing de kunshan qiang suo tidai - bing yanhua wei ming qing de zhuyao xiju - chuanqi -
+dev-s114	理学 家 朱 熹 任 漳州 知府 时 ， 也 曾 禁止 当地 戏曲 演出 。	lixue jia - - ren - zhifu shi - ye ceng jinzhi dangde xiqu yanchu -
+dev-s115	特殊 的 地理 位置 ， 使 本区 成 为 南投 市区 与 中兴 新村 来往 通道 ， 也是 中寮 乡 北部 对外 主要 孔道 。	teshu de deli weizhi - shi benqu cheng wei nantou shiqu yu zhongxing xincun laiwang tongdao - yeshi - xiang beibu duiwai zhuyao kongdao -
+dev-s116	1946 年 制 的 宪法 规定 无论 共和 国 彼此 人口 与 经济 地位 ， 代表 人数 皆 相同 ， 因 此 可 视 为 南 联邦 以 齐头 式 平等 的 权力 保障 与 联邦 制 政体 来 解决 民族 问题 的 选择 。	- nian zhi de xianfa guiding wulun gonghe guo bici renkou yu jingji dewei - daibiao renshu jie xiangtong - yin ci ke shi wei nan lianbang yi qitou shi pingdeng de quanli baozhang yu lianbang zhi zhengti lai jiejue minzu wenti de xuanze -
+dev-s117	地方 政府 官员 也 不 再 由 中央 指派 ， 而 改 由 地方 选出 ， 连 联邦 中央 人员 也是 由 地方 派 代表 所 组成 ， 使得 其 只 对 选区 负责 ， 不会 去 考量 整体 联邦 之 利益 ， 使得 各区 的 地方 主义 逐渐 增长 。	defang zhengfu guanyuan ye bu zai you zhongyang zhipai - 'er gai you defang xuanchu - lian lianbang zhongyang renyuan yeshi you defang pai daibiao suo zucheng - shide qi zhi dui xuanqu fuze - buhui qu kaoliang zhengti lianbang zhi liyi - shide gequ de defang zhuyi zhujian zengzhang -
+dev-s118	战争 结束 时 ， 狄托 下令 所有 超过 27 岁 的 士兵 复员 ， 将 军队 规模 缩编 为 一半 ， 并 按照 苏联 模式 组成 新军 ， 在 南斯拉夫 的 观点 中 ， 苏联 红军 不仅 是 最 优秀 的 ， 更 重要 的 是 ， 它 是 一 支 “ 社会 主义 的 军队 ” 。	zhanzheng jieshu shi - - xialing suoyou chaoguo - sui de shibing fuyuan - jiang jundui guimo suobian wei yiban - bing 'anzhao sulian moshi zucheng xinjun - zai nansilafu de guandian zhong - sulian hongjun bujin shi zui youxiu de - geng zhongyao de shi - ta shi yi zhi - shehui zhuyi de jundui - -
+dev-s119	《 南极 条约 》 于 1959 年 12 月 1 日 ， 由 12 个 国家 签订 ， 并 在 1961 年 6 月 23 日 正式 执行 ， 迄今 已 有 50 国 签署 。	- nanji tiaoyue - yu - nian - yue - ri - you - ge guojia qianding - bing zai - nian - yue - ri zhengshi zhixing - - yi you - guo qianshu -
+dev-s120	从 坠落 的 时间 ， 或是 居住 在 地球 的 时间 ， 陨石 还 可以 提供 更多 研究 南极 冰层 环境 的 有用 资讯 。	cong zhuiluo de shijian - huoshi juzhu zai deqiu de shijian - - hai keyi tigong gengduo yanjiu nanji bingceng huanjing de youyong zixun -
+dev-s121	2009 年 5 月 ， 国务 院 批复 同意 ， 撤销 南汇 区 ， 将 其 行政 区域 整体 并入 浦东 新区 。	- nian - yue - guowu yuan pifu tongyi - chexiao nanhui qu - jiang qi xingzheng quyu zhengti bingru - xinqu -
+dev-s122	2007 年 ， 南洋 商业 银行 转换 新 形象 ， 以往 是 红色 底 ， 写上 中 英 文 全名 的 招牌 ， 之后 更换 为 和 该 公司 网页 相同 的 标志 ， 标志 后 先 写 英 文 缩写 ， 再 写 中 文 全名 。	- nian - nanyang shangye yinxing zhuanhuan xin xingxiang - yiwang shi hongse di - xieshang zhong ying wen quanming de zhaopai - zhihou genghuan wei he gai gongsi wangye xiangtong de biaozhi - biaozhi hou xian xie ying wen suoxie - zai xie zhong wen quanming -
+dev-s123	2009 年 8 月 1 日 接收 原 中银 香港 于 中国 内地 业务 ， 使 分行 及 支行 达 11 家 及 7 家 。	- nian - yue - ri jieshou yuan zhongyin xianggang yu zhongguo neide yewu - shi fenxing ji zhixing da - jia ji - jia -
+dev-s124	南洋 大学 ， 是 位 于 上海 的 一 所 大学 。	nanyang daxue - shi wei yu shanghai de yi suo daxue -
+dev-s125	早 在 40 至 50 年代 ， 许多 中国 大陆 的 华 人 远涉重洋 ， 南下 谋生 。	zao zai - zhi - niandai - xuduo zhongguo dalu de hua ren yuanshezhongyang - nanxia mousheng -
+dev-s126	研讨 会 和 讲座 可以 享用 多 媒体 演示 、 视频 会议 和 同时 由 数 个 不同 地点 的 通讯 的 设备 的 支持 。	yantao hui he jiangzuo keyi xiangyong duo meiti yanshi - shipin huiyi he tongshi you shu ge butong dedian de tongxun de shebei de zhichi -
+dev-s127	2005 年 ， 南洋 酒店 进行 了 大 规模 的 装修 工程 。	- nian - nanyang jiudian jinxing le da guimo de zhuangxiu gongcheng -
+dev-s128	大殿 原 为 明代 建筑 ， 在 文化 大 革命 期间 被 毁 ， 1989 年 重建 。	dadian yuan wei mingdai jianzhu - zai wenhua da geming qijian bei hui - - nian zhongjian -
+dev-s129	山上 有 一 座 小 亭 ， 名 为 浴日 亭 ， 是 观望 海上 日出 之 地 。	shanshang you yi zuo xiao ting - ming wei - ting - shi guanwang haishang richu zhi de -
+dev-s130	南调 是 台铁 纵贯 线 因应 铁路 电气 化 所 兴建 的 客车 调车 场 ， 1974 年 10 月 动工 、 1977 年 12 月 17 日 启用 。	nandiao shi taitie zongguan xian yinying tielu dianqi hua suo xingjian de keche diaoche chang - - nian - yue donggong - - nian - yue - ri qiyong -
+dev-s131	场内 设有 电力 机车 检修 厂 设备 、 洗车 台 ， 以及 包含 台北 机务 段 、 台北 检车 段 、 餐旅 服务 总所 等 单位 的 综合 办公 大楼 。	changnei sheyou dianli jiche jianxiu chang shebei - xiche tai - yiji baohan taibei jiwu duan - taibei jianche duan - canlv fuwu zongsuo deng danwei de zonghe bangong dalou -
+dev-s132	中国 境内 流域 面积 3354.7 平方公里 。	zhongguo jingnei liuyu mianji - pingfanggongli -
+dev-s133	部分 特色 单位 更 另有 平台 、 天台 ， 甚至 设有 私人 游泳 池 。	bufen tese danwei geng lingyou pingtai - tiantai - shenzhi sheyou siren youyong chi -
+dev-s134	1923 年 ， 学校 又 更名 为 国 立 北京 航空 学校 ， 隶属 于 由 航空 事务 处 扩组 而 成 的 航空 署 。	- nian - xuexiao you gengming wei guo li beijing hangkong xuexiao - lishu yu you hangkong shiwu chu kuozu 'er cheng de hangkong shu -
+dev-s135	同年 9 月 ， 南苑 航空 学校 正式 开学 ， 秦 国镛 任 首任 校长 ， 王 鄂 任 教育 长 ， 厉 汝燕 任 飞行 主任 教官 。	tongnian - yue - - hangkong xuexiao zhengshi kaixue - - - ren shouren xiaozhang - wang - ren jiaoyu zhang - li - ren feixing zhuren jiaoguan -
+dev-s136	梵 语 jambu ， 为 树名 ， 即 阎浮树 ， 是 一 种 生长 在 印度 南方 的 大型 乔木 。	- yu - - wei shuming - ji - - shi yi zhong shengzhang zai yindu nanfang de daxing - -
+dev-s137	2008 年 11 月 ， 南车 四方 机车 车辆 股份 获 国家 发改委 批准 ， 设立 “ 高速 列车 系统 集成 国家 工程 实验 室 ” ， 主力 建设 包含 高速 列车 系统 集成 、 转向 架 综合 、 电磁 兼容 综合 、 车体 综合 和 环境 综合 等 研发 试验 设施 的 高速 列车 研发 实验 基地 。。	- nian - yue - nanche sifang jiche cheliang gufen huo guojia fagaiwei pizhun - sheli - gaosu lieche xitong jicheng guojia gongcheng shiyan shi - - zhuli jianshe baohan gaosu lieche xitong jicheng - zhuanxiang jia zonghe - dianci jianrong zonghe - cheti zonghe he huanjing zonghe deng yanfa shiyan sheshi de gaosu lieche yanfa shiyan jide -
+dev-s138	另外 ， 罗马 教廷 于 1844 年 在 靳岗 设立 的 天主 教 南阳 教区 ， 曾 长期 掌管 河南 全省 的 教务 ， 法国 人 安巴都 为 首任 主教 ， 现 存有 靳岗 天主 教 堂 。	lingwai - luoma jiaoting yu - nian zai - sheli de tianzhu jiao nanyang jiaoqu - ceng zhangqi zhangguan henan quansheng de jiaowu - faguo ren 'anbadou wei shouren zhujiao - xian cunyou - tianzhu jiao tang -
+dev-s139	希比拉 任命 托尔托萨 主教 巴塞洛缪 为 市政 官 。	xibila renming tuo'ertuosa zhujiao - wei shizheng guan -
+dev-s140	2011 年 10 月 ， 公司 决定 退出 出口 市场 ， 为 减少 50% 的 产能 ， 工厂 关闭 了 位 于 肯布兰 两 个 高炉 之 一 的 第6 号 高炉 。	- nian - yue - gongsi jueding tuichu chukou shichang - wei jianshao - de channeng - gongchang guanbi le wei yu kenbulan liang ge gaolu zhi yi de - hao gaolu -
+dev-s141	总 面积 55 平方公里 ， 人口 2388 人 ， 人口 密度 43.4 人 / 平方公里 （ 2009 年 ） 。	zong mianji - pingfanggongli - renkou - ren - renkou midu - ren - pingfanggongli - - nian - -
+dev-s142	交战 后 ， 一切 如 诸葛 亮 所 安排 般 发生 。	jiaozhan hou - yiqie ru - liang suo 'anpai ban fasheng -
+dev-s143	博杰普尔 语 也 在 盖亚那 、 苏利南 、 斐济 、 特立尼达 和 多巴哥 、 模里西斯 使用 ， 可以 说成 在 世界 多 个 州份 均 有 人 使用 。	bojiepu'er yu ye zai gaiyana - sulinan - - - telinida he duobage - molixisi shiyong - keyi shuocheng zai shijie duo ge zhoufen jun you ren shiyong -
+dev-s144	1400 年 的 庆典 吸引 了 许多 法国 人 。	- nian de qingdian xiyin le xuduo faguo ren -
+dev-s145	近年 来 ， 肯亚 女子 长 距离 田径 项目 也 开始 崭露头角 ， 而 这些 女 运动 员 们 也 多 为 卡伦金 人 。	jinnian lai - kenya nvzi zhang juli tianjing xiangmu ye kaishi zhanlutoujiao - 'er zhexie nv yundong yuan men ye duo wei kalunjin ren -
+dev-s146	建设 该 中心 的 目的 是 给 本州 制药 企业 ， GMP 工厂 提供 合格 的 人员 资源 。	jianshe gai zhongxin de mude shi gei benzhou zhiyao qiye - - gongchang tigong hege de renyuan ziyuan -
+dev-s147	施米特 于 1888 年 生 于 威斯特伐里亚 普勒腾贝格 的 一 个 天主 教 家庭 。	shimite yu - nian sheng yu weisitefaliya puleitengbeige de yi ge tianzhu jiao jiating -
+dev-s148	理察 在 小 时候 就 对 音乐 很 有 兴趣 ， 并且 被 培养 为 钢琴 奇才 。	licha zai xiao shihou jiu dui yinle hen you xingqu - bingqie bei peiyang wei gangqin qicai -
+dev-s149	他 的 统治 时间 是 从 约 1388 年 至 1420 年 ， 其中 从 1400 年 至 1405 年 他 的 统治 被 帖木儿 帝国 中断 。	ta de tongzhi shijian shi cong yue - nian zhi - nian - qizhong cong - nian zhi - nian ta de tongzhi bei - diguo zhongduan -
+dev-s150	苏联 本来 曾 想 再 分设 一 种 1134A 和 一 种 1134B 反潜 舰 ， 也 曾 想 将 反潜 的 任务 都 交给 1124 型 小型 反潜 舰 ， 但是 发现 小型 舰 适应 不 了 远海 任务 于是 还是 发展 了 大型 反潜 舰 。	sulian benlai ceng xiang zai fenshe yi zhong - he yi zhong - fanqian jian - ye ceng xiang jiang fanqian de renwu dou jiaogei - xing xiaoxing fanqian jian - danshi faxian xiaoxing jian shiying bu le yuanhai renwu yushi haishi fazhan le daxing fanqian jian -
+dev-s151	卡拉 胶 是 食品 添加 剂 的 一 种 。	kala jiao shi shipin tianjia ji de yi zhong -
+dev-s152	他 生 于 第三 纪元 1259 年 ， 战死 于 1447 年 ， 享年 188 岁 。	ta sheng yu disan jiyuan - nian - zhansi yu - nian - xiangnian - sui -
+dev-s153	卡斯科奎姆 河 （ Kuskokwim River ） 是 美国 阿拉斯加 州 南部 的 一 条 河流 。	- he - - - - shi meiguo 'alasijia zhou nanbu de yi tiao heliu -
+dev-s154	他 的 哥哥 洛马纳 · 卢阿卢阿 亦 曾 效力 纽卡素 。	ta de gege luomana - - yi ceng xiaoli niukasu -
+dev-s155	1914 年 她 的 父母 离婚 ， 母亲 带 着 三 个 孩子 来到 了 洛杉矶 。	- nian ta de fumu lihun - muqin dai zhe san ge haizi laidao le - -
+dev-s156	她 是 三 个 孩子 中 最小 的 ， 还 有 两 个 哥哥 。	ta shi san ge haizi zhong zuixiao de - hai you liang ge gege -
+dev-s157	他 也是 西西里 国王 （ 称 卡洛 二世 ） 和 那不勒斯 国王 （ 称 卡洛 五世 ） ， 勃艮第 伯爵 （ 1665 年 - 1678 年 ） 、 夏洛莱 伯爵 （ 1665 年 - 1684 年 ） 。	ta yeshi xixili guowang - cheng kaluo 'ershi - he nabuleisi guowang - cheng kaluo wushi - - - bojue - - nian - - nian - - - bojue - - nian - - nian - -
+dev-s158	利奥波德 一世 与 玛格丽塔 只 有 一 个 女儿 ： 玛利亚 · 安东妮娅 ， 她 就是 巴伐利亚 的 约瑟夫 · 斐迪南 亲王 之 母 。	li'aobode yishi yu magelita zhi you yi ge nvr - maliya - - - ta jiushi bafaliya de - - - qinwang zhi mu -
+dev-s159	1970 年 因为 他 对 维也纳 音乐 贡献 卓著 而 荣获 金牌 大 奖章 ， 并 享受 奥地利 音乐 总 监督 的 殊荣 。	- nian yinwei ta dui weiyena yinle gongxian - 'er ronghuo jinpai da jiangzhang - bing xiangshou 'aodeli yinle zong jiandu de shurong -
+dev-s160	但 人们 经常 将 这 两 个 族群 有 紧密 的 联系 ， 但 实际 上 两 者 讲 的 是 不同 的 语言 。	dan renmen jingchang jiang zhe liang ge zuqun you jinmi de lianxi - dan shiji shang liang zhe jiang de shi butong de yuyan -
+dev-s161	2005 年 球场 曾 遭受 洪水 淹浸 。	- nian qiuchang ceng zaoshou hongshui yanjin -
+dev-s162	卡莱尔 是 拥有 简洁 而 历史 意义 重大 的 城市 ， 该地 有 一 座 城堡 、 博物 馆 、 大 教堂 以及 不 完整 的 城墙 。	- shi yongyou jianjie 'er lishi yiyi zhongda de chengshi - gaide you yi zuo chengbao - bowu guan - da jiaotang yiji bu wanzheng de chengqiang -
+dev-s163	而 丘吉尔 则 同意 扩大 在 缅甸 的 军事 行动 以 稳固 蒋 介石 在 中国 的 地位 。	'er qiuji'er ze tongyi kuoda zai - de junshi xingdong yi wengu - jieshi zai zhongguo de dewei -
+dev-s164	这 类 动画 较多 以 手 绘 的 平面 图片 进行 拍摄 ， 通常 具有 连续 或 单元 剧情 ， 且 大 部份 是 以 孩童 为 主要 受众 的 动画 作品 。	zhe lei donghua jiaoduo yi shou hui de pingmian tupian jinxing paishe - tongchang juyou lianxu huo danyuan juqing - qie da bufen shi yi haitong wei zhuyao shouzhong de donghua zuopin -
+dev-s165	从 历史 记载 上 看 ， 回到 罗马 的 卡里努斯 ， 出手 阔绰 ， 举办 了 盛大 的 赛会 等 活动 。	cong lishi jizai shang kan - huidao luoma de kalinusi - chushou - - juban le shengda de saihui deng huodong -
+dev-s166	除 了 他 的 眼罩 ， 贾霸 最 出名 的 就是 他 的 大 勾手 投篮 ， 其他 球员 几乎 很难 防守 其 勾手 ， 他 也 因 此 被 称 为 “ 天勾 贾霸 ” 。	chu le ta de yanzhao - - zui chuming de jiushi ta de da goushou toulan - qita qiuyuan jihu hennan fangshou qi goushou - ta ye yin ci bei cheng wei - tiangou - - -
+dev-s167	10 月 18 日 ， 孙 中山 改任 黄 复生 、 卢 师谛 为 四川 靖国 联军 总 司令 、 副 司令 ， 石 青阳 为 川北 招讨 使 ， 并 电嘱 他们 同 唐 继尧 合作 。	- yue - ri - sun zhongshan gairen huang fusheng - - - wei sichuan - lianjun zong siling - fu siling - shi qingyang wei chuanbei zhaotao shi - bing dianzhu tamen tong tang - hezuo -
+dev-s168	1917 年 8 月 ， 孙 中山 成立 护法 军 政府 ， 任 大 元帅 。	- nian - yue - sun zhongshan chengli hufa jun zhengfu - ren da yuanshuai -
+dev-s169	桥 东头 则 立有 乾隆 帝 题写 的 “ 卢沟 晓月 ” 碑 。	qiao dongtou ze liyou - di tixie de - - xiaoyue - bei -
+dev-s170	总 面积 8 平方公里 ， 总 人口 128 人 （ 2001 年 ） ， 人口 密度 16 人 / 平方公里 。	zong mianji - pingfanggongli - zong renkou - ren - - nian - - renkou midu - ren - pingfanggongli -
+dev-s171	后来 印刷 的 范围 扩大 到 其他 经典 。	houlai yinshua de fanwei kuoda dao qita jingdian -
+dev-s172	印度 是 世界 上 产妇 死亡 率 最高 的 国家 ， 这 和 印度 代孕 产业 的 发展 不 无 关系 。	yindu shi shijie shang chanfu siwang lv zuigao de guojia - zhe he yindu - chanye de fazhan bu wu guanxi -
+dev-s173	东 欧 ， 包括 乌克兰 、 立陶宛 和 白俄罗斯 等 东 欧 国家 一些 生活 艰难 的 女性 通过 出售 卵子 维生 。	dong 'ou - baokuo wukelan - - he bai'eluosi deng dong 'ou guojia yixie shenghuo jiannan de nvxing tongguo chushou luanzi weisheng -
+dev-s174	选择 婴儿 性别 在 印度 属 于 违法 。	xuanze yingr xingbie zai yindu shu yu weifa -
+dev-s175	印戒 细胞 癌 可以 通过 免疫 组织 化学 进行 分类 。	yinjie xibao 'ai keyi tongguo mianyi zuzhi huaxue jinxing fenlei -
+dev-s176	法国 地质 学家 Gromaget （ 1934 ） 在 研究 越南 的 地层 时 ， 首次 提出 印 支 运动 的 概念 。	faguo dezhi xuejia - - - - zai yanjiu yuenan de deceng shi - shouci tichu yin zhi yundong de gainian -
+dev-s177	随后 ， 数 个 铁路 公司 将 其 网路 扩展 到 印第安 纳波利斯 ， 并 修筑 了 多 个 车站 。	suihou - shu ge tielu gongsi jiang qi wanglu kuozhan dao yindi'an nabolisi - bing xiuzhu le duo ge chezhan -
+dev-s178	教学 管理 中 ， 以 深化 课堂 教学 改革 、 转变 教学 方式 、 打造 高效 课堂 为 核心 ， 不断 提高 教学 效率 和 教学 效益 。	jiaoxue guanli zhong - yi shenhua ketang jiaoxue gaige - zhuanbian jiaoxue fangshi - dazao gaoxiao ketang wei hexin - buduan tigao jiaoxue xiaolv he jiaoxue xiaoyi -
+dev-s179	上述 款项 可 维持 本 优惠 4 个 月 ， 另加 2012 年 优惠 余额 可 维持 优惠 再 多 5 个 月 ， 共 可 维持 优惠 9 个 月 ， 至 2014 年 3 月 31 日 。	shangshu kuanxiang ke weichi ben - - ge yue - lingjia - nian - yu'e ke weichi - zai duo - ge yue - gong ke weichi - - ge yue - zhi - nian - yue - ri -
+dev-s180	优惠 期 内 ， 乘客 乘坐 港铁 （ 重铁 路线 ， 机场 快线 及 东铁 线 头等 除外 ） 、 轻铁 或者 港铁 巴士 ， 每 第二 程 即 获 九折 优惠 。	- qi nei - chengke chengzuo gangtie - zhongtie luxian - jichang kuaixian ji dongtie xian toudeng chuwai - - qingtie huozhe gangtie bashi - mei di'er cheng ji huo jiuzhe - -
+dev-s181	港铁 公司 营运 的 服务 当中 ， 如果 有 31 分钟 或 以上 的 延误 ， 而 延误 是 因为 港铁 营运 过程 所 导致 ， 港铁 公司 需 拨出 款项 ， 透过 本 优惠 回馈 乘客 。	gangtie gongsi yingyun de fuwu dangzhong - ruguo you - fenzhong huo yishang de yanwu - 'er yanwu shi yinwei gangtie yingyun guocheng suo daozhi - gangtie gongsi xu bochu kuanxiang - touguo ben - - chengke -
+dev-s182	卷花丹 属 （ 学名 ： Scorpiothyrsus ） 是 野牡丹 科 下 的 一 个 属 ， 为 直立 亚 灌木 植物 。	juanhuadan shu - xueming - - - shi yemudan ke xia de yi ge shu - wei zhili ya guanmu zhiwu -
+dev-s183	铁路 网 和 公路 隧道 位 于 抬高 的 拉德芳斯 广场 下方 。	tielu wang he gonglu suidao wei yu taigao de - guangchang xiafang -
+dev-s184	原驼 是 南 美 洲 最大 的 野生 哺乳 动物 之 一 。	yuantuo shi nan mei zhou zuida de yesheng buru dongwu zhi yi -
+dev-s185	它们 只 会 从 仙人掌 中 吸取 养份 。	tamen zhi hui cong xianrenzhang zhong xiqu yangfen -
+dev-s186	这 五 篇 散文 与 在 北京 创作 的 另 五 篇 散文 就 构成 了 《 朝 花 夕 拾 》 的 全部 。	zhe wu pian sanwen yu zai beijing chuangzuo de ling wu pian sanwen jiu goucheng le - zhao hua xi shi - de quanbu -
+dev-s187	2011 年 厦门 高崎 国际 机场 年 旅客 吞吐 量 突破 1575万 人次 ， 列 世界 百 强 机场 第93 位 ； 旅客 吞吐 量 列 国内 民航 机场 第11 位 ， 货邮 吞吐 量 列 国内 民航 机场 第9 位 。	- nian shamen gaoqi guoji jichang nian lvke tuntu liang tupo - renci - lie shijie bai qiang jichang - wei - lvke tuntu liang lie guonei minhang jichang - wei - huoyou tuntu liang lie guonei minhang jichang - wei -
+dev-s188	世界 三 大 观赏 树 厦门 园林 植物 园 种植 有 世界 三 大 观赏 树 ： 中国金钱松 ， 日本金松 ， 日本南洋杉	shijie san da guanshang shu shamen yuanlin zhiwu yuan zhongzhi you shijie san da guanshang shu - zhongguojinqiansong - ribenjinsong - ribennanyangshan
+dev-s189	厦门 港 是 中国 沿海 主要 港口 之 一 ， 是 中国 综合 运输 体系 的 重要 枢纽 、 集装 箱 运输 干线 港 、 东南 沿海 的 区域 性 枢纽 港口 、 对 台 航运 主要 口岸 。	shamen gang shi zhongguo yanhai zhuyao gangkou zhi yi - shi zhongguo zonghe yunshu tixi de zhongyao shuniu - jizhuang xiang yunshu ganxian gang - dongnan yanhai de quyu xing shuniu gangkou - dui tai hangyun zhuyao kou'an -
+dev-s190	此外 ， 本人 十分 善长 游戏 ， 因 此 作品 中 常 见到 这样 的 题材 。	ciwai - benren shifen shanzhang youxi - yin ci zuopin zhong chang jiandao zheyang de ticai -
+dev-s191	1994 年 3 月 13 日 ， 612 与 722 线 合并 成 720 线 （ 友爱 至 天瑞 ） ， 自 此 720 及 506 线 同时 以 本站 为 终点 站 。	- nian - yue - ri - - yu - xian hebing cheng - xian - you'ai zhi tianrui - - zi ci - ji - xian tongshi yi benzhan wei zhongdian zhan -
+dev-s192	目前 ， 友邦 保险 在 中国 大陆 的 业务 范围 已经 扩展 到 北京 市 、 广东 省 、 江苏 省 、 深圳 市 。	muqian - youbang baoxian zai zhongguo dalu de yewu fanwei yijing kuozhan dao beijing shi - guangdong sheng - jiangsu sheng - - shi -
+dev-s193	双井 站 位 于 北京 市 朝阳 区 ， 是 北京 地铁 10 号 线 和 在建 的 7 号 线 的 一 个 换乘 车站 。	shuangjing zhan wei yu beijing shi chaoyang qu - shi beijing detie - hao xian he zaijian de - hao xian de yi ge huancheng chezhan -
+dev-s194	现存 的 双吉 寺 建筑 为 明朝 建筑 ， 整体 坐北 朝南 。	xiancun de shuangji si jianzhu wei mingchao jianzhu - zhengti zuobei chaonan -
+dev-s195	由 新加坡 著名 电视 演员 郑 惠玉 （ 饰演 洛 其芳 ） 和 李 南星 （ 饰演 言 飞 ） 担纲 主演 。	you xinjiapo zheming dianshi yanyuan zheng - - shiyan luo - - he li nanxing - shiyan yan fei - dangang zhuyan -
+dev-s196	身体 细长 而 扁平 ， 白色 或 黄色 ， 没有 眼睛 ， 尾部 具有 一 对 尾须 或 尾铗 ， 触角 长 ， 如 念珠 状 。	shenti xizhang 'er bianping - baise huo huangse - meiyou yanjing - weibu juyou yi dui weixu huo - - chujiao zhang - ru nianzhu zhuang -
+dev-s197	东邻 湘潭 、 衡山 ， 南接 衡阳 ， 西毗 邵东 、 涟源 ， 北界 娄底 、 湘乡 。	donglin - - hengshan - nanjie hengyang - - - - - - beijie - - - -
+dev-s198	而 驯养 的 双峰驼 是 无法 喝 咸水 的 。	'er - de shuangfengtuo shi wufa he xianshui de -
+dev-s199	双峰驼 因 其 耐寒 ， 耐旱 和 对 高 海拔 地区 的 适应 力 而 于 中 亚 长期 驯养 作 驮畜 ， 例如 丝绸 之 路 的 骆驼 商队 。	shuangfengtuo yin qi naihan - naihan he dui gao haiba dequ de shiying li 'er yu zhong ya zhangqi - zuo tuochu - liru sichou zhi lu de luotuo shangdui -
+dev-s200	所以 罗 式 几何 中 的 一些 几何 事实 没有 像 欧 式 几何 那样 容易 被 接受 。	suoyi luo shi jihe zhong de yixie jihe shishi meiyou xiang 'ou shi jihe nayang rongyi bei jieshou -
+dev-s201	实际 上 的 双 筒 望远 镜 当然 多少 有些 误差 。	shiji shang de shuang tong wangyuan jing dangran duoshao youxie wucha -
+dev-s202	然而 ， 更多 的 “ 盖梯尔 式 ” 的 反例 被 制造 出来 ， 使得 附加 了 各种 额外 要求 的 JTB 理论 仍然 无法 准确 地 描述 “ 知道 ” 这 个 概念 。	ran'er - gengduo de - gaiti'er shi - de fanli bei zhizao chulai - shide fujia le gezhong 'ewai yaoqiu de - lilun rengran wufa zhunque de miaoshu - zhidao - zhe ge gainian -
+dev-s203	当 证明 这样 的 数学 猜想 遇到 困难 时 ， 数学 家 会 趋向 于 寻找 一 个 反例 ， 以 说明 这 个 猜想 是 错误 的 。	dang zhengming zheyang de shuxue caixiang yudao kunnan shi - shuxue jia hui quxiang yu xunzhao yi ge fanli - yi shuoming zhe ge caixiang shi cuowu de -
+dev-s204	于是 罗马 的 异端 裁判 所 成立 ， 由 罗马 教廷 控制 。	yushi luoma de yiduan caipan suo chengli - you luoma jiaoting kongzhi -
+dev-s205	异端 裁判 所 的 正式 名称 为 “ 最高 宗教 法庭 ” ， 其 目的 在 于 抑制 异端 的 兴起 ， 防止 教会 的 分裂 。	yiduan caipan suo de zhengshi mingcheng wei - zuigao zongjiao fating - - qi mude zai yu yizhi yiduan de xingqi - fangzhi jiaohui de fenlie -
+dev-s206	但 这 个 联盟 在 1797 年 因 联军 被 拿破仑 所 率领 的 法国 意大利 方面 军 打败 ， 最后 两 方 议和 ， 联盟 瓦解 。	dan zhe ge lianmeng zai - nian yin lianjun bei - suo lvling de faguo yidali fangmian jun dabai - zuihou liang fang yihe - lianmeng wajie -
+dev-s207	所以 ， 有关 成年 人 及 老年 人 心理 发展 的 研究 开始 如 雨后春笋 的 发表 。	suoyi - youguan chengnian ren ji laonian ren xinli fazhan de yanjiu kaishi ru - de fabiao -
+dev-s208	渔业 和 工业 也 有 重要 的 地位 。	yuye he gongye ye you zhongyao de dewei -
+dev-s209	世界 上 ， 只有 日本 宣布 实行 免费 的 中等 教育 及 高等 教育 。	shijie shang - zhiyou riben xuanbu shixing mianfei de zhongdeng jiaoyu ji gaodeng jiaoyu -
+dev-s210	十九 世纪 的 自由 思想 家 们 指出 ， 在 教育 范畴 内 的 过多 的 国家 干预 是 有 危险 的 ， 这些 危险 体现 在 依靠 国家 干预 来 削弱 教会 的 控制 以及 从 家长 手中 夺回 对 其 子女 的 教育 权 。	shijiu shiji de ziyou sixiang jia men zhichu - zai jiaoyu - nei de guoduo de guojia ganyu shi you weixian de - zhexie weixian tixian zai yikao guojia ganyu lai xueruo jiaohui de kongzhi yiji cong jiazhang shouzhong duohui dui qi zinv de jiaoyu quan -
+dev-s211	按照 传统 ， 家长 承担 着 对 其 子女 进行 教育 的 责任 ， 然而 考虑 到 教育 系统 的 风险 ， 家长 在 这 其中 的 角色 被 削弱 了 。	'anzhao chuantong - jiazhang chengdan zhe dui qi zinv jinxing jiaoyu de zeren - ran'er kaolv dao jiaoyu xitong de fengxian - jiazhang zai zhe qizhong de jiaose bei xueruo le -
+dev-s212	在 指令 式 编程 语言 中 ， 同样 的 行为 用 常量 来 表达 ， 它 和 通常 的 变数 存在 反差 。	zai zhiling shi biancheng yuyan zhong - tongyang de xingwei yong changliang lai biaoda - ta he tongchang de bianshu cunzai fancha -
+dev-s213	5 月 26 日 ， 叙利亚 自由 军 在 107 处 作战 。	- yue - ri - xuliya ziyou jun zai - chu zuozhan -
+dev-s214	婴儿 和 儿童 的 发育 遵循 一定 的 规律 。	yingr he rtong de fayu zunxun yiding de guilv -
+dev-s215	顾名思义 ， 发育 性 口吃 是 一 种 发育 性 的 疾病 。	gumingsiyi - fayu xing kouchi shi yi zhong fayu xing de jibing -
+dev-s216	10 月 15 日 ， 解放 军 渡海 发动 厦门 战役 ， 先 佯攻 鼓浪 屿 ， 成功 吸引 国军 注意 力 ， 造成 国军 判断 失误 。	- yue - ri - jiefang jun duhai fadong shamen zhanyi - xian - gulang yu - chenggong xiyin guojun zhuyi li - zaocheng guojun panduan shiwu -
+dev-s217	1949 年 6 月 以前 ， 国军 根本 未 在 金门 岛 上 设防 。	- nian - yue yiqian - guojun genben wei zai jinmen dao shang shefang -
+dev-s218	到 6 月 中旬 ， 国军 厦门 要塞 司令 部 才 成立 金门 要塞 总台 ， 这 才 开始 构筑 岛上 工事 ， 铺设 通信 线路 。	dao - yue zhongxun - guojun shamen yaosai siling bu cai chengli jinmen yaosai zongtai - zhe cai kaishi gouzhu daoshang gongshi - pushe tongxin xianlu -
+dev-s219	解放 军 迅速 夺取 了 闽北 、 闽南 ， 但 缺乏 海战 经验 ， 且 无 海 、 空军 掩护 作战 。	jiefang jun xunsu duoqu le - - - - dan quefa haizhan jingyan - qie wu hai - kongjun yanhu zuozhan -
+dev-s220	古 巨基 于 2006 年度 得到 四 台 联颁 音乐 大奖 歌曲 大奖 成 为 继 陈 慧琳 之后 连续 夺得 最多 次 歌曲 奖 的 歌手 。	gu juji yu - niandu dedao si tai lianban yinle dajiang gequ dajiang cheng wei ji chen - zhihou lianxu duode zuiduo ci gequ jiang de geshou -
+dev-s221	亚历山大 先后 在 格拉尼库斯 河 和 伊苏斯 击败 波斯 军队 ， 从 波斯 人 手中 夺取 了 叙利亚 和 埃及 。	yalishanda xianhou zai gelanikusi he he yisusi jibai bosi jundui - cong bosi ren shouzhong duoqu le xuliya he 'aiji -
+dev-s222	值得 一提 的 是 ， 当时 的 夫妻 年龄 结构 也 大约 是 这样 的 组成 模式 ， 即 30 岁 左右 的 丈夫 与 10几 岁 妻子 的 组合 。	zhide yiti de shi - dangshi de fuqi nianling jiegou ye dayue shi zheyang de zucheng moshi - ji - sui zuoyou de zhangfu yu - sui qizi de zuhe -
+dev-s223	因为 对 平民 阶级 的 男子 而 言 ， 贵族 的 那 套 追求 方法 太 不切实际 ， 而 男妓 的 存在 则 可以 满足 他们 对 少年 的 爱慕 。	yinwei dui pingmin jieji de nanzi 'er yan - guizu de na tao zhuiqiu fangfa tai buqieshiji - 'er - de cunzai ze keyi manzu tamen dui shaonian de 'aimu -
+dev-s224	公元 前 7 世纪 ， 古 希腊 社会 进 一 步 发展 ， 古 希腊 艺术 也 随 之 进步 。	gongyuan qian - shiji - gu - shehui jin yi bu fazhan - gu - yishu ye sui zhi jinbu -
+dev-s225	他 补充 道 ， 当时 斯巴达 人 还 满足 了 他 的 好奇 心 ， 向 他 展示 了 位 于 狄俄尼索斯 神庙 附近 、 她 接客 时 使用 的 房屋 。	ta buchong dao - dangshi sibada ren hai manzu le ta de haoqi xin - xiang ta zhanshi le wei yu - shenmiao fujin - ta jieke shi shiyong de fangwu -
+dev-s226	他 会 用 极细 的 线条 编织 出 物象 的 表面 和 体块 ， 以 线条 的 疏密 来 表现 物体 的 明暗 。	ta hui yong jixi de xiantiao bianzhi chu wuxiang de biaomian he tikuai - yi xiantiao de shumi lai biaoxian wuti de ming'an -
+dev-s227	其 作品 也 成 为 音乐 会 上 常见 的 曲目 ， 在 欧洲 甚至 产生 了 过热 的 现象 。	qi zuopin ye cheng wei yinle hui shang changjian de qumu - zai 'ouzhou shenzhi chansheng le guore de xianxiang -
+dev-s228	自 1960 年 起 ， 马勒 成 为 了 最常 被 录音 的 作曲 家 之 一 ， 多 位 指挥 家 录制 其 交响 曲 全集 。	zi - nian qi - malei cheng wei le zuichang bei luyin de zuoqu jia zhi yi - duo wei zhihui jia luzhi qi jiaoxiang qu quanji -
+dev-s229	全镇 辖域 总 面积 154.2 平方公里 ， 总 人口 35,190 人 （ 2000 年 人口 普查 ） ， 下辖 10 个 行政 村 、 3 个 社区 。	quanzhen xiayu zong mianji - pingfanggongli - zong renkou - ren - - nian renkou pucha - - xiaxia - ge xingzheng cun - - ge shequ -
+dev-s230	他 幼年 受 过 良好 的 教育 ， 通晓 拉丁 语 和 希腊 语 ， 能 诵 荷马 史诗 原文 ， 并 到 雅典 学 过 哲学 。	ta younian shou guo lianghao de jiaoyu - tongxiao lading yu he - yu - neng song hema shishi yuanwen - bing dao - xue guo zhexue -
+dev-s231	全诗 计 12 卷 ， 长达 近 万 行 ， 是 遵照 奥古斯都 的 旨意 创作 出来 的 。	quanshi ji - juan - zhangda jin wan xing - shi zunzhao 'aogusidou de - chuangzuo chulai de -
+dev-s232	其 散文 语言 简洁 凝练 ， 朴实无华 ， 体现 了 和 西塞罗 迥异 的 风格 。	qi sanwen yuyan jianjie ninglian - pushiwuhua - tixian le he xisailuo - de fengge -
+dev-s233	卢克莱修 （ 前 99 年 - 前 55 年 ） 生 于 共和 国 末期 ， 唯一 的 传世 之 作 《 物性 论 》 （ 一 译 《 论 自然 》 ） 共 六 卷 ， 每卷 千余 行 ， 是 一 部 哲理 诗 。	- - qian - nian - qian - nian - sheng yu gonghe guo moqi - weiyi de chuanshi zhi zuo - wuxing lun - - yi yi - lun ziran - - gong liu juan - meijuan qianyu xing - shi yi bu zheli shi -
+dev-s234	维吉尔 在 创作 《 埃涅阿斯 纪 》 的 时候 虽 有意 摹仿 荷马 史诗 ， 但 全诗 强调 使命 感 、 责任 感 ， 洋溢 着 严肃 、 哀婉 和 悲天悯人 的 情调 ， 是 典型 的 罗马 风格 。	weiji'er zai chuangzuo - - ji - de shihou sui youyi - hema shishi - dan quanshi qiangdiao shiming gan - zeren gan - - zhe yansu - - he - de qingdiao - shi dianxing de luoma fengge -
+dev-s235	水库 正常 库容 为 1202万 立方米 ， 集雨 面积 为 46 平方千米 ， 海拔 为 26.5 米 。	shuiku zhengchang kurong wei - lifangmi - jiyu mianji wei - pingfangqianmi - haiba wei - mi -
+dev-s236	这样 ， 就 可 根据 词语 的 词性 和 词语 的 组合 规律 （ 如 语法 关系 ） 等 来 断句 。	zheyang - jiu ke genju ciyu de cixing he ciyu de zuhe guilv - ru yufa guanxi - deng lai duanju -
+dev-s237	此外 ， 其他 废弃 物 、 废水 、 废气 等 都 不会 排放 。	ciwai - qita feiqi wu - feishui - feiqi deng dou buhui paifang -
+dev-s238	但是 ， 大型 水力 发电 系统 有 几 个 显著 的 社会 的 和 环境 的 缺点 ： 在 规划 水库 区 中 生活 的 人民 颠沛流离 ， 在 施工 期间 和 水库 洪水 期 释放 大量 的 二氧化碳 和 甲烷 ， 破坏 水生 的 生态 系统 和 鸟类 。	danshi - daxing shuili fadian xitong you ji ge xianzhe de shehui de he huanjing de quedian - zai guihua shuiku qu zhong shenghuo de renmin dianpeiliuli - zai shigong qijian he shuiku hongshui qi shifang daliang de 'eryanghuatan he - - pohuai shuisheng de shengtai xitong he niaolei -
+dev-s239	其次 ， 尽管 化石 燃料 技术 是 比较 成熟 的 ， 可 再生 能源 技术 正 在 迅速 被 改进 。	qici - jinguan huashi ranliao jishu shi bijiao chengshu de - ke zaisheng nengyuan jishu zheng zai xunsu bei gaijin -
+dev-s240	根据 国际 能源 署 （ IEA ） 的 一 个 在 2011 年 的 预测 ， 在 50 年 之内 ， 太阳 能 发电 站 可能 会 产生 世界 上 大 部分 电力 ， 显著 减少 对 环境 有害 的 温室 气体 的 排放 。	genju guoji nengyuan shu - - - de yi ge zai - nian de yuce - zai - nian zhinei - taiyang neng fadian zhan keneng hui chansheng shijie shang da bufen dianli - xianzhe jianshao dui huanjing youhai de wenshi qiti de paifang -
+dev-s241	问世 之初 可口可乐 的 主要 成分 主要 有 两 种 ， 分别 是 古柯碱 及 咖啡因 。	wenshi zhichu kekoukele de zhuyao chengfen zhuyao you liang zhong - fenbie shi - ji kafeiyin -
+dev-s242	此 译名 被 普遍 认为 是 最 经典 的 译名 之 一 。	ci yiming bei pubian renwei shi zui jingdian de yiming zhi yi -
+dev-s243	快乐 之 道 提倡 真实 是 相对 的 ， 这些 相对 哲学 现今 被 称 为 诡辩 ， 早 在 二千多 年 前 已 被 苏格拉底 和 他 的 弟子 否定 。	kuaile zhi dao tichang zhenshi shi xiangdui de - zhexie xiangdui zhexue xianjin bei cheng wei guibian - zao zai 'erqianduo nian qian yi bei sugeladi he ta de dizi fouding -
+dev-s244	目前 接驳 车 的 营运 业务 则是 由 大南 汽车 负责 。	muqian jiebo che de yingyun yewu zeshi you danan qiche fuze -
+dev-s245	1973 年 7 月 10 日 ， 为了 要 推展 体育 用品 的 外销 市场 ， 以 贸易 商 、 体育 用品 批发 商 、 体育 用品 制造 商 为 基础 的 台北 市 体育 用品 商业 同业 公会 应运而生 ， 胡 益兰 成 为 第一 任 理事 长 ， 李 荣淮 成 为 常务 理事 长 ， 并且 开始 针对 各国 体育 用品 发展 之 情况 进行 调查 。	- nian - yue - ri - weile yao tuizhan tiyu yongpin de waixiao shichang - yi maoyi shang - tiyu yongpin pifa shang - tiyu yongpin zhizao shang wei jichu de taibei shi tiyu yongpin shangye tongye gonghui yingyun'ersheng - hu yilan cheng wei diyi ren lishi zhang - li - cheng wei changwu lishi zhang - bingqie kaishi zhendui geguo tiyu yongpin fazhan zhi qingkuang jinxing diaocha -
+dev-s246	1976 年 ， 张 建邦 博士 出任 董事 长 。	- nian - zhang jianbang boshi churen - zhang -
+dev-s247	黄岩 路桥 机场 建 于 1987 年 ， 是 全国 第一 个 县级 民航 站 ， 2001 年 1 月 起 ， 台州 市 替代 黄岩 区 接管 该 机场 ， 同时 加挂 台州 市 民航 局 牌子 。	huangyan luqiao jichang jian yu - nian - shi quanguo diyi ge xianji minhang zhan - - nian - yue qi - taizhou shi tidai huangyan qu jieguan gai jichang - tongshi jiagua taizhou shi minhang ju paizi -
+dev-s248	前 台湾 国防 部长 李 杰 在 军购 案 回答 李 敖 质询 时 ， 表示 在 大陆 全力 攻 台 下 ， 台湾 只有 防守 两 个 星期 的 能力 。	qian taiwan guofang buzhang li jie zai jungou 'an huida li - zhixun shi - biaoshi zai dalu quanli gong tai xia - taiwan zhiyou fangshou liang ge xingqi de nengli -
+dev-s249	新闻 自由 在 台湾 常 被 利用 于 爆料 与 不 负 责任 的 言论 上 ， 而非 理性 的 讨论 。	xinwen ziyou zai taiwan chang bei liyong yu baoliao yu bu fu zeren de yanlun shang - 'erfei lixing de taolun -
+dev-s250	这些 显然 都是 台湾 媒体 所 需 大力 加强 的 。	zhexie xianran doushi taiwan meiti suo xu dali jiaqiang de -
+dev-s251	另 一 方面 ， 民营 报纸 亦 于 艰难 中 求生 ， 1946 年 创刊 于 台中 的 《 民声 日报 》 当时 办 的 有声有色 ， 但 最后 由 《 联合 报 》 及 《 征信 新闻 》 脱颖而出 。	ling yi fangmian - minying baozhi yi yu jiannan zhong qiusheng - - nian chuangkan yu taizhong de - minsheng ribao - dangshi ban de youshengyouse - dan zuihou you - lianhe bao - ji - zhengxin xinwen - tuoying'erchu -
+dev-s252	北方 全真 教 偏重 自行 主义 ， 重视 修养 苦行 ， 南方 偏重 他力 主义 ， 重视 符咒 科仪 ， 一般 来 说 ， 台湾 的 道教 来 自 南方 福建 泉州 与 漳州 一 代 所 盛行 的 天师 教 （ 天师 道 ） 。	beifang quanzhen jiao pianzhong zixing zhuyi - zhongshi xiuyang kuxing - nanfang pianzhong tali zhuyi - zhongshi fuzhou keyi - yiban lai shuo - taiwan de daojiao lai zi nanfang fujian quanzhou yu - yi dai suo shengxing de tianshi jiao - tianshi dao - -
+dev-s253	福利 制度 的 完善 已 初见 端倪 。	fuli zhidu de wanshan yi chujian - -
+dev-s254	在 这些 事件 中 ， 有 11 件 发生 在 1911 年 的 辛亥 革命 之后 ， 并且 有 4 件 是 受到 辛亥 革命 的 刺激 而 发动 的 。	zai zhexie shijian zhong - you - jian fasheng zai - nian de - geming zhihou - bingqie you - jian shi shoudao - geming de ciji 'er fadong de -
+dev-s255	这 个 转变 ， 可能 和 义勇 军 开赴 内地 推翻 清朝 ， 以及 原本 领导 游击 战 的 前 台湾 民主 国 军务 大臣 李 秉瑞 殉职 有关 。	zhe ge zhuanbian - keneng he yiyong jun kaifu neide tuifan qingchao - yiji yuanben lingdao youji zhan de qian taiwan minzhu guo junwu dachen li - - youguan -
+dev-s256	电影 主要 呈现 写实 风格 ， 其 题材 贴近 现实 社会 ， 回顾 民众 的 真实 生活 ， 由于 形式 新颖 、 风格 独特 ， 促成 了 台湾 电影 的 新 风貌 。	dianying zhuyao chengxian xieshi fengge - qi ticai tiejin xianshi shehui - huigu minzhong de zhenshi shenghuo - youyu xingshi xinying - fengge dute - cucheng le taiwan dianying de xin fengmao -
+dev-s257	10 月 25 日 陈 仪 代表 同盟 国 的 中华 民国 政府 接管 台湾 ， 接受 日本 帝国 台湾 总督 兼 台湾 军 司令 官 安藤 利吉 的 投降 。	- yue - ri chen yi daibiao tongmeng guo de zhonghua minguo zhengfu jieguan taiwan - jieshou riben diguo taiwan zongdu jian taiwan jun siling guan 'anteng liji de toujiang -
+dev-s258	1945 年 8 月 14 日 ， 日本 天皇 发表 终战 诏书 ， 二战 结束 。	- nian - yue - ri - riben tianhuang fabiao zhongzhan - - 'erzhan jieshu -
+dev-s259	树 的 稀有 与 其 缓慢 的 生长 速度 意味 着 合法 的 供应 非常 稀少 。	shu de xiyou yu qi huanman de shengzhang sudu yiwei zhe hefa de gongying feichang xishao -
+dev-s260	第二 条 ， 台湾 独立 不是 因为 台湾 人 四百 年 来 受到 外来 政权 的 压迫 。	di'er tiao - taiwan duli bushi yinwei taiwan ren sibai nian lai shoudao wailai zhengquan de yapo -
+dev-s261	二 次 大战 刚 结束 时 ， 台湾 糖业 铁路 年久失修 ， 且 有 钢轨 轻重 不一 、 蒸汽 机车 大多 逾龄 等 问题 。	'er ci dazhan gang jieshu shi - taiwan tangye tielu nianjiushixiu - qie you ganggui qingzhong buyi - zhengqi jiche daduo - deng wenti -
+dev-s262	主持 人 也 会 视 情形 开放 现场 观众 参赛 ， 获胜 者 同样 也 有 丰盛 的 奖品 或 丰厚 的 奖金 。	zhuchi ren ye hui shi qingxing kaifang xianchang guanzhong cansai - huosheng zhe tongyang ye you fengsheng de jiangpin huo fenghou de jiangjin -
+dev-s263	该 单元 曾经 也 出现 特别 版 ， 夹到 者 的 最高 奖品 为 洋房 一 栋 。	gai danyuan cengjing ye chuxian tebie ban - jiadao zhe de zuigao jiangpin wei yangfang yi - -
+dev-s264	1956 年 2 月 28 日 在 日本 东京 成立 的 海外 台 独 组织 “ 台湾 共和 国 临时 政府 ” ， 其 领导 人 称 为 “ 大 统领 ” ， 但 未获 承认 。	- nian - yue - ri zai riben dongjing chengli de haiwai tai du zuzhi - taiwan gonghe guo linshi zhengfu - - qi lingdao ren cheng wei - da tongling - - dan weihuo chengren -
+dev-s265	每集 几乎 有 案件 关系 人 访谈 ， 结尾 开始 有 高 哲翰 讲解 。	meiji jihu you 'anjian guanxi ren fangtan - jiewei kaishi you gao - jiangjie -
+dev-s266	信义 乡 与 水里 乡 相同 ， 是 从 1980 年代 左右 ， 才 开始 辟垦 茶园 ， 所以 也 属 于 新兴 的 高山 茶区 。	xinyi xiang yu shuili xiang xiangtong - shi cong - niandai zuoyou - cai kaishi piken chayuan - suoyi ye shu yu xinxing de gaoshan chaqu -
+dev-s267	嘉义 县 是 当前 台湾 生产 高山 茶 的 重要 产区 ， 种植 的 区域 ， 以 梅山 乡 、 竹崎 乡 、 番路 乡 及 阿里 山 乡 等 四 个 山区 乡镇 为 主 。	jiayi xian shi dangqian taiwan shengchan gaoshan cha de zhongyao chanqu - zhongzhi de quyu - yi meishan xiang - zhuqi xiang - fanlu xiang ji 'ali shan xiang deng si ge shanqu xiangzhen wei zhu -
+dev-s268	斯坦 · 李 还是 李 小龙 的 影迷 ， 在 自己 的 事业 上 也 极大 地 受到 李 小龙 电影 的 影响 。	sitan - li haishi li xiaolong de yingmi - zai ziji de shiye shang ye jida de shoudao li xiaolong dianying de yingxiang -
+dev-s269	电影 《 蜘蛛 侠 ： 惊奇 再起 》 中 ， 曾 于 蜘蛛 人 和 蜥蜴 人 打斗 的 场景 （ 学校 某处 图书 室 ） 中 出现 。	dianying - zhizhu - - jingqi zaiqi - zhong - ceng yu zhizhu ren he - ren dadou de changjing - xuexiao mouchu tushu shi - zhong chuxian -
+dev-s270	科学 家 们 最早 的 重建 揭示 出 一 个 没有 头 的 人形 雕像 。	kexue jia men zuizao de zhongjian jieshi chu yi ge meiyou tou de renxing diaoxiang -
+dev-s271	谢拉特 协助 利物浦 在 这 个 赛季 取得 英超 第2 名 并 取得 球会 历史 上 最高 的 联赛 分数 。	xielate xiezhu - zai zhe ge saiji qude yingchao - ming bing qude qiuhui lishi shang zuigao de liansai fenshu -
+dev-s272	谢拉特 是 当今 球坛 最 全能 球员 之 一 。	xielate shi dangjin - zui quanneng qiuyuan zhi yi -
+dev-s273	招数 并 不 复杂 ， 却 指住 国人 要害 ， 颇 见 奇效 。	zhaoshu bing bu fuza - que zhizhu guoren yaohai - po jian qixiao -
+dev-s274	史旺森 山脉 是 南极 洲 的 山脉 ， 位 于 玛丽伯德 地 ， 属 于 福特 山脉 的 一 部分 ， 全长 约 15 公里 ， 处 于 桑德斯 山 东南 面 11 公里 ， 该 山脉 在 1934 年 由 美国 探险 队 发现 。	shiwangsen shanmai shi nanji zhou de shanmai - wei yu malibode de - shu yu fute shanmai de yi bufen - quanzhang yue - gongli - chu yu sangdesi shan dongnan mian - gongli - gai shanmai zai - nian you meiguo tanxian dui faxian -
+dev-s275	谢 根荣 请 史 树青 等 人 鉴定 一 件 伪造 的 金缕 玉衣 ， 史 树青 等 专家 认定 为 真品 ， 估价 24亿 人民 币 。	xie genrong qing shi shuqing deng ren jianding yi jian weizao de jinlv yuyi - shi shuqing deng zhuanjia rending wei zhenpin - gujia - renmin bi -
+dev-s276	从 1953 年 英国 军方 开始 采用 史特林 冲锋 枪 以来 ， 之后 经过 了 数 次 的 改良 ， 并且 也 追加 成 为 制式 装备 。	cong - nian yingguo junfang kaishi caiyong shitelin chongfeng qiang yilai - zhihou jingguo le shu ci de gailiang - bingqie ye zhuijia cheng wei zhishi zhuangbei -
+dev-s277	回到 树林 后 ， 将 神水 喝下 的 史瑞克 与 驴子 并 没有 任何 改变 ， 史瑞克 嗅 了 嗅 神水 后 突然 向 着 毒 蘑菇 打 喷嚏 。	huidao shulin hou - jiang shenshui hexia de shiruike yu lvzi bing meiyou renhe gaibian - shiruike xiu le xiu shenshui hou turan xiang zhe du mogu da - -
+dev-s278	国王 给予 两 人 祝福 后 就 准备 要 离开 这 个 伤心 地 ， 但 王后 却 告诉 国王 自己 仍然 深爱 着 他 ， 即使 国王 是 一 只 青蛙 。	guowang geiyu liang ren zhufu hou jiu zhunbei yao likai zhe ge shangxin de - dan wanghou que gaosu guowang ziji rengran shen'ai zhe ta - jishi guowang shi yi zhi qingwa -
+dev-s279	镜头 回到 “ 很远 很远 的 王国 ” ， 费欧娜 也 受到 神水 的 影响 晕 了 过去 。	jingtou huidao - henyuan henyuan de wangguo - - - ye shoudao shenshui de yingxiang yun le guoqu -
+dev-s280	长靴 猫 以 无辜 的 眼神 请求 原谅 ， 而 史瑞克 和 猫咪 很快 变成 了 朋友 。	zhangxue mao yi wugu de yanshen qingqiu yuanliang - 'er shiruike he - henkuai biancheng le pengyou -
+dev-s281	《 西城 故事 》 （ West Side Story ） 是 桑坦 事业 的 突破 。	- xicheng gushi - - - - - - shi sangtan shiye de tupo -
+dev-s282	这 出 音乐 剧 被 当年 时代 杂志 评 为 桑坦 最 优秀 的 成就 。	zhe chu yinle ju bei dangnian shidai zazhi ping wei sangtan zui youxiu de chengjiu -
+dev-s283	他 将 四 人 强留 在 工厂 ， 并 从 他们 身上 各 拿走 一 部分 来 制作 巧克力 棒 。	ta jiang si ren qiangliu zai gongchang - bing cong tamen shenshang ge nazou yi bufen lai zhizuo qiaokeli bang -
+dev-s284	拉森 与 祖父母 住 在 乡村 小 木屋 里 ， 他 相当 喜爱 这 个 地方 ， 在 北 瑞典 冰雪 纷飞 的 漫长 冬季 ， 他 就 靠 越野 滑雪 板 上下学 。	lasen yu zufumu zhu zai xiangcun xiao muwu li - ta xiangdang xi'ai zhe ge defang - zai bei ruidian bingxue fenfei de manzhang dongji - ta jiu kao yueye huaxue ban shangxiaxue -
+dev-s285	由于 《 史通 》 总结 唐 以前 史学 的 全部 问题 ， 因而 拥有 极高 史学 地位 ， 对 后世 影响 深远 。	youyu - shitong - zongjie tang yiqian shixue de quanbu wenti - yin'er yongyou jigao shixue dewei - dui houshi yingxiang shenyuan -
+dev-s286	右龙 是 日本 将棋 的 棋子 之 一 。	youlong shi riben jiangqi de qizi zhi yi -
+dev-s287	1977 年 1 月 10 日 ， 叶 企孙 侄子 叶 铭汉 交 工资 给 叔父 ， 发觉 他 病情 恶化 。	- nian - yue - ri - ye qisun - ye - jiao gongzi gei shufu - fajue ta bingqing 'ehua -
+dev-s288	后来 ， 他 躲入 一 条 运兵 船 ， 终于 到达 重庆 。	houlai - ta duoru yi tiao yunbing chuan - zhongyu daoda zhongqing -
+dev-s289	当时 ， 他 的 父亲 去世 ， 母亲 对 他 十分 溺爱 。	dangshi - ta de fuqin qushi - muqin dui ta shifen - -
+dev-s290	1995 年 5 月 ， 叶 小文 出掌 国务 院 宗教 事务 局 ； 同年 12 月 ， 作 为 国务 院 特派 专员 ， 赴 西藏 参与 主持 第十一 世 班禅 的 金瓶 掣签 和 坐床 大典 。	- nian - yue - ye xiaowen chuzhang guowu yuan zongjiao shiwu ju - tongnian - yue - zuo wei guowu yuan tepai zhuanyuan - fu xicang canyu zhuchi dishiyi shi - de jinping - he zuochuang dadian -
+dev-s291	一 个 月 后 ， 在 漳州 执行 侦察 任务 时 ， 因 遭遇 暴雨 ， 飞机 失事 ， 叶 少毅 不幸 牺牲 。	yi ge yue hou - zai - zhixing zhencha renwu shi - yin zaoyu baoyu - feiji shishi - ye shaoyi buxing xisheng -
+dev-s292	11 岁 的 叶甫根尼 · 普鲁申科 借居 在 圣彼得堡 的 公寓 ， 小 房间 内 仅 有 一 张 桌 与 椅子 、 折叠 床 ， 叶甫根尼 · 普鲁申科 不仅 要 生活 上 学 处理 家务 ， 更 要 面对 团队 中 的 由来 已久 的 陋习 ： 欺负 新人 。	- sui de yefugenni - pulushenke jieju zai shengbidebao de gongyu - xiao fangjian nei jin you yi zhang zhuo yu yizi - zhedie chuang - yefugenni - pulushenke bujin yao shenghuo shang xue chuli jiawu - geng yao miandui tuandui zhong de youlai yijiu de louxi - qifu xinren -
+dev-s293	叶甫根尼 · 普鲁申科 在 2010 年 加拿大 温哥华 举行 的 冬季 奥运 会 ， 于 短曲 项目 获得 90.85 分 ， 打破 奥运 会 纪录 ， 领先 所有 竞争 对手 。	yefugenni - pulushenke zai - nian jianada wengehua juxing de dongji 'aoyun hui - yu duanqu xiangmu huode - fen - dapo 'aoyun hui jilu - lingxian suoyou jingzheng duishou -
+dev-s294	1812 年 7 月 23 日 ， 他 随军 前往 俄国 ， 9 月 14 日 到达 莫斯科 ， 之后 ， 他 取道 柯尼斯堡 撤回 巴黎 。	- nian - yue - ri - ta suijun qianwang 'eguo - - yue - ri daoda mosike - zhihou - ta qudao - chehui bali -
+dev-s295	关于 精灵 之 眼 的 介绍 ， 将 在 下方 『 魔法 』 条目 中 会 详 以 叙述 。	guanyu jingling zhi yan de jieshao - jiang zai xiafang - mofa - tiaomu zhong hui xiang yi xushu -
+dev-s296	次年 司马 炎 创立 西晋 ， 司马 攸 受封 为 齐王 。	cinian sima yan chuangli - - sima - shoufeng wei qiwang -
+dev-s297	其后 汲桑 杀害 东赢 公 司马 腾 ， 号称 为 颖 报仇 ， 于是 起出 司马 颖 的 棺木 ， 带 着 它 行军 ， 每 有事 都 启奏 司马 颖 ， 以 行 军令 。	qihou - shahai - gong sima teng - haocheng wei ying baochou - yushi qichu sima ying de guanmu - dai zhe ta xingjun - mei youshi dou qizou sima ying - yi xing junling -
+dev-s298	合 武 铁路 为 沪 汉 蓉 快速 通道 的 一 部分 。	he wu tielu wei - han - kuaisu tongdao de yi bufen -
+dev-s299	变调 夹 最初 的 用途 是 调整 吉他 的 音调 ， 使 其 与 演唱 者 的 嗓音 相 协调 。	biandiao jia zuichu de yongtu shi diaozheng jita de yindiao - shi qi yu yanchang zhe de sangyin xiang xiediao -
+dev-s300	约 11 世纪 ， 苯教 大师 贤钦鲁噶 的 弟子 许耶罗布 兴建 了 一 座 名 叫 “ 吉卡日香 ” 的 苯教 寺院 。	yue - shiji - - dashi - de dizi xuyeluobu xingjian le yi zuo ming jiao - jikarixiang - de - siyuan -
+dev-s301	对于 语言 学 家 来 说 一般 这 是 区分 两 种 语言 的 标志 。	duiyu yuyan xue jia lai shuo yiban zhe shi qufen liang zhong yuyan de biaozhi -
+dev-s302	相反 的 只 会 说 吉大 港 语 的 人 听 不 懂 孟加拉 语 。	xiangfan de zhi hui shuo jida gang yu de ren ting bu dong - yu -
+dev-s303	多斯桑托斯 早 于 2007 年 便 入选 墨西哥 国家 足球 队 成 为 大 国脚 ， 在 2009 年 也 入选 2009 年 美洲 金杯 的 国家 队 名单 ， 在 赛事 中 合共 射入 两 球 及 交出 多 次 助攻 ， 表现 出色 ， 协助 墨西哥 羸得 第五 次 美洲 金杯 冠军 。	duosisangtuosi zao yu - nian bian ruxuan moxige guojia zuqiu dui cheng wei da guojiao - zai - nian ye ruxuan - nian meizhou jinbei de guojia dui mingdan - zai saishi zhong hegong sheru liang qiu ji jiaochu duo ci zhugong - biaoxian chuse - xiezhu moxige - diwu ci meizhou jinbei guanjun -
+dev-s304	2004 年 5 月 6 日 ， 吉田 美和 选 在 生日 这 天 ， 透过 网站 向 世人 宣布 与 末田 健 闪电 结婚 的 消息 。	- nian - yue - ri - jitian meihe xuan zai shengri zhe tian - touguo wangzhan xiang shiren xuanbu yu motian jian shandian jiehun de xiaoxi -
+dev-s305	斯诺克 以外 ， 怀特 亦 曾 参与 周 星驰 所 主演 的 电影 龙 的 传人 ， 饰演 其 真实 身份 -- 职业 斯诺克 球手 。	- yiwai - huaite yi ceng canyu zhou xingchi suo zhuyan de dianying long de chuanren - shiyan qi zhenshi shenfen - zhiye - qiushou -
+dev-s306	同义 镇 是 中国 黑龙 江 省 齐齐哈尔 市 讷河 市 下辖 的 一 个 镇 。	tongyi zhen shi zhongguo heilong jiang sheng qiqiha'er shi - shi xiaxia de yi ge zhen -
+dev-s307	名人 会议 成员 包括 亲王 、 贵族 、 大 主教 、 大 法官 ， 某些 情况 下 ， 也 包括 主要 城镇 的 官员 。	mingren huiyi chengyuan baokuo qinwang - guizu - da zhujiao - da faguan - mouxie qingkuang xia - ye baokuo zhuyao chengzhen de guanyuan -
+dev-s308	总括 来 说 ， 名人 会议 旨 在 维持 国家 繁荣 安定 。	zongkuo lai shuo - mingren huiyi - zai weichi guojia fanrong 'anding -
+dev-s309	上映 第四 周 为 日本 黄金 周 过后 的 第一 周 ， 柯南 历届 剧场 版 票房 通常 从 这 时期 开始 增幅 放缓 ， 但 M 17 却 依然 成 为 周 票房 榜 冠军 ， 蝉联 四 周 冠军 。	shangying disi zhou wei riben huangjin zhou guohou de diyi zhou - - lijie juchang ban piaofang tongchang cong zhe shiqi kaishi zengfu fanghuan - dan - - que yiran cheng wei zhou piaofang bang guanjun - chanlian si zhou guanjun -
+dev-s310	曾经 花 了 30 年 的 时间 冒险 的 冒险 家 ， 打算 和 好友 分享 他 的 宝物 和 经历 演说 ， 然而 为了 如此 还 邀请 福尔摩斯 与 华生 来 参加 展览 。	cengjing hua le - nian de shijian maoxian de maoxian jia - dasuan he haoyou fenxiang ta de baowu he jingli yanshuo - ran'er weile ruci hai yaoqing fu'ermosi yu huasheng lai canjia zhanlan -
+dev-s311	1934 年 ， 他 共 为 日本 国家 足球 队 出场 1 次 ， 打进 1 球 。	- nian - ta gong wei riben guojia zuqiu dui chuchang - ci - dajin - qiu -
+dev-s312	校园 中 有 一 条 南北向 的 大道 将 校园 分成 东西 两 部 。	xiaoyuan zhong you yi tiao nanbeixiang de dadao jiang xiaoyuan fencheng dongxi liang bu -
+dev-s313	后港 体育 场 是 新加坡 的 一 所 综合 性 体育 场 ， 球场 位 于 新加坡 后港 地区 ， 最多 可以 同时 容纳 3,400 名 观众 ， 球场 每天 早晨 对 大众 开放 晨练 和 慢跑 活动 ， 球场 目前 是 新加坡 职业 足球 联赛 球队 盛港榜鹅 队 的 主场 。	hougang tiyu chang shi xinjiapo de yi suo zonghe xing tiyu chang - qiuchang wei yu xinjiapo hougang dequ - zuiduo keyi tongshi rongna - ming guanzhong - qiuchang meitian zaochen dui dazhong kaifang chenlian he manpao huodong - qiuchang muqian shi xinjiapo zhiye zuqiu liansai qiudui shenggangbang'e dui de zhuchang -
+dev-s314	当然 由于 我们 已经 没有 办法 脱离 现代 生活 方式 的 制约 ， 而 各种 现代 主义 所 带来 的 恶果 ， 并 不 足 以 完全 否定 现代 文明 的 生活 。	dangran youyu women yijing meiyou banfa tuoli xiandai shenghuo fangshi de zhiyue - 'er gezhong xiandai zhuyi suo dailai de 'eguo - bing bu zu yi wanquan fouding xiandai wenming de shenghuo -
+dev-s315	这 种 行为 本身 造成 了 一 种 对 后 现代 理解 的 偏激 和 错位 。	zhe zhong xingwei benshen zaocheng le yi zhong dui hou xiandai lijie de pianji he cuowei -
+dev-s316	除 了 怀疑 之外 ， 他们 的 思想 在 理性 思维 者 看来 几乎 是 凝滞 的 ， 他们 只 能 寄生 在 现代 启蒙 理性 之上 作 个 永远 的 捣蛋 鬼 。	chu le huaiyi zhiwai - tamen de sixiang zai lixing siwei zhe kanlai jihu shi - de - tamen zhi neng jisheng zai xiandai qimeng lixing zhishang zuo ge yongyuan de daodan gui -
+dev-s317	她 是 日本 第一 位 女性 宇航 员 ， 也是 首位 两 度 登上 太空 的 日本 宇航 员 。	ta shi riben diyi wei nvxing yuhang yuan - yeshi shouwei liang du dengshang taikong de riben yuhang yuan -
+dev-s318	自 1992 年 以来 ， 向井 千秋 是 德克萨斯 州 休斯敦 贝勒 医学 院 外科 研究 讲师 。	zi - nian yilai - xiangjing qianqiu shi dekesasi zhou - beilei yixue yuan waike yanjiu jiangshi -
+dev-s319	向则错 是 一 个 位 于 中国 西藏 自治 区 日喀则 地区 的 湖泊 ， 面积 约 为 1.69 平方千米 ， 属 于 青藏 高原 。	xiangzecuo shi yi ge wei yu zhongguo xicang zizhi qu - dequ de hupo - mianji yue wei - pingfangqianmi - shu yu qingcang gaoyuan -
+dev-s320	向岛 TB （ 向岛 本线 料金 所 ） 是 位 于 广岛 县 尾道 市 的 西 濑户 自动 车道 （ 濑户 内岛 波海 道 ） 之 收费 站 。	xiangdao - - xiangdao benxian liaojin suo - shi wei yu guangdao xian weidao shi de xi - zidong chedao - - neidao bohai dao - zhi shoufei zhan -
+dev-s321	独特 的 地理 条件 和 气候 特点 造就 了 春夏 间 云山 雾海 的 奇景 ， 使 向阳 成 为 夏日 休闲 避暑 的 圣地 ， 同时 为 我乡 名优特 水果 、 速生 丰产 林 、 食用 菌 、 有机 茶叶 等 绿色 农业 成 规模 开发 提供 了 得天独厚 的 自然 条件 。	dute de deli tiaojian he qihou tedian zaojiu le chunxia jian yunshan wuhai de qijing - shi xiangyang cheng wei xiari xiuxian bishu de shengde - tongshi wei woxiang mingyoute shuiguo - susheng fengchan lin - shiyong jun - youji chaye deng lvse nongye cheng guimo kaifa tigong le detianduhou de ziran tiaojian -
+dev-s322	伊吕西 60 年代 师从 格罗滕迪克 ， 参与 了 代数 几何 讨论 班 。	- - niandai shicong - - canyu le daishu jihe taolun ban -
+dev-s323	宋 太宗 去世 后 ， 内侍 王 继恩 密谋 废掉 太子 ， 另立 君王 。	- taizong qushi hou - neishi wang ji'en mimou feidiao taizi - lingli junwang -
+dev-s324	此外 ， 君主 要 做到 珍惜 人才 ， 任人为贤 ， 激励 人们 在 各行 各业 做好 本职 工作 。	ciwai - junzhu yao zuodao zhenxi rencai - - - jili renmen zai gexing geye zuohao benzhi gongzuo -
+dev-s325	1048 年 帝国 与 塞尔柱 人 在 亚美尼亚 发生 冲突 ， 但 不久 即 缔结 和约 。	- nian diguo yu sai'erzhu ren zai yameiniya fasheng chongtu - dan bujiu ji dijie heyue -
+dev-s326	这 次 叛乱 大大 削弱 了 帝国 在 巴尔干 地区 的 防御 力量 ， 导致 1048 年 佩切涅格 人 入侵 该 地区 ， 并 在 此后 5 年 多 次 进行 劫掠 ， 造成 很大 破坏 。	zhe ci panluan dada xueruo le diguo zai ba'ergan dequ de fangyu liliang - daozhi - nian - ren ruqin gai dequ - bing zai cihou - nian duo ci jinxing - - zaocheng henda pohuai -
+dev-s327	像 富 人 住宅 一样 ， 教堂 和 修道 院 通常 也 带有 花园 。	xiang fu ren zhuzhai yiyang - jiaotang he xiudao yuan tongchang ye daiyou huayuan -
+dev-s328	普通 平民 为 逃避 兵役 竟 采取 自残 的 办法 。	putong pingmin wei taobi bingyi jing caiqu zican de banfa -
+dev-s329	吲哚乙酸 也 可以 用 化学 方法 合成 。	- ye keyi yong huaxue fangfa hecheng -
+dev-s330	吴 廷琰 的 活动 使 他 实质 上 获得 了 公开 身份 ， 这 时 法国 人 决定 让步 ， 以 安抚 民族 主义 鼓动 者 ， 还 要求 他 劝说 保大 皇帝 加入 他们 。	- - de huodong shi ta shizhi shang huode le gongkai shenfen - zhe shi faguo ren jueding rangbu - yi 'anfu minzu zhuyi gudong zhe - hai yaoqiu ta quanshuo baoda huangdi jiaru tamen -
+dev-s331	吴 之 父亲 将 其 送往 英国 寄宿 学校 读 高中 ， 但 他 又 因 偷窃 而 被 学校 开除 。	- zhi fuqin jiang qi songwang yingguo jisu xuexiao du gaozhong - dan ta you yin touqie 'er bei xuexiao kaichu -
+dev-s332	吴 念真 的 父亲 来 自 嘉义 县 民雄 ， 到达 瑞芳 ， 在 李 建兴 兄弟 创办 的 瑞三 煤矿 工作 。	- nianzhen de fuqin lai zi jiayi xian minxiong - daoda - - zai li jianxing xiongdi chuangban de ruisan meikuang gongzuo -
+dev-s333	消息 传 得 很快 ， 日本 报章 也 报道 中国 发现 了 天才 神童 。	xiaoxi chuan de henkuai - riben baozhang ye baodao zhongguo faxian le tiancai shentong -
+dev-s334	吴 曾 任 跨国 机构 信昌 工程 有限 公司 之 常务 董事 。	- ceng ren kuaguo jigou - gongcheng youxian gongsi zhi changwu - -
+dev-s335	三桂 治军 严谨 ， 精锐 骑兵 一千 人 ， 分 二十 队 ， 五十 人 一 队 ， 每队 设 一 领骑 官 ， 吴 三桂 在 自己 的 靴筒 上 放 这 二十 名 领骑 官 姓名 ， 一旦 抽中 谁 ， 便 呼叫 某 领骑 官 ， 该 领骑 官 即 统 五十 人 骑队 ， 跟随 他 冲锋 陷阵 ， 可 谓 “ 无往不利 ” ， 是 明 末 最后 一 支 有 战力 的 铁骑 部队 。	- zhijun yanjin - jingrui qibing yiqian ren - fen 'ershi dui - wushi ren yi dui - meidui she yi lingqi guan - - - zai ziji de xuetong shang fang zhe 'ershi ming lingqi guan xingming - yidan chouzhong shui - bian hujiao mou lingqi guan - gai lingqi guan ji tong wushi ren qidui - gensui ta chongfeng xianzhen - ke wei - wuwangbuli - - shi ming mo zuihou yi zhi you zhanli de tieqi budui -
+dev-s336	之后 吴 三桂 转成 为 清 军 先驱 ， 率军 攻打 陕西 、 四川 等 地 的 李 自成 、 张 献忠 余部 。	zhihou - - zhuancheng wei qing jun xianqu - lvjun gongda - - sichuan deng de de li zicheng - zhang xianzhong yubu -
+dev-s337	顺治 十七 年 ， 朝廷 以 赋税 不足 ， 令 吴 三桂 裁减 兵员 。	shunzhi shiqi nian - chaoting yi - buzu - ling - - caijian bingyuan -
+dev-s338	故事 的 高潮 在 于 周 润发 在 手里 抱 着 婴儿 嘴里 哼 着 摇篮 曲 哄 小孩 睡觉 的 情况 下 ， 一一 解决 歹徒 并 跳出 窗外 ， 婴儿 仍是 安然无恙 。	gushi de gaochao zai yu zhou runfa zai shouli bao zhe yingr zuili heng zhe yaolan qu hong xiaohai shuijue de qingkuang xia - yiyi jiejue - bing tiaochu chuangwai - yingr rengshi - -
+dev-s339	2008 年 6 月 28 日 ， 成立 中国 首个 以 同性 恋 者 及 其 亲友 为 主体 的 民间 组织 ---- 同性 恋 亲友 会 并 任 会长 3 年 半 。	- nian - yue - ri - chengli zhongguo shouge yi tongxing lian zhe ji qi qinyou wei zhuti de minjian zuzhi - tongxing lian qinyou hui bing ren huizhang - nian ban -
+dev-s340	而 为了 补充 吴 桂贤 的 文化 知识 ， 她 曾 被 安排 到 西北 大学 学习 ； 于 1968 年 毕业 。	'er weile buchong - - de wenhua zhishi - ta ceng bei 'anpai dao xibei daxue xuexi - yu - nian biye -
+dev-s341	该 建筑 现 为 一般 保护 等级 历史 风貌 建筑 。	gai jianzhu xian wei yiban baohu dengji lishi fengmao jianzhu -
+dev-s342	2004 年 初 ， 吴 金贵 被 调入 中国 国家 足球 队 ， 出任 荷兰 主 教练 阿里 · 哈恩 的 助理 ， 但是 很快 因为 对于 “ 业务 的 不同 意见 ” 而 离开 。	- nian chu - - jingui bei diaoru zhongguo guojia zuqiu dui - churen helan zhu jiaolian 'ali - ha'en de zhuli - danshi henkuai yinwei duiyu - yewu de butong yijian - 'er likai -
+dev-s343	Elijah 之后 由 Elena 取回 匕首 ， 重新 立 规则 对付 Klaus 。	- zhihou you - quhui - - zhongxin li guize duifu - -
+dev-s344	Katherine 自杀 ， 因 此 成 了 吸血 鬼 。	- zisha - yin ci cheng le xixue gui -
+dev-s345	Lucy 在 月光 石 上 施咒 ， 交给 Katherine 。	- zai yueguang shi shang shizhou - jiaogei - -
+dev-s346	最初 在 1996 年 未 上映 的 试播 节目 中 罗森博格 这 个 角色 是 让 Riff Regan 饰演 ， 但 在 确定 会 上映 并 重新 征选 角色 后 ， Hannigan 参加 了 罗森博格 这 个 角色 的 征选 。	zuichu zai - nian wei shangying de shibo jiemu zhong luosenboge zhe ge jiaose shi rang - - shiyan - dan zai queding hui shangying bing zhongxin zhengxuan jiaose hou - - canjia le luosenboge zhe ge jiaose de zhengxuan -
+dev-s347	因为 天生 身体 虚弱 ， 从 没 在 “ 夜 之 社交 界 ” 里 出现 过 。	yinwei tiansheng shenti xuruo - cong mei zai - ye zhi shejiao jie - li chuxian guo -
+dev-s348	古斯塔夫 · 克林姆 创作 这 幅 画 时 为 45 岁 ， 当时 他 仍然 跟 母亲 及 两 个 尚 未 结婚 的 姐妹 居住 在 一起 。	gusitafu - kelinmu chuangzuo zhe fu hua shi wei - sui - dangshi ta rengran gen muqin ji liang ge shang wei jiehun de jiemei juzhu zai yiqi -
+dev-s349	1988 年 11 月 15 日 ， 他 于 伦敦 病逝 ， 终年 73 岁 。	- nian - yue - ri - ta yu - bingshi - zhongnian - sui -
+dev-s350	可是 ， 吕卫伦 接任 会长 的 时候 ， 正 值 英国 文化 协会 的 低潮 ， 在 1960 年代 ， 由于 政府 削减 资助 等 原因 ， 协会 被 迫 先后 结束 在 缅甸 、 斐济 、 加勒比 海 和 非洲 及 中东 部份 地区 的 工作 ， 并 将 协会 的 服务 对象 逐步 缩窄 至 西 欧 地区 ， 工作 性质 也 限制 到 只有 艺术 、 科学 和 科技 领域 的 交流 层面 ， 使 协会 的 规模 不断 萎缩 。	keshi - - jieren huizhang de shihou - zheng zhi yingguo wenhua xiehui de dichao - zai - niandai - youyu zhengfu xuejian zizhu deng yuanyin - xiehui bei po xianhou jieshu zai - - - - jialeibi hai he feizhou ji zhongdong bufen dequ de gongzuo - bing jiang xiehui de fuwu duixiang zhubu suozhai zhi xi 'ou dequ - gongzuo xingzhi ye xianzhi dao zhiyou yishu - kexue he keji lingyu de jiaoliu cengmian - shi xiehui de guimo buduan - -
+dev-s351	吕卫伦 在 纽西兰 工作 期间 ， 也 曾 担任 过 与 教育 无关 的 公职 。	- zai niuxilan gongzuo qijian - ye ceng danren guo yu jiaoyu wuguan de gongzhi -
+dev-s352	在 出任 协会 会长 以前 ， 他 早 在 1968 年 至 1972 年 任 英国 文化 协会 英 联邦 大学 交流 委员 会 委员 ， 因 此 对 协会 有 一定 认识 。	zai churen xiehui huizhang yiqian - ta zao zai - nian zhi - nian ren yingguo wenhua xiehui ying lianbang daxue jiaoliu weiyuan hui weiyuan - yin ci dui xiehui you yiding renshi -
+dev-s353	尽管 他 的 钱币 象征 意味 雄厚 ， 但 在 政策 上 可能 趋向 防御 性质 。	jinguan ta de qianbi xiangzheng yiwei xionghou - dan zai zhengce shang keneng quxiang fangyu xingzhi -
+dev-s354	香港 马会 亦 暂时 吊销 其 骑师 牌照 ， 停赛 四 个 月 。	xianggang mahui yi zanshi diaoxiao qi qishi paizhao - tingsai si ge yue -
+dev-s355	辛亥 革命 爆发 后 ， 他 被 蜀 军 政府 派到 上海 购买 军械 ， 并 与 各省 都督 府 代表 联合 会 代表 在 湖北 会议 。	- geming baofa hou - ta bei - jun zhengfu paidao shanghai goumai junxie - bing yu gesheng doudu fu daibiao lianhe hui daibiao zai hubei huiyi -
+dev-s356	他 是 北京 大学 第一 个 讲 欧洲 文学 史 的 教授 。	ta shi beijing daxue diyi ge jiang 'ouzhou wenxue shi de jiaoshou -
+dev-s357	但 可以 举 一 事 为 例 ， 他 说 他 喜欢 涉览 笔记 ， 中国 的 ， 他 几乎 都 看 过 。	dan keyi ju yi shi wei li - ta shuo ta xihuan shelan biji - zhongguo de - ta jihu dou kan guo -
+dev-s358	这 情况 ， 轻 一些 说 是 他们 有 了 自己 的 独有 的 风格 ， 重 一些 说 是 别人 办 不 了 。	zhe qingkuang - qing yixie shuo shi tamen you le ziji de duyou de fengge - zhong yixie shuo shi bieren ban bu le -
+dev-s359	从 第二 年 开始 ， 周 俊三 渐转 球队 辅助 角色 ， 上场 时间 愈来愈 少 。	cong di'er nian kaishi - zhou - jianzhuan qiudui fuzhu jiaose - shangchang shijian yulaiyu shao -
+dev-s360	民国 6 年 （ 1917 年 ） ， 段 祺瑞 执政 ， 国会 再度 解散 。	minguo - nian - - nian - - duan - zhizheng - guohui zaidu jiesan -
+dev-s361	汪 精卫 从 重庆 脱出 并 受到 日本 保护 之 际 ， 周 化人 归国 辅佐 汪 。	wang jingwei cong zhongqing tuochu bing shoudao riben baohu zhi ji - zhou huaren guiguo - wang -
+dev-s362	1946 年 10 月 19 日 他 被 首都 高等 法院 判处 死刑 ， 1947 年 （ 民国 36 年 ） 5 月 上诉 仍 被 维持 原判 ， 但 迟迟 未 执行 枪决 。	- nian - yue - ri ta bei shoudou gaodeng fayuan panchu sixing - - nian - minguo - nian - - yue shangsu reng bei weichi yuanpan - dan chichi wei zhixing qiangjue -
+dev-s363	光绪 三十二 年 （ 1906 年 ） 任 山东 大学 堂 总 监督 ， 任职 一 年 。	guangxu sanshi'er nian - - nian - ren shandong daxue tang zong jiandu - renzhi yi nian -
+dev-s364	西戎 是 对 中国 古代 西部 部族 的 统称 ， 长期 威胁 西周 王朝 的 西部 边境 。	- shi dui zhongguo gudai xibu buzu de tongcheng - zhangqi weixie xizhou wangchao de xibu bianjing -
+dev-s365	后来 ， 周 志仁 随 护国 军 赴 四川 ， 转战 泸州 、 叙府 ， 后 在 四川 战死 。	houlai - zhou zhiren sui huguo jun fu sichuan - zhuanzhan - - xufu - hou zai sichuan zhansi -
+dev-s366	周 成建 是 中国 的 著名 浙 商 及 企业 家 ， 2009 年 以 个人 资产 达 136亿 元 人民 币 上榜 福布斯 中国 富豪 榜 。	zhou chengjian shi zhongguo de zheming - shang ji qiye jia - - nian yi geren zichan da - yuan renmin bi shangbang fubusi zhongguo fuhao bang -
+dev-s367	晚年 留居 北京 ， 常 与 恩施 樊 增祥 、 应山 左 绍佐 以 诗文 唱和 ， 号 “ 楚中 三 老 ” 。	wannian liuju beijing - chang yu 'enshi - zengxiang - yingshan zuo - yi shiwen changhe - hao - chuzhong san lao - -
+dev-s368	最小 的 弟弟 周 渝 继承 爸爸 的 思想 ， 将 紫藤 庐 经营 成 台北 市 独具一格 的 文化 茶馆 ， 成 为 台北 市 市 定 古迹 。	zuixiao de didi zhou - jicheng baba de sixiang - jiang ziteng - jingying cheng taibei shi dujuyige de wenhua chaguan - cheng wei taibei shi shi ding guji -
+dev-s369	有 人 说 这 是 裴 世清 见到 的 秦 王国 。	you ren shuo zhe shi - shiqing jiandao de - wangguo -
+dev-s370	1912 年 ， 调任 回 浙江 ， 出任 浙江 省 高等 审判 厅 书记 官长 。	- nian - diaoren hui - - churen - sheng gaodeng shenpan ting shuji guanzhang -
+dev-s371	1932 年 ， 周 骏彦 出任 南京 国民 政府 军政 部 军需 署 署长 ， 后 擢升 至 陆军 军需 总监 ， 陆军 中将 军衔 ， 是 为 周 骏彦 职业 生涯 顶点 。	- nian - zhou - churen nanjing guomin zhengfu junzheng bu junxu shu shuzhang - hou - zhi lujun junxu zongjian - lujun zhongjiang junxian - shi wei zhou - zhiye - dingdian -
+dev-s372	周 骏彦 早年 曾 在 家乡 奉化 县 的 龙津 学堂 担任 学监 。	zhou - zaonian ceng zai jiaxiang fenghua xian de longjin xuetang danren xuejian -
+dev-s373	幸得 卫 将军 呼延 瑜 击杀 了 陈 安 之 弟 陈 集 ， 让 刘 曜 顺利 撤军 。	xingde wei jiangjun huyan - jisha le chen 'an zhi di chen ji - rang - - shunli chejun -
+dev-s374	玩家 以 地下 军 新 成员 与 达夏 取得 联络 ， 从 达夏 那 玩家 得知 为 针对 盟军 的 抵抗 活动 已经 就绪 ， 但 为 我们 研发 新 武器 的 苏联 首席 科学 家 却 神秘 失踪 。	wanjia yi dexia jun xin chengyuan yu daxia qude lianluo - cong daxia na wanjia dezhi wei zhendui mengjun de dikang huodong yijing jiuxu - dan wei women yanfa xin wuqi de sulian shouxi kexue jia que shenmi shizong -
+dev-s375	所以 ， 在 现在 的 图形 使用 者 介面 的 操作 系统 中 ， 通常 都 保留 着 可 选 的 命令 列 介面 。	suoyi - zai xianzai de tuxing shiyong zhe jiemian de caozuo xitong zhong - tongchang dou baoliu zhe ke xuan de mingling lie jiemian -
+dev-s376	但 在 西元 2000 年 以后 ， 传媒 尺度 大开 ， 许多 命理 节目 风行 ， 如 ： 开运 鉴定 团 、 命运 好 好玩 ， 造成 命理 的 风行 与 正当 化 。	dan zai xiyuan - nian yihou - chuanmei chidu dakai - xuduo mingli jiemu fengxing - ru - kaiyun jianding tuan - mingyun hao haowan - zaocheng mingli de fengxing yu zhengdang hua -
+dev-s377	命理 师 是 台湾 对于 算命 先生 、 半 仙 用 现代 自创 词汇 来 称呼 ， 是 利用 中国 术数 来 算命 的 古老 职业 。	mingli shi shi taiwan duiyu suanming xiansheng - ban xian yong xiandai zichuang cihui lai chenghu - shi liyong zhongguo shushu lai suanming de gulao zhiye -
+dev-s378	乡村 柏油 路 纵横 交织 ， 程式 控制 电话 遍布 全乡 。	xiangcun baiyou lu zongheng jiaozhi - chengshi kongzhi dianhua bianbu quanxiang -
+dev-s379	他们 不分 战争 的 社会 根源 ， 认为 通过 和平 谈判 和 协商 就 能 解决 双 方 的 暴力 。	tamen bufen zhanzheng de shehui genyuan - renwei tongguo heping tanpan he xieshang jiu neng jiejue shuang fang de baoli -
+dev-s380	香港 主权 移交 后 ， 官方 每日 的 升降旗 仪式 改 于 金紫荆 广场 举行 ， 由 香港 警察 仪仗 队 执行 。	xianggang zhuquan yijiao hou - guanfang meiri de shengjiangqi yishi gai yu - guangchang juxing - you xianggang jingcha yizhang dui zhixing -
+dev-s381	而 她 温柔 善良 的 个性 也 与 和缓 翁主 恰好 相反 ， 比起 这 个 同母 的 妹妹 ， 她 与 弟弟 庄献 世子 感情 也 可以 说 非常 融洽 。	'er ta wenrou shanliang de gexing ye yu hehuan wengzhu qiahao xiangfan - biqi zhe ge tongmu de meimei - ta yu didi zhuangxian shizi ganqing ye keyi shuo feichang - -
+dev-s382	和黄 是 业务 遍布 全球 的 大型 跨国 企业 ， 经营 多 元 化 业务 ， 包括 全球 多 个 市场 最大 的 货柜 码头 经营 商 、 零售 连锁 集团 、 地产 发展 与 基建 业务 ， 以至 电讯 及 电台 广播 服务 。	hehuang shi yewu bianbu quanqiu de daxing kuaguo qiye - jingying duo yuan hua yewu - baokuo quanqiu duo ge shichang zuida de huogui matou jingying shang - lingshou liansuo jituan - dechan fazhan yu jijian yewu - yizhi dianxun ji diantai guangbo fuwu -
+dev-s383	狐狸 因 过度 疼痛 ， 昏死 过去 。	huli yin guodu tengtong - hunsi guoqu -
+dev-s384	以下 是 一些 常见 的 咖啡 种类 ： 咖啡 粉 的 好坏 对 接 下来 的 烹制 过程 有 非常 重要 的 影响 。	yixia shi yixie changjian de kafei zhonglei - kafei fen de haohuai dui jie xialai de - guocheng you feichang zhongyao de yingxiang -
+dev-s385	咖啡 因 是 一 种 黄嘌呤 生物 碱 化合 物 ， 对 人类 来 说 是 一 种 兴奋 剂 。	kafei yin shi yi zhong - shengwu jian huahe wu - dui renlei lai shuo shi yi zhong xingfen ji -
+dev-s386	深焙 咖啡 一般 比 浅焙 咖啡 的 咖啡 因 含量 少 ， 因为 烘焙 能 减少 咖啡 豆 里 的 咖啡 因 含量 。	- kafei yiban bi - kafei de kafei yin hanliang shao - yinwei - neng jianshao kafei dou li de kafei yin hanliang -
+dev-s387	咸昌 里 ， 是 台湾 南部 自 清 治 时期 至 日 治 初期 的 一 个 行政 区划 ， 其 范围 即 今 屏东 县 的 车城 乡 北部 。	- li - shi taiwan nanbu zi qing zhi shiqi zhi ri zhi chuqi de yi ge xingzheng quhua - qi fanwei ji jin pingdong xian de checheng xiang beibu -
+dev-s388	中华 民国 时期 ， 咸福 宫 曾 作 为 故宫 博物 院 乾隆 御 赏物 陈列 室 。	zhonghua minguo shiqi - xianfu gong ceng zuo wei gugong bowu yuan - yu shangwu chenlie shi -
+dev-s389	品客 除 了 口味 多样 之外 ， 还 有 限定 贩卖 地区 或 时间 的 特色 口味 ， 相当 受到 消费 者 的 欢迎 ， 而 该 广告 亦 于 无线 、 亚视 及 商台 播出 。	pinke chu le kouwei duoyang zhiwai - hai you xianding fanmai dequ huo shijian de tese kouwei - xiangdang shoudao xiaofei zhe de huanying - 'er gai guanggao yi yu wuxian - yashi ji shangtai bochu -
+dev-s390	哈公 ， 香港 作家 、 电影 编导 、 传媒 工作 者 ， 原名 许 国 、 许 子宾 ， 潮汕 人 ， 一 说 是 闽南 泉州 人 （ 潮州 话 和 泉州 话 都 属 于 闽南 语系 ， 和 泉州 话 有 很多 完全 相同 ， 比如 “ 你 ” 、 “ 鱼 ” 、 “ 举 ” 、 “ 话 ” 、 “ 同 ” 等 字音 ） 。	hagong - xianggang zuojia - dianying biandao - chuanmei gongzuo zhe - yuanming xu guo - xu zibin - - ren - yi shuo shi - quanzhou ren - chaozhou hua he quanzhou hua dou shu yu - yuxi - he quanzhou hua you henduo wanquan xiangtong - biru - ni - - - yu - - - ju - - - hua - - - tong - deng ziyin - -
+dev-s391	后来 卡通 造型 的 桑德斯 上校 （ 由 演员 Randy Quaid 配音 ） ， 出现 在 越来越 多 的 肯德基 广告 中 。	houlai katong zaoxing de sangdesi shangxiao - you yanyuan - - peiyin - - chuxian zai yuelaiyue duo de kendeji guanggao zhong -
+dev-s392	因 相当 着迷 小丑 ， 而 开始 分析 和 研究 有关 他 的 事 ， 还 疯狂 地 爱上 他 。	yin xiangdang zhemi xiaochou - 'er kaishi fenxi he yanjiu youguan ta de shi - hai fengkuang de 'aishang ta -
+dev-s393	圣 诞 晚会 上 ， 哈利 、 罗恩 、 赫敏 分别 提出 或 接受 了 异性 的 邀请 ， 与 舞伴 一起 参与 了 晚会 。	sheng dan wanhui shang - hali - luo'en - hemin fenbie tichu huo jieshou le yixing de yaoqing - yu wuban yiqi canyu le wanhui -
+dev-s394	最近 的 公交 车站 为 九三五 厂 站 。	zuijin de gongjiao chezhan wei jiusanwu chang zhan -
+dev-s395	2011 年 ， 哈尔滨 实现 地区 生产 总值 4243.4亿 元 ， 比 上年 增长 12.3% ， 连续 9 年 保持 12% 以上 的 增长 速度 。	- nian - ha'erbin shixian dequ shengchan zongzhi - yuan - bi shangnian zengzhang - - lianxu - nian baochi - yishang de zengzhang sudu -
+dev-s396	其中 哈尔滨 电机 厂 产品 占 全国 水电 工程 设备 数量 的 二分之一 ， 火电 工程 设备 数量 的 三分之一 ， 总量 的 二分之一 ， 也是 三 峡 工程 设备 供应 国内 唯一 中标 单位 ， 成 为 同 行业 龙头 。	qizhong ha'erbin dianji chang chanpin zhan quanguo shuidian gongcheng shebei shuliang de 'erfenzhiyi - huodian gongcheng shebei shuliang de sanfenzhiyi - zongliang de 'erfenzhiyi - yeshi san xia gongcheng shebei gongying guonei weiyi zhongbiao danwei - cheng wei tong xingye longtou -
+dev-s397	哈尔滨 正 处 于 金融 业 加速 期 ， 其 金融 业 的 “ 利基 市场 ” 成 为 国内外 银行 纷纷 锁定 的 一 块 肥硕 蛋糕 。	ha'erbin zheng chu yu jinrong ye jiasu qi - qi jinrong ye de - liji shichang - cheng wei guoneiwai yinxing fenfen suoding de yi kuai - dangao -
+dev-s398	哈德逊 （ Hudson ， Ohio ） 是 美国 俄亥俄 州 萨米特 县 的 一 个 城市 。	hadexun - - - - - shi meiguo - zhou samite xian de yi ge chengshi -
+dev-s399	日本 品牌 的 商品 ， 无论 是否 在 日本 制造 ， 在 台湾 通常 价格 较高 但 被 视 为 品质 较佳 ， 依然 有 不少 人 购买 。	riben pinpai de shangpin - wulun shifou zai riben zhizao - zai taiwan tongchang jiage jiaogao dan bei shi wei pinzhi jiaojia - yiran you bushao ren goumai -
+dev-s400	2001 年 5 月 ， 经 组织 批准 ， 哈旺罗布 享受 正厅 级 职务 工资 和 医疗 待遇 ， 提前 退休 。	- nian - yue - jing zuzhi pizhun - hawangluobu xiangshou zhengting ji zhiwu gongzi he yiliao daiyu - tiqian tuixiu -
+dev-s401	他 是 瑞士 著名 穆斯林 学者 塔里克 · 拉马丹 的 外祖父 ， 也是 著名 埃及 美术 类 兄弟 会 成员 贾麦勒 · 班纳 （ Gamal al-Banna ） 的 哥哥 。	ta shi ruishi zheming musilin xuezhe talike - lamadan de waizufu - yeshi zheming 'aiji meishu lei xiongdi hui chengyuan - - banna - - - - de gege -
+dev-s402	保亚沙 合共 为 黑池 上阵 20 场 及 射入 1 球 ， 虽然 球队 透过 附加 赛 取得 升班 英超 资格 ， 但 他 仍 于 季后 约满 被 放弃 。	baoyasha hegong wei heichi shangzhen - chang ji sheru - qiu - suiran qiudui touguo fujia sai qude shengban yingchao zige - dan ta reng yu jihou yueman bei fangqi -
+dev-s403	而 在 公众 场合 故意 焚烧 、 毁损 、 涂划 、 沾污 、 践踏 市旗 、 市徽 的 ， 由 公安 部门 处 以 100 至 500 元 人民 币 罚款 。	'er zai gongzhong changhe guyi - - huisun - tuhua - zhanwu - jianta shiqi - - de - you gong'an bumen chu yi - zhi - yuan renmin bi fakuan -
+dev-s404	俱乐部 在 2006 年 将 球队 名字 更名 为 现在 的 哈特兰德 。	julebu zai - nian jiang qiudui mingzi gengming wei xianzai de hatelande -
+dev-s405	目前 至少 有 1000 名 哈瑞迪 自愿 入伍 。	muqian zhishao you - ming haruidi ziyuan ruwu -
+dev-s406	自 14 岁 起 ， 许多 哈瑞迪 男孩 便 不 再 学习 任何 世俗 的 科目 （ 科学 、 数学 、 外语 ） ， 转 而 专注 在 犹太 律法 的 研读 。	zi - sui qi - xuduo haruidi nanhai bian bu zai xuexi renhe shisu de kemu - kexue - shuxue - waiyu - - zhuan 'er zhuanzhu zai youtai lvfa de yandu -
+dev-s407	该处 为 一 个 小型 遗址 ， 大约 150 米 宽 ， 200 米 长 ， 高度 约 7 米 。	gaichu wei yi ge xiaoxing yizhi - dayue - mi kuan - - mi zhang - gaodu yue - mi -
+dev-s408	在 1946 年 ， 美国 本土 发生 了 数 宗 残暴 的 私刑 ， 其中 有 两 名 黑人 男子 和 两 名 黑人 妇女 在 乔治亚 州 的 华尔顿 县 附近 被 杀害 ； 另外 亦 有 一 名 刚 从 二战 战场 退役 的 非洲 裔 军人 遭到 虐待 ， 称 为 艾萨克 · 伍德沃德 事件 。	zai - nian - meiguo bentu fasheng le shu zong canbao de sixing - qizhong you liang ming heiren nanzi he liang ming heiren funv zai - zhou de hua'erdun xian fujin bei shahai - lingwai yi you yi ming gang cong 'erzhan zhanchang tuiyi de feizhou - junren zaodao - - cheng wei 'aisake - wudewode shijian -
+dev-s409	杜鲁门 是 在 罗斯福 的 身体 健康 每况愈下 时 被 任命 为 副 总统 的 ， 而 任职 副 总统 的 时间 只有 82 日 ， 因 此 他们 两 人 没有 开展 重要 的 合作 。	dulumen shi zai luosifu de shenti jiankang meikuangyuxia shi bei renming wei fu zongtong de - 'er renzhi fu zongtong de shijian zhiyou - ri - yin ci tamen liang ren meiyou kaizhan zhongyao de hezuo -
+dev-s410	然而 出乎意料 的 是 ， 杜鲁门 宣誓 就任 副 总统 之后 数 日 ， 即 接替 罗斯福 任 总统 前 的 数 个 月 ， 他 公然 出席 了 彭德格斯特 的 丧礼 。	ran'er chuhuyiliao de shi - dulumen xuanshi jiuren fu zongtong zhihou shu ri - ji jieti luosifu ren zongtong qian de shu ge yue - ta gongran chuxi le - de sangli -
+dev-s411	其 枪机 是 以 AK-47 的 双 大形 闭锁 锁耳 枪机 为 蓝本 ， 并且 经过 相当 的 修改 使 其 适用 于 大 威力 的 反 器材 步枪 上 。	qi qiangji shi yi - de shuang daxing bisuo suo'er qiangji wei lanben - bingqie jingguo xiangdang de xiugai shi qi shiyong yu da weili de fan qicai buqiang shang -
+dev-s412	哥伦比亚 比索 是 哥伦比亚 正 在 流通 使用 的 货币 。	gelunbiya bisuo shi gelunbiya zheng zai liutong shiyong de huobi -
+dev-s413	参加 哥德堡 号 建造 工作 的 人 大约 有 100 至 150 人 ， 其中 约 有 80 人 是 不 领取 任何 报酬 的 自愿 者 。	canjia gedebao hao jianzao gongzuo de ren dayue you - zhi - ren - qizhong yue you - ren shi bu lingqu renhe baochou de ziyuan zhe -
+dev-s414	这 个 结果 来 自 于 次 文化 成员 多样 化 的 喜好 。	zhe ge jieguo lai zi yu ci wenhua chengyuan duoyang hua de xihao -
+dev-s415	随 着 冬季 及 冰雪 的 来临 渡过 塞尼奥 河 的 任何 企图 是 不 可能 的 ， 第8 军团 在 1944 年 的 行动 因而 结束 。	sui zhe dongji ji bingxue de lailin duguo saini'ao he de renhe qitu shi bu keneng de - - juntuan zai - nian de xingdong yin'er jieshu -
+dev-s416	他 表示 一定 是 有 相当 数量 的 猎人 聚 在 一起 ， 才 能 盖起 这样 的 建筑 物 。	ta biaoshi yiding shi you xiangdang shuliang de lieren ju zai yiqi - cai neng gaiqi zheyang de jianzhu wu -
+dev-s417	科学 家 亦 发现 ， 人 在 悲痛 时 流 的 眼泪 和 伤风 感冒 及 风沙 入眼 时 流 的 眼泪 ， 其 化学 成分 是 不同 的 。	kexue jia yi faxian - ren zai beitong shi liu de yanlei he shangfeng ganmao ji fengsha ruyan shi liu de yanlei - qi huaxue chengfen shi butong de -
+dev-s418	大型 的 食草 哺乳 动物 ， 如牛 是 人类 早期 农业 的 重要 组成 部分 ， 几乎 所有 的 文明 的 早期 农业 都 依赖 于 牛 等 牲畜 的 使用 。	daxing de shicao buru dongwu - runiu shi renlei zaoqi nongye de zhongyao zucheng bufen - jihu suoyou de wenming de zaoqi nongye dou yilai yu niu deng shengchu de shiyong -
+dev-s419	宋 军 在 王 韶 的 率领 下 于 该年 占领 唃厮啰 国 熙河 地区 ， 这 迫使 唃厮啰 国 与 西夏 联合 ， 出兵 攻打 北宋 的 河州 ， 杀 其 守将 。	- jun zai wang - de lvling xia yu gainian zhanling - guo - dequ - zhe poshi - guo yu xixia lianhe - chubing gongda - de hezhou - sha qi shoujiang -
+dev-s420	从此 法国 成 为 欧洲 第二 个 拥有 住房 抗告 权 的 国家 。	congci faguo cheng wei 'ouzhou di'er ge yongyou zhufang kanggao quan de guojia -
+dev-s421	随后 ， 唐 开始 集结 陆海 部队 准备 在 649 年 再 一 次 大 规模 攻 高句丽 。	suihou - tang kaishi jijie luhai budui zhunbei zai - nian zai yi ci da guimo gong gaojuli -
+dev-s422	宦官 李 辅国 奉承 肃宗 ， 离间 玄宗 与 肃宗 的 关系 ， 迫使 玄宗 软禁 于 太极 宫 （ 西内 ） 甘露 殿 。	- li fuguo fengcheng suzong - lijian - yu suzong de guanxi - poshi - ruanjin yu taiji gong - xinei - ganlu dian -
+dev-s423	玄宗 虽然 没有 发动 过 像 唐 太宗 、 唐 高宗 朝 时 那样 的 大 规模 的 开边 军事 行动 。	- suiran meiyou fadong guo xiang tang taizong - tang gaozong chao shi nayang de da guimo de kaibian junshi xingdong -
+dev-s424	自 此 以后 ， 没有 人 敢 再 有 谏争 之 言 了 。	zi ci yihou - meiyou ren gan zai you - zhi yan le -
+dev-s425	90 年代 后期 他 的 财务 状况 和 名声 出现 了 通货 膨胀 。	- niandai houqi ta de caiwu zhuangkuang he mingsheng chuxian le tonghuo pengzhang -
+dev-s426	唐 诗咏 中学 时 开始 兼职 模特儿 ， 直至 2000 年 参演 “ 香港 电台 ” 的 电视 剧 《 青春 @ Y2K 》 同期 演员 有 余 文乐 、 蔡 卓妍 、 黎 国辉 等 。	tang - zhongxue shi kaishi jianzhi moter - zhizhi - nian canyan - xianggang diantai - de dianshi ju - qingchun - - - tongqi yanyuan you yu wenle - - - - li guohui deng -
+dev-s427	据 《 淡水 厅 志 》 记载 ： “ 淡水 开垦 ， 自 奇里 岸 （ 今 唭哩 岸 ） 始 。 ”	ju - danshui ting zhi - jizai - - danshui kaiken - zi qili 'an - jin - 'an - shi - -
+dev-s428	唯心 论 直接 相对 于 唯物 论 ， 后者 认为 世界 的 基本 成分 为 物质 ， 我们 对 世界 之 认识 主要 是 通过 物质 ， 并 将 之 视作 为 一 种 物质 形式 与 过程 。	weixin lun zhijie xiangdui yu weiwu lun - houzhe renwei shijie de jiben chengfen wei wuzhi - women dui shijie zhi renshi zhuyao shi tongguo wuzhi - bing jiang zhi shizuo wei yi zhong wuzhi xingshi yu guocheng -
+dev-s429	投资 贷款 由 贷款 人 发出 ， 并 一直 在 其 资产 负债 表 上 体现 ， 直至 贷款 到期 。	touzi - you - ren fachu - bing yizhi zai qi zichan fuzhai biao shang tixian - zhizhi - daoqi -
+dev-s430	魏 惠王 怨恨 商 鞅 用 欺骗 的 手段 俘虏 公子 卬 、 击败 魏 军 ， 将 其 驱逐 回 秦国 。	- - yuanhen shang - yong qipian de shouduan fulu gongzi - - jibai - jun - jiang qi quzhu hui - -
+dev-s431	一般 来 说 ， 同 一 款 间格 的 单 边 单位 比 非 单 边 的 呎价 约 贵 20% 。	yiban lai shuo - tong yi kuan jiange de dan bian danwei bi fei dan bian de - yue gui - -
+dev-s432	她 最 擅长 运用 魔咒 施加 于 药草 ， 并 召唤 来 神明 的 力量 于 自身 ， 将 人 永远 变成 猪 等 动物 。	ta zui - yunyong mozhou shijia yu yaocao - bing zhaohuan lai shenming de liliang yu zishen - jiang ren yongyuan biancheng zhu deng dongwu -
+dev-s433	虽然 西克索 人 只 统治 埃及 的 北部 ， 但 整个 埃及 都 向 他们 进贡 。	suiran xikesuo ren zhi tongzhi 'aiji de beibu - dan zhengge 'aiji dou xiang tamen jingong -
+dev-s434	喜 市 于 2003 年 提供 居民 范围 庞大 的 无线 网路 服务 ， 受到 全国 性 的 瞩目 。	xi shi yu - nian tigong jumin fanwei pangda de wuxian wanglu fuwu - shoudao quanguo xing de - -
+dev-s435	在 《 恶灵 古堡 》 中 ， 植物 也 可以 感染 病毒 而 成 为 丧尸 。	zai - 'eling gubao - zhong - zhiwu ye keyi ganran bingdu 'er cheng wei sangshi -
+dev-s436	1825 年 1 月 28 日 皮克特 生 于 维吉尼亚 州 的 里奇蒙 ， 1846 年 于 西点 军校 毕业 。	- nian - yue - ri pikete sheng yu weijiniya zhou de liqimeng - - nian yu xidian junxiao biye -
+dev-s437	皮克特 在 内战 末年 一直 留 在 维吉尼亚 州 。	pikete zai neizhan monian yizhi liu zai weijiniya zhou -
+dev-s438	他 也是 首位 担任 公务 员 的 英国 王室 成员 。	ta yeshi shouwei danren gongwu yuan de yingguo wangshi chengyuan -
+dev-s439	乔治 王子 和 玛丽娜 公主 的 婚姻 是 英国 王室 最后 一 桩 门当户对 的 婚姻 。	- wangzi he - gongzhu de hunyin shi yingguo wangshi zuihou yi zhuang mendanghudui de hunyin -
+dev-s440	玛丽娜 公主 生 于 1906 年 ， 比 乔治 王子 年幼 四 岁 。	- gongzhu sheng yu - nian - bi - wangzi nianyou si sui -
+dev-s441	直到 1934 年 8 月 ， 应 玛丽娜 公主 的 姐姐 奥尔加 公主 和 姐夫 保罗 王子 的 邀请 ， 乔治 王子 来到 南斯拉夫 才 和 玛丽娜 公主 订婚 。	zhidao - nian - yue - ying - gongzhu de jiejie 'ao'erjia gongzhu he jiefu baoluo wangzi de yaoqing - - wangzi laidao nansilafu cai he - gongzhu dinghun -
+dev-s442	在 这 之后 ， 他 接拍 了 一 部 名 为 《 我们 是 马歇尔 》 的 电影 ， 这 部 电影 讲述 的 是 大学 橄榄 球 队 中 发生 的 故事 ， 不过 并 没有 获得 霹雳 娇娃 那样 的 成功 。	zai zhe zhihou - ta jiepai le yi bu ming wei - women shi maxie'er - de dianying - zhe bu dianying jiangshu de shi daxue - qiu dui zhong fasheng de gushi - buguo bing meiyou huode - jiaowa nayang de chenggong -
+dev-s443	汉密尔顿 在 当时 被 视 为 棒球 界 的 一 颗 新星 。	hanmi'erdun zai dangshi bei shi wei bangqiu jie de yi ke xinxing -
+dev-s444	在 光纤 通讯 中 ， 单 模 光纤 是 一 种 设计 用 来 传送 单一 光束 （ 模 ） 的 光纤 。	zai guangxian tongxun zhong - dan mo guangxian shi yi zhong sheji yong lai chuansong danyi guangshu - mo - de guangxian -
+dev-s445	通常 此 光束 内 有 多 种 波长 的 光 。	tongchang ci guangshu nei you duo zhong bozhang de guang -
+dev-s446	大众 被 邀请 参观 实验 室 的 设施 ， 目睹 实验 室 有关 科学 技术 的 演示 。	dazhong bei yaoqing canguan shiyan shi de sheshi - - shiyan shi youguan kexue jishu de yanshi -
+dev-s447	火箭 发动 机 直到 1940 年代 中期 经常 被 称 为 喷射 发动 机 。	huojian fadong ji zhidao - niandai zhongqi jingchang bei cheng wei penshe fadong ji -
+dev-s448	1917 年 ， 北白川 宫 成久 王 与 王妃 也 亲自 前往 视查 。	- nian - beibaichuan gong chengjiu wang yu - ye qinzi qianwang shicha -
+dev-s449	1980 年 由 陈 宗仁 接任 ， 1982 年 配合 嘉义 市 升格 为 省 辖 市 ， 校名 为 嘉义 市 立 民生 国民 中学 。	- nian you chen zongren jieren - - nian peihe jiayi shi shengge wei sheng xia shi - xiaoming wei jiayi shi li minsheng guomin zhongxue -
+dev-s450	嘉莉迪 在 参加 《 超级 名模 生死 斗 》 前 是 一 位 摄影 师 ， 也 曾 担任 过 演员 。	- zai canjia - chaoji mingmo shengsi dou - qian shi yi wei sheying shi - ye ceng danren guo yanyuan -
+dev-s451	40 楼 为 Penthouse ， 设 4 个 复式 单位 。	- lou wei - - she - ge fushi danwei -
+dev-s452	另外 ， 嘉薛地 喜爱 研究 历史 ， 二战 前 曾 发表 一些 有关 香港 通商 史 和 商业 史 的 文章 。	lingwai - - xi'ai yanjiu lishi - 'erzhan qian ceng fabiao yixie youguan xianggang tongshang shi he shangye shi de wenzhang -
+dev-s453	正传 《 嘉薰 医生 》 最初 是 作者 陈 嘉薰 运用 自身 形象 进行 创作 。	zhengchuan - - yisheng - zuichu shi zuozhe chen - yunyong zishen xingxiang jinxing chuangzuo -
+dev-s454	学校 亦 于 1956 年 成立 了 香港 的 第一 队 香港 红 十字 会 青年 团 （ Youth Unit One ） ， 其后 逐渐 普及 于 其他 中学 ， 成 为 香港 其中 一 个 最 具 规模 的 制服 团体 。	xuexiao yi yu - nian chengli le xianggang de diyi dui xianggang hong shizi hui qingnian tuan - - - - - - qihou zhujian puji yu qita zhongxue - cheng wei xianggang qizhong yi ge zui ju guimo de zhifu tuanti -
+dev-s455	深蓝 色 的 背心 绒布 连身 百 折 裙 ， 配 白色 恤衫 、 蓝色 的 领带 和 腰带 ， 深蓝 色 的 短袜 和 黑色 皮鞋 。	shenlan se de beixin rongbu lianshen bai zhe qun - pei baise - - lanse de lingdai he yaodai - shenlan se de duanwa he heise pixie -
+dev-s456	2011 年 1 月 8 日 ， 她 在 亚利桑那 州 图森 市 的 Safeway 超级 市场 外 举办 “ 国会 就 在 你 的 街角 ” （ Congress on Your Corner ） 活动 时 遭 枪手 击中 头部 受 重 伤 ， 当时 被 枪手 击中 的 另外 还 有 18 人 。	- nian - yue - ri - ta zai yalisangna zhou tusen shi de - chaoji shichang wai juban - guohui jiu zai ni de jiejiao - - - - - - - huodong shi zao qiangshou jizhong toubu shou zhong shang - dangshi bei qiangshou jizhong de lingwai hai you - ren -
+dev-s457	她 也是 该州 历史 上 最 年轻 的 女性 参议 员 。	ta yeshi gaizhou lishi shang zui nianqing de nvxing canyi yuan -
+dev-s458	噶哈巫 语 对 数词 的 称呼 与 台湾 各 原住 民族 的 数词 称呼 法 ， 或 多 或 少 有 相似 之 处 。	- yu dui shuci de chenghu yu taiwan ge yuanzhu minzu de shuci chenghu fa - huo duo huo shao you xiangshi zhi chu -
+dev-s459	1745 年 ， 准噶尔 汗国 爆发 大 瘟疫 ， 五十 岁 的 噶尔丹策零 9 月 在 伊犁 染病 去世 。	- nian - - hanguo baofa da - - wushi sui de - - yue zai yili ranbing qushi -
+dev-s460	而 动态 性质 的 名物 化 以 谓语 等 词 加上 后缀 / -an / 等 表示 ， 其 特性 为 词语 在 句中 有 动态 语义 （ active ） 连系 。	'er dongtai xingzhi de mingwu hua yi weiyu deng ci jiashang houzhui - - - deng biaoshi - qi texing wei ciyu zai juzhong you dongtai yuyi - - - lianxi -
+dev-s461	萧 瑜 认为 严 光 拜访 光武 帝 ， 表明 其 爱慕 虚荣 。	- - renwei yan guang baifang guangwu di - biaoming qi 'aimu xurong -
+dev-s462	因 实际 持有 单位 台湾 银行 对 古迹 维护 方式 及 见解 不同 ， 该 古迹 连同 周边 附属 建物 于 1993 年 后 严重 荒废 。	yin shiji chiyou danwei taiwan yinxing dui guji weihu fangshi ji jianjie butong - gai guji liantong zhoubian fushu jianwu yu - nian hou yanzhong huangfei -
+dev-s463	四川 北路 站 周边 ， 目前 仍 以 20 世纪 建造 的 石库 门 住宅 和 公园 绿地 为 主 。	sichuan beilu zhan zhoubian - muqian reng yi - shiji jianzao de shiku men zhuzhai he gongyuan lvde wei zhu -
+dev-s464	明 太祖 洪武 四 年 （ 1371 年 ） ， 四川 地区 并入 明朝 版图 。	ming taizu hongwu si nian - - nian - - sichuan dequ bingru mingchao bantu -
+dev-s465	8 世纪 的 鄂尔浑 碑铭 中 有 一 部分 是 回纥 人 刻成 的 ， 但 其 语言 和 后 东 突厥 汗国 时期 的 碑刻 基本 一致 ， 称 为 古 突厥 语 。	- shiji de - - zhong you yi bufen shi - ren kecheng de - dan qi yuyan he hou dong - hanguo shiqi de beike jiben yizhi - cheng wei gu - yu -
+dev-s466	国际 天文 联会 （ IAU ） 将 为 该组 卫星 保留 因纽特 神话 名 。	guoji tianwen lianhui - - - jiang wei gaizu weixing baoliu yinniute shenhua ming -
+dev-s467	十 公主 有别 于 一般 皇室 宗女 ， 她 从 儿时 起 ， 便 经常 跟 着 皇父 与 大臣 公卿 会面 ， 亦 常 与 亲 哥哥 及 堂兄弟 们 混 在 一起 ， 因 此 熟知 政务 。	shi gongzhu youbie yu yiban huangshi zongnv - ta cong rshi qi - bian jingchang gen zhe huangfu yu dachen - huimian - yi chang yu qin gege ji tangxiongdi men hun zai yiqi - yin ci shuzhi zhengwu -
+dev-s468	车站 距 固始 县城 约 30 公里 ， 距 西安 站 822 公里 ， 距 南京 站 333 公里 。	chezhan ju gushi xiancheng yue - gongli - ju xi'an zhan - gongli - ju nanjing zhan - gongli -
+dev-s469	国联 季后 赛 在 NFC 冠军 赛 两 队 竞争 乔治哈拉斯 杯 达到 高潮 。	guolian jihou sai zai - guanjun sai liang dui jingzheng - bei dadao gaochao -
+dev-s470	1993 年 ， 该馆 文物 库房 迁到 柏林 寺 藏经 楼 。	- nian - gaiguan wenwu kufang qiandao bailin si cangjing lou -
+dev-s471	国际 友谊 博物 馆 是 中华 人民 共和 国 国家 文物 局 直属 的 国家 级 博物 馆 ， “ 专门 收藏 、 保护 、 研究 和 展示 新 中国 对外 交往 中 党 和 国家 领导 人 受赠 的 外交 礼品 ” 。	guoji youyi bowu guan shi zhonghua renmin gonghe guo guojia wenwu ju zhishu de guojia ji bowu guan - - zhuanmen shoucang - baohu - yanjiu he zhanshi xin zhongguo duiwai jiaowang zhong dang he guojia lingdao ren - de waijiao lipin - -
+dev-s472	此外 还 作 为 国际 奥委 会 的 代表 进行 技术 监督 ， 组织 四 年 一 度 的 世界 射击 锦标 赛 ； 促进 和 发展 教学 计划 与 方法 、 出版 联合 会 通讯 和 奖励 对 国际 射联 有 突出 贡献 的 个人 。	ciwai hai zuo wei guoji 'aowei hui de daibiao jinxing jishu jiandu - zuzhi si nian yi du de shijie sheji jinbiao sai - cujin he fazhan jiaoxue jihua yu fangfa - chuban lianhe hui tongxun he jiangli dui guoji shelian you tuchu gongxian de geren -
+dev-s473	国际 气象 节 的 发起 人 是 一 个 法国 人 。	guoji qixiang jie de faqi ren shi yi ge faguo ren -
+dev-s474	各国 不论 政治 、 经济 、 社会 制度 上 有 何 差异 ， 都 有 义务 互相 协助 。	geguo bulun zhengzhi - jingji - shehui zhidu shang you he chayi - dou you yiwu huxiang xiezhu -
+dev-s475	国家 有权 对 其 在 国外 的 本国 国民 的 合法 权益 进行 保护 ， 这 是 国家 属人 优越 权 的 重要 内容 之 一 。	guojia youquan dui qi zai guowai de benguo guomin de hefa quanyi jinxing baohu - zhe shi guojia shuren youyue quan de zhongyao neirong zhi yi -
+dev-s476	追求 利润 的 动机 不断 推动 着 一般 国际 法 的 向 前 发展 和 海商 法 的 形成 。	zhuiqiu lirun de dongji buduan tuidong zhe yiban guoji fa de xiang qian fazhan he haishang fa de xingcheng -
+dev-s477	该 机构 的 宗旨 为 “ 致力 于 推动 电磁 理论 及 其 相关 的 先进 应用 ， 以及 在 全球 范围 促进 电磁 学 的 教育 和 学术 交流 。 ”	gai jigou de - wei - zhili yu tuidong dianci lilun ji qi xiangguan de xianjin yingyong - yiji zai quanqiu fanwei cujin dianci xue de jiaoyu he xueshu jiaoliu - -
+dev-s478	这 场 战役 于 1553 年 12 月 25 日 发生 在 智利 图卡佩尔 。	zhe chang zhanyi yu - nian - yue - ri fasheng zai zhili tukapei'er -
+dev-s479	在 南部 环礁 的 一 个 灯塔 小岛 上 居住 着 大量 海鸟 。	zai nanbu - de yi ge dengta xiaodao shang juzhu zhe daliang hainiao -
+dev-s480	紧随 其后 ， 他们 研发 了 喷气 动力 的 Tu-16 轰炸 机 （ 北 大西 洋 公约 组织 命名 ： 獾 Badger ） 。	jinsui qihou - tamen yanfa le penqi dongli de - hongzha ji - bei daxi yang gongyue zuzhi mingming - - - - -
+dev-s481	最初 总统 只 是 象征 式 的 国家 元首 ， 政务 由 国会 主持 。	zuichu zongtong zhi shi xiangzheng shi de guojia yuanshou - zhengwu you guohui zhuchi -
+dev-s482	虽然 大 部分 的 总统 由 民主 方法 选出 ， 也 有 部分 国家 元首 是 发动 政变 或 起义 夺权 而 产生 （ 如 古巴 前 国务 委员 会 主席 菲德尔 · 卡斯特罗 ） 。	suiran da bufen de zongtong you minzhu fangfa xuanchu - ye you bufen guojia yuanshou shi fadong zhengbian huo qiyi duoquan 'er chansheng - ru guba qian guowu weiyuan hui zhuxi feide'er - kasiteluo - -
+dev-s483	2010 年 1 月 12 日 海地 地震 中 三 层 中 较高 的 两 层 倒塌 。	- nian - yue - ri haide dezhen zhong san ceng zhong jiaogao de liang ceng daota -
+dev-s484	于 2004 年 12 月 ， 国家 应变 计划 正式 生效 。	yu - nian - yue - guojia yingbian jihua zhengshi shengxiao -
+dev-s485	国家 足球 博物 馆 （ The National Football Museum ） 是 英国 的 一 座 博物 馆 。	guojia zuqiu bowu guan - - - - - - shi yingguo de yi zuo bowu guan -
+dev-s486	74 军 成军 不久 随即 参与 1937 年 8 月 13 日 爆发 之 淞 沪 会战 ， 51 师 在 罗店 、 58 师 在 蕴藻滨 战场 ， 随后 因 损失 过重 于 11 月 9 日 撤出 淞 沪 战场 休整 。	- jun chengjun bujiu suiji canyu - nian - yue - ri baofa zhi - - huizhan - - shi zai luodian - - shi zai - zhanchang - suihou yin sunshi guozhong yu - yue - ri chechu - - zhanchang xiuzheng -
+dev-s487	1941 年 12 月 日 军 偷袭 珍珠 港 ， 随后 进攻 缅甸 ， 企图 切断 中国 唯一 对外 之 陆上 补给 线 。	- nian - yue ri jun touxi zhenzhu gang - suihou jingong - - qitu qieduan zhongguo weiyi duiwai zhi lushang bugei xian -
+dev-s488	第五 军 军长 杜 聿明 后 在 史迪威 压力 下 兼任 远征 军 代理 司令 长官 。	diwu jun junzhang du - hou zai shidiwei yali xia jianren yuanzheng jun daili siling zhangguan -
+dev-s489	此时 ， 该军 下辖 第33 师 、 第117 师 及 独立 第6 旅 ， 在 苏鲁 战区 担任 敌后 战场 对 日 作战 和 被 共产 党 彭 雪枫 军 偷袭 ， 政府 军 伤亡 惨重 。	cishi - gaijun xiaxia - shi - - shi ji duli - lv - zai sulu zhanqu danren dihou zhanchang dui ri zuozhan he bei gongchan dang - - jun touxi - zhengfu jun shangwang canzhong -
+dev-s490	当时 的 香港 政府 后来 把 香港 以南 的 航线 分予 国泰 经营 ， 以北 的 则 交予 国泰 唯一 本地 对手 ， 怡和 洋行 属下 的 香港 航空 经营 。	dangshi de xianggang zhengfu houlai ba xianggang yinan de hangxian fenyu guotai jingying - yibei de ze jiaoyu guotai weiyi bende duishou - - yangxing shuxia de xianggang hangkong jingying -
+dev-s491	1946 年 11 月 ， 国 立 中央 大学 迁回 南京 。	- nian - yue - guo li zhongyang daxue qianhui nanjing -
+dev-s492	1949 年 1 月 ， 南京 政府 的 失败 已经 成 为 定局 ， 政府 机关 开始 南迁 ， 中大 校长 周 鸿经 也 奉命 迁校 。	- nian - yue - nanjing zhengfu de shibai yijing cheng wei dingju - zhengfu jiguan kaishi nanqian - zhongda xiaozhang zhou - ye fengming qianxiao -
+dev-s493	中央 人民 政府 任命 潘 菽 （ 原 南京 大学 校长 ） 为 校长 ， 孙 叔平 （ 原 南京 市 文教 局长 ） 为 第一 副 校长 ， 李 方训 （ 原 金陵 大学 校长 ） 为 第二 副 校长 ， 保留 原 南大 、 金大 必要 职员 组织 行政 机关 。	zhongyang renmin zhengfu renming - - - yuan nanjing daxue xiaozhang - wei xiaozhang - sun shuping - yuan nanjing shi wenjiao juzhang - wei diyi fu xiaozhang - li fangxun - yuan jinling daxue xiaozhang - wei di'er fu xiaozhang - baoliu yuan nanda - jinda biyao zhiyuan zuzhi xingzheng jiguan -
+dev-s494	博爱 校区 的 校门 目前 有 两 座 - 北 大门 、 南 大门 ， 其中 北 大门 也 为 博爱 校区 的 主要 校门 。	bo'ai xiaoqu de xiaomen muqian you liang zuo - bei damen - nan damen - qizhong bei damen ye wei bo'ai xiaoqu de zhuyao xiaomen -
+dev-s495	目前 博爱 校区 并 无 餐厅 进驻 ， 仅 有 理发 部 、 外工 房 ， 不过 周遭 有 许多 小吃 店 ， 提供 学生 饮食 的 服务 。	muqian bo'ai xiaoqu bing wu canting jinzhu - jin you lifa bu - waigong fang - buguo zhouzao you xuduo xiaochi dian - tigong xuesheng yinshi de fuwu -
+dev-s496	在 这 段 期间 内 ， 有 许多 球员 获选 加入 国家 青年 代表 队 ， 毕业 后 也 陆续 加入 各 甲组 足球 队 ， 成 为 国家 代表 队 的 重要 来源 。	zai zhe duan qijian nei - you xuduo qiuyuan huoxuan jiaru guojia qingnian daibiao dui - biye hou ye luxu jiaru ge jiazu zuqiu dui - cheng wei guojia daibiao dui de zhongyao laiyuan -
+dev-s497	屏东 农业 学校 与 台北 帝国 大学 （ 台湾 大学 前身 ） 、 师范 学院 （ 台湾 师大 前身 ） 、 台中 农 学院 （ 中兴 大学 前身 ） 、 台南 工 学院 （ 成功 大学 前身 ） ， 时 为 台湾 五 大 学府	pingdong nongye xuexiao yu taibei diguo daxue - taiwan daxue qianshen - - shifan xueyuan - taiwan shida qianshen - - taizhong nong xueyuan - zhongxing daxue qianshen - - tainan gong xueyuan - chenggong daxue qianshen - - shi wei taiwan wu da xuefu
+dev-s498	一 楼 为 供 学生 自习 的 K 书 中心 ， 二 楼 为 期刊 阅览 室 ， 有 数 部 可 上网 的 电脑 供 师生 查阅 、 列印 资料 ， 并 设有 咖啡 机 ， 三 楼 为 普通 阅览 室 ， 四 楼 为 邻近 音乐 教室 的 “ 红土 艺术 空间 ” 与 美术 教室 ， 五 楼 为 演艺 厅 。	yi lou wei gong xuesheng zixi de - shu zhongxin - 'er lou wei qikan yuelan shi - you shu bu ke shangwang de diannao gong shisheng chayue - lieyin ziliao - bing sheyou kafei ji - san lou wei putong yuelan shi - si lou wei linjin yinle jiaoshi de - hongtu yishu kongjian - yu meishu jiaoshi - wu lou wei yanyi ting -
+dev-s499	1955 年 国 立 清华 大学 于 新竹 复校 ， 1965 年 恢复 物理 系 大学 部 。	- nian guo li qinghua daxue yu xinzhu fuxiao - - nian huifu wuli xi daxue bu -
+dev-s500	但 在 规划 过程 中 ， 是否 能 有 足够 的 讨论 时间 与 效率 ， 一直 饱受 争议 。	dan zai guihua guocheng zhong - shifou neng you zugou de taolun shijian yu xiaolv - yizhi baoshou zhengyi -
