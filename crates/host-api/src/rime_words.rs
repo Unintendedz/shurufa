@@ -45,6 +45,8 @@ pub(crate) fn store(user_data: &Path) -> MutexGuard<'static, MadeWords> {
 }
 
 /// 造出来的词，按语音词表聚合读拼音词库词条的样子给出；librime 没有启用过时为空。
+///
+/// 至少重复分段打出两次的稳定自造词才进入语音热词候选提示，避免偶然一次误触或临时拆词污染语音词表。
 pub(crate) fn voice_entries() -> Vec<DictionaryEntryInput> {
     let Some(store) = STORE.get() else {
         return Vec::new();
@@ -53,6 +55,7 @@ pub(crate) fn voice_entries() -> Vec<DictionaryEntryInput> {
     words
         .words
         .iter()
+        .filter(|(_, made)| made.count >= 2)
         .map(|(word, made)| DictionaryEntryInput {
             key: made.input.clone(),
             value: word.clone(),

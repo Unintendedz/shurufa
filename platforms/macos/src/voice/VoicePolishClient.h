@@ -86,6 +86,8 @@ FOUNDATION_EXPORT MSIMEVoicePolishBridge MSIMEVoicePolishDefaultBridge(void);
 @property(nonatomic, copy, nullable) MSIMEVoicePolishContext *context;
 /// 最多 60 条个人词表提示词。
 @property(nonatomic, copy, nullable) NSArray<NSString *> *vocabularyHints;
+/// 供润色后清洗（`msime_client_voice_polish_clean`）做显式别名与大小写兜底的完整个人词条。
+@property(nonatomic, copy, nullable) NSArray<NSDictionary<NSString *, id> *> *vocabularyTerms;
 @end
 
 /// 单次润色结果（失败或防幻觉拒收时自动降级，绝不丢弃用户语音）。

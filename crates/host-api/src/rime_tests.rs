@@ -1588,10 +1588,6 @@ fn made_words_reach_the_voice_vocabulary() {
     );
     let first = made(&word).expect("the composed word is recorded");
     assert_eq!(first.input, "tianqihenhao");
-    assert_eq!(compose(), word);
-    assert_eq!(made(&word).unwrap().count, first.count + 1);
-
-    // 语音词表的聚合里有它，拼音一字一个音节。
     let state = tempfile::tempdir().unwrap();
     let resources =
         SESSIONS.with(|sessions| sessions.borrow()[&typing.handle].options.resources.clone());
@@ -1604,6 +1600,17 @@ fn made_words_reach_the_voice_vocabulary() {
         // SAFETY: 同上。
         value(unsafe { msime_client_voice_vocabulary(request.as_ptr(), request.len()) })
     };
+    if first.count < 2 {
+        assert!(!vocabulary(&options)["terms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|term| term["canonical"] == word.as_str()));
+    }
+    assert_eq!(compose(), word);
+    assert_eq!(made(&word).unwrap().count, first.count + 1);
+
+    // 语音词表的聚合里有它，拼音一字一个音节，来源为 dictionary。
     let listed = vocabulary(&options);
     let term = listed["terms"]
         .as_array()
@@ -1613,6 +1620,7 @@ fn made_words_reach_the_voice_vocabulary() {
         .expect("the made word among the voice terms")
         .clone();
     assert_eq!(term["pinyin"], "tian qi hen hao");
+    assert_eq!(term["source"], "dictionary");
     assert_eq!(term["weight"], 10_000 + made(&word).unwrap().count as i64);
 
     // 从候选里删掉它：librime 忘掉这个词，语音词表里也没有了。

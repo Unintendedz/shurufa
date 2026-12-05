@@ -232,6 +232,7 @@ MSIMEVoicePolishBridge MSIMEVoicePolishDefaultBridge(void) {
     copy.fallbackText = self.fallbackText;
     copy.context = self.context;
     copy.vocabularyHints = self.vocabularyHints;
+    copy.vocabularyTerms = self.vocabularyTerms;
     return copy;
 }
 
@@ -1027,6 +1028,9 @@ polishRejectedReason:reason
     } mutableCopy];
     if (request.context.selectedText.length) {
         cleanPayload[@"selected_text"] = request.context.selectedText;
+    }
+    if (request.vocabularyTerms.count) {
+        cleanPayload[@"vocabulary"] = request.vocabularyTerms;
     }
 
     NSData *cleanJSON = [NSJSONSerialization dataWithJSONObject:cleanPayload options:0 error:nil];

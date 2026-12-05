@@ -5,6 +5,27 @@
 use pinyin::ToPinyinMulti;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
+use std::sync::OnceLock;
+
+/// 从万象基础词库提取的现代汉语高频常用词表（权重 >= 8000 的 2–4 字纯汉字词形，按 UTF-8 字节序升序）。
+const COMMON_WORDS_DATA: &str = include_str!("common_words.txt");
+
+fn common_words() -> &'static [&'static str] {
+    static WORDS: OnceLock<Vec<&'static str>> = OnceLock::new();
+    WORDS
+        .get_or_init(|| {
+            COMMON_WORDS_DATA
+                .lines()
+                .filter(|line| !line.is_empty())
+                .collect()
+        })
+        .as_slice()
+}
+
+/// 判断给定词形是否属于现代汉语高频常用词，用于拦截同音或模糊音热词的盲目覆盖。
+pub(crate) fn is_common_word(word: &str) -> bool {
+    common_words().binary_search(&word).is_ok()
+}
 
 /// How many hotwords a session carries by default. Recognizers slow down with long lists, and a user dictionary can hold thousands of words.
 pub const DEFAULT_HOTWORD_LIMIT: usize = 200;
@@ -137,10 +158,27 @@ pub fn correct(text: &str, hotwords: &[Hotword]) -> String {
                 });
                 if matches {
                     // 同长度的正确词形优先，避免靠前的同音或模糊热词覆盖已识别正确的词。
-                    let replacement = prepared
+                    let exact_hotword = prepared
                         .iter()
-                        .find(|(candidate, _)| candidate.as_slice() == &characters[index..end])
-                        .map_or(word, |(candidate, _)| candidate);
+                        .find(|(candidate, _)| candidate.as_slice() == &characters[index..end]);
+                    if exact_hotword.is_none() {
+                        // 常用词直接保护：若原文窗口本身是现代汉语高频常用词，禁止用同音或模糊音热词覆盖。
+                        let span: String = characters[index..end].iter().collect();
+                        if is_common_word(&span) {
+                            continue;
+                        }
+                        // 双音节跨词边界保护：若窗口跨在左右两个高频常用双字词的边界上，禁止腰斩相邻常用词。
+                        if word.len() == 2 && index > 0 && index + 2 < characters.len() {
+                            let left_pair: String =
+                                characters[index - 1..index + 1].iter().collect();
+                            let right_pair: String =
+                                characters[index + 1..index + 3].iter().collect();
+                            if is_common_word(&left_pair) && is_common_word(&right_pair) {
+                                continue;
+                            }
+                        }
+                    }
+                    let replacement = exact_hotword.map_or(word, |(candidate, _)| candidate);
                     // 消耗整个窗口，避免较短热词再次改写其中一部分。
                     output.extend(replacement.iter());
                     index = end;
@@ -436,5 +474,17 @@ mod tests {
         assert_ne!(fuzzy("zhang"), fuzzy("jiang"));
         assert_ne!(fuzzy("fan"), fuzzy("huan"));
         assert_eq!(fuzzy("ng"), "ng");
+    }
+
+    #[test]
+    fn common_words_and_word_boundaries_are_protected_from_homophone_hijack() {
+        let hotwords = [hotword("知界", "zhi jie")];
+        assert_eq!(
+            correct("这些都会被直接存到移动硬盘里", &hotwords),
+            "这些都会被直接存到移动硬盘里"
+        );
+        assert_eq!(correct("字节跳动", &hotwords), "字节跳动");
+        assert_eq!(correct("一直结束", &hotwords), "一直结束");
+        assert_eq!(correct("知界和植界", &hotwords), "知界和知界");
     }
 }

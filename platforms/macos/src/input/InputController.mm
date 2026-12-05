@@ -5089,16 +5089,20 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
         dispatch_async([controller voicePipelineQueue], ^{
             MSIMEVoiceVocabularyBundle *vocab = hostOptions.count
                 ? MSIMEVoiceLoadVocabulary(hostOptions, rawText, appCategory) : nil;
-            MSIMEVoicePostprocessResult *post = MSIMEVoiceRunPostprocess(
+            MSIMEVoicePostprocessResult *fallbackPost = MSIMEVoiceRunPostprocess(
                 rawText, modelKind, audioMs, @"dictation", appCategory, vocab.terms);
-            NSString *processed = post.text.length ? post.text : rawText;
+            NSString *fallbackText = fallbackPost.text.length ? fallbackPost.text : rawText;
+            // 送入润色前仅作无损前置清洗，禁止在 LLM 前用词表硬改原文；提示词同样按干净原文筛选。
+            MSIMEVoicePostprocessResult *prePolish = MSIMEVoiceRunPostprocess(
+                rawText, modelKind, audioMs, @"dictation", appCategory, nil);
+            NSString *llmInputText = prePolish.text.length ? prePolish.text : rawText;
             NSArray<NSString *> *hints = vocab.terms.count
-                ? MSIMEVoiceSelectPromptHints(vocab.terms, processed, appCategory)
+                ? MSIMEVoiceSelectPromptHints(vocab.terms, rawText, appCategory)
                 : (vocab.promptHints ?: @[]);
             dispatch_async(dispatch_get_main_queue(), ^{
                 MSIMEInputController *ready = weakSelf;
                 if (!ready || ready->_voiceRetryGeneration != retryGen) return;
-                if (post.dismissed) { failRetry(@"录音仅含静音或语气词"); return; }
+                if (fallbackPost.dismissed) { failRetry(@"录音仅含静音或语气词"); return; }
                 BOOL polishCreationFailed = NO;
                 if (MSIMEVoiceShouldUsePolishClient(query, &polishCreationFailed)) {
                     [ready->_voiceOverlay setProcessing:YES];
@@ -5106,7 +5110,8 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
                         [ready->_voiceOverlay setProcessingHint:@"重试完成，正在润色…"];
                     }
                     MSIMEVoicePolishRequest *polishReq = MSIMEVoiceBuildPolishRequest(
-                        query, processed, processed, snapshot, hints);
+                        query, llmInputText, fallbackText, snapshot, hints);
+                    polishReq.vocabularyTerms = vocab.terms.count ? vocab.terms : nil;
                     ready->_voiceRetryPolishTask = [[ready sharedVoicePolishClient]
                         polishRequest:polishReq
                              slowHint:nil
@@ -5114,7 +5119,7 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
                            completion:^(MSIMEVoicePolishResult *polishResult) {
                                MSIMEInputController *inner = weakSelf;
                                if (!inner || inner->_voiceRetryGeneration != retryGen) return;
-                               NSString *finalText = polishResult.text.length ? polishResult.text : processed;
+                               NSString *finalText = polishResult.text.length ? polishResult.text : fallbackText;
                                [inner cancelArchivedVoiceRetry];
                                [inner deliverRecoveredVoiceText:finalText
                                                     recordingID:recordingID
@@ -5123,7 +5128,7 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
                     return;
                 }
                 [ready cancelArchivedVoiceRetry];
-                [ready deliverRecoveredVoiceText:processed
+                [ready deliverRecoveredVoiceText:fallbackText
                                      recordingID:recordingID
                                     polishFailed:polishCreationFailed];
             });
@@ -5387,17 +5392,24 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
             controller->_voicePolishPending = YES;
             NSDictionary *hostOptions = [controller->_doubaoVoiceSession respondsToSelector:@selector(hostOptions)]
                 ? [controller->_doubaoVoiceSession.hostOptions copy] : nil;
-            // 在后台串行队列按本句文本筛选 Top-K 词表提示，随后切回主线程发起异步润色任务。
+            // 在后台串行队列执行无词表前置清洗并基于干净原文筛选 Top-K 词表提示，避免词表在 LLM 前误改原文。
             dispatch_async([controller voicePipelineQueue], ^{
+                MSIMEVoicePostprocessResult *prePolish = MSIMEVoiceRunPostprocess(
+                    rawText, modelKind, audioMs, @"dictation", appCategory, nil);
+                NSString *llmInputText = prePolish.text.length ? prePolish.text : processedText;
+                MSIMEVoiceVocabularyBundle *loadedBundle = (!cachedTerms.count && hostOptions.count)
+                    ? MSIMEVoiceLoadVocabulary(hostOptions, rawText, appCategory) : nil;
+                NSArray<NSDictionary<NSString *, id> *> *cleanTerms = cachedTerms.count ? cachedTerms : loadedBundle.terms;
                 NSArray<NSString *> *hints = cachedTerms.count
-                    ? MSIMEVoiceSelectPromptHints(cachedTerms, processedText, appCategory)
-                    : (hostOptions.count ? MSIMEVoiceLoadVocabulary(hostOptions, processedText, appCategory).promptHints : @[]);
+                    ? MSIMEVoiceSelectPromptHints(cachedTerms, rawText, appCategory)
+                    : (loadedBundle.promptHints ?: @[]);
                 dispatch_async(dispatch_get_main_queue(), ^{
                     MSIMEInputController *ready = weakSelf;
                     if (!ready || ready->_doubaoVoiceRequest != liveRequest) return;
-                    // 送入 Pre-LLM 确定性清洗后的 processedText，存档仍保留原始 ASR rawText。
+                    // 送入无词表前置清洗后的 llmInputText，降级兜底保留完整后处理 processedText，存档仍保留原始 rawText。
                     MSIMEVoicePolishRequest *polishReq = MSIMEVoiceBuildPolishRequest(
-                        sessionOptions, processedText, processedText, snapshot, hints);
+                        sessionOptions, llmInputText, processedText, snapshot, hints);
+                    polishReq.vocabularyTerms = cleanTerms.count ? cleanTerms : nil;
                     [ready->_voicePolishTask cancel];
                     ready->_voicePolishTask = [[ready sharedVoicePolishClient]
                         polishRequest:polishReq
@@ -5835,14 +5847,21 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
             ? [_liveVoiceSession.hostOptions copy] : nil;
         __weak MSIMEInputController *weakSelf = self;
         dispatch_async([self voicePipelineQueue], ^{
+            MSIMEVoicePostprocessResult *prePolish = MSIMEVoiceRunPostprocess(
+                rawText, @"system", audioMs, @"dictation", appCategory, nil);
+            NSString *llmInputText = prePolish.text.length ? prePolish.text : processedText;
+            MSIMEVoiceVocabularyBundle *loadedBundle = (!cachedTerms.count && hostOptions.count)
+                ? MSIMEVoiceLoadVocabulary(hostOptions, rawText, appCategory) : nil;
+            NSArray<NSDictionary<NSString *, id> *> *cleanTerms = cachedTerms.count ? cachedTerms : loadedBundle.terms;
             NSArray<NSString *> *hints = cachedTerms.count
-                ? MSIMEVoiceSelectPromptHints(cachedTerms, processedText, appCategory)
-                : (hostOptions.count ? MSIMEVoiceLoadVocabulary(hostOptions, processedText, appCategory).promptHints : @[]);
+                ? MSIMEVoiceSelectPromptHints(cachedTerms, rawText, appCategory)
+                : (loadedBundle.promptHints ?: @[]);
             dispatch_async(dispatch_get_main_queue(), ^{
                 MSIMEInputController *ready = weakSelf;
                 if (!ready || ready->_liveVoiceToken != token) return;
                 MSIMEVoicePolishRequest *polishReq = MSIMEVoiceBuildPolishRequest(
-                    sessionOptions, processedText, processedText, snapshot, hints);
+                    sessionOptions, llmInputText, processedText, snapshot, hints);
+                polishReq.vocabularyTerms = cleanTerms.count ? cleanTerms : nil;
                 [ready->_voicePolishTask cancel];
                 ready->_voicePolishTask = [[ready sharedVoicePolishClient]
                     polishRequest:polishReq

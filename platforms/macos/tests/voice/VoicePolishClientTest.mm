@@ -738,6 +738,7 @@ void TestSlowHintAndCancellation(MSIMEVoicePolishClient *client, NSString *baseU
     }
 
     // 2. 取消在途任务后不得触发任何回调。
+    client.slowHintDelay = 0.25;
     {
         __block BOOL anyCallbackFired = NO;
         MSIMEVoicePolishTask *task = [client polishRequest:MakeBaseRequest([baseURL stringByAppendingString:@"/timeout"])
@@ -753,10 +754,10 @@ void TestSlowHintAndCancellation(MSIMEVoicePolishClient *client, NSString *baseU
                                                     (void)result;
                                                     anyCallbackFired = YES;
                                                 }];
-        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.03]];
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
         [task cancel];
         assert(task.cancelled);
-        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.35]];
+        [NSRunLoop.currentRunLoop runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.40]];
         assert(!anyCallbackFired);
     }
     client.slowHintDelay = 7.5;
@@ -922,6 +923,38 @@ void TestEndToEndWithLocalPolishServerAndCrashRecovery(const ScopedTempDir &temp
     }
 }
 
+static bool gSawCleanVocabulary = false;
+
+char * _Nullable CleanCheckingVocabulary(const uint8_t *requestBytes, size_t length) {
+    NSData *data = [NSData dataWithBytes:requestBytes length:length];
+    NSDictionary *input = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+    NSArray *vocab = [input isKindOfClass:NSDictionary.class] ? input[@"vocabulary"] : nil;
+    if ([vocab isKindOfClass:NSArray.class] && vocab.count == 1 &&
+        [vocab.firstObject isKindOfClass:NSDictionary.class] &&
+        [vocab.firstObject[@"canonical"] isEqualToString:@"Shurufa"]) {
+        gSawCleanVocabulary = true;
+    }
+    return SyntheticCleanOutput(requestBytes, length);
+}
+
+void TestVocabularyTermsForwardedToCleanOutput(NSString *baseURL) {
+    gSawCleanVocabulary = false;
+    MSIMEVoicePolishBridge bridge = MakeSyntheticBridge();
+    bridge.cleanOutput = CleanCheckingVocabulary;
+    MSIMEVoicePolishClient *client = [[MSIMEVoicePolishClient alloc] initWithBridge:bridge localServer:nil];
+
+    MSIMEVoicePolishRequest *req = MakeBaseRequest([baseURL stringByAppendingString:@"/v1/chat/completions"]);
+    req.vocabularyTerms = @[ @{@"canonical" : @"Shurufa", @"aliases" : @[ @"舒鲁法" ]} ];
+    MSIMEVoicePolishRequest *copied = [req copy];
+    assert(copied.vocabularyTerms.count == 1);
+
+    __block MSIMEVoicePolishResult *captured = nil;
+    [client polishRequest:copied slowHint:nil partial:nil completion:^(MSIMEVoicePolishResult *r) { captured = r; }];
+    WaitMainRunLoop(5.0, ^BOOL { return captured != nil; });
+    assert(!captured.polishFailed);
+    assert(gSawCleanVocabulary);
+}
+
 } // namespace
 
 int main(void) {
@@ -939,6 +972,7 @@ int main(void) {
         TestSlowHintAndCancellation(client, mockServer.baseURL);
         TestTimeoutHttp500OversizedAndGuardDegradation(client, mockServer.baseURL);
         TestEndToEndWithLocalPolishServerAndCrashRecovery(tempDir);
+        TestVocabularyTermsForwardedToCleanOutput(mockServer.baseURL);
     }
     return 0;
 }

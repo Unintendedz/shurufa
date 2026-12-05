@@ -179,6 +179,7 @@ fn normalize_term_source(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "manual" => "manual".to_owned(),
         "auto_learned" => "auto_learned".to_owned(),
+        "dictionary" => "dictionary".to_owned(),
         _ => String::new(),
     }
 }
@@ -711,7 +712,7 @@ pub fn build_vocabulary(
                         pinyin: hotword.pinyin,
                         category: "pinyin".to_owned(),
                         weight,
-                        source: String::new(),
+                        source: "dictionary".to_owned(),
                     },
                 )
             });
@@ -740,7 +741,7 @@ pub fn build_vocabulary(
                         pinyin: String::new(),
                         category: "english".to_owned(),
                         weight: entry.weight,
-                        source: String::new(),
+                        source: "dictionary".to_owned(),
                     },
                 )
             });
@@ -774,7 +775,7 @@ pub fn build_vocabulary(
                         pinyin: derived_pinyin,
                         category: "quick_phrase".to_owned(),
                         weight: entry.weight,
-                        source: String::new(),
+                        source: "dictionary".to_owned(),
                     },
                 )
             });
@@ -1151,13 +1152,17 @@ fn apply_alias_and_casing_rules(text: &str, terms: &[VocabularyTerm]) -> String 
     out
 }
 
-/// 将词表中的纯汉字词条按权重降序送入 `hotwords::correct` 执行拼音模糊纠偏。
+/// 将自定义个人词表中的纯汉字词条按权重降序送入 `hotwords::correct` 执行拼音模糊纠偏。
+///
+/// 来自打字用户词库与分段造词的弱证据词条（`source == "dictionary"`）绝不参与无语境硬替换，
+/// 仅用于向润色模型提供 `<vocabulary>` 上下文提示。
 fn apply_pinyin_hotwords(text: &str, terms: &[VocabularyTerm]) -> String {
     let mut han_terms: Vec<(&VocabularyTerm, i64)> = terms
         .iter()
         .filter(|term| {
             let trimmed = term.canonical.trim();
-            term.weight >= 0
+            term.source != "dictionary"
+                && term.weight >= 0
                 && trimmed.chars().count() >= 2
                 && trimmed.chars().all(is_han_character)
         })
@@ -1705,5 +1710,23 @@ mod tests {
         )
         .unwrap();
         assert!(load_from_preferences_dir(dir.path()).unwrap().is_empty());
+    }
+
+    #[test]
+    fn dictionary_source_terms_inform_prompt_hints_without_deterministic_homophone_overwrite() {
+        let pinyin = [DictionaryEntryInput {
+            key: "zhi'jie".to_owned(),
+            value: "知界".to_owned(),
+            weight: 10_001,
+        }];
+        let vocab = build_vocabulary(None, &pinyin, &[], &[], 10);
+        assert_eq!(vocab.terms.len(), 1);
+        assert_eq!(vocab.terms[0].source, "dictionary");
+        assert_eq!(
+            apply_deterministic("这些都会被直接存到新硬盘", &vocab),
+            "这些都会被直接存到新硬盘"
+        );
+        let hints = select_prompt_terms("知界存到硬盘", AppCategory::AiChat, &vocab, 10);
+        assert_eq!(hints, vec!["知界".to_owned()]);
     }
 }

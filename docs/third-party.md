@@ -452,3 +452,7 @@ macOS 的 `platforms/macos/src/candidate/CandidateExpandToggle.h` 对照 msime-w
 ## Octagram 语法模型查询
 
 `crates/engine/src/lattice/octagram.rs` 的查询与编码逻辑移植自 [lotem/librime-octagram](https://github.com/lotem/librime-octagram/tree/57d18b9f58e5284bd891d559f6bdd16cf60341e9) 的 `src/gram_db.cc`、`src/gram_encoding.cc`、`src/octagram.cc`，固定提交 `57d18b9f58e5284bd891d559f6bdd16cf60341e9`。Copyright (c) 2014, RIME Developers，BSD-3-Clause；完整声明保存在 `resources/licenses/librime-octagram-BSD-3-Clause.txt`，经六个平台现有声明渠道随引擎分发。移植改用 Rust，并增加文件边界校验、共享映射缓存与词格打分接线。模型数据另行按需下载，其来源与许可由各资源包单独记录。
+
+## 语音常用词保护表
+
+`crates/client-providers/src/voice/common_words.txt` 自 [amzxyz/rime_wanxiang](https://github.com/amzxyz/rime_wanxiang) 发行版 `v18.1.14`（提交 `c23de93dd8ef866d9d6a781aac443f632c4cdd2f`，[固定资源](../resources/rime.lock.json)）的 `dicts/jichu.dict.yaml` 提取权重 `>= 8000` 的 2–4 字纯汉字常用词，按 UTF-8 字节序去重排列，供语音热词纠偏保护高频词不被同音或模糊音词条覆盖，不改变原词形。采用 CC BY 4.0 许可；署名、改动说明与许可证全文见 [rime-wanxiang-dictionary-NOTICE.txt](../resources/licenses/rime-wanxiang-dictionary-NOTICE.txt) 与 [rime-wanxiang-CC-BY-4.0.txt](../resources/licenses/rime-wanxiang-CC-BY-4.0.txt)。

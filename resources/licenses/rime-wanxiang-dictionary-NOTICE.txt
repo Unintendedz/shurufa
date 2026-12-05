@@ -9,6 +9,8 @@ rime-wanxiang-CC-BY-4.0.txt。按第 3(a) 条，这里说明本项目用了什�
 
 - 词库：发行包里的 wanxiang.dict.yaml 与 dicts/ 目录原样随 Shurufa.app 分发（Contents/Resources/Rime/），
   并由 librime 的 rime_deployer 编译成同目录 build/ 下的二进制词表。词条、读音和词频没有改动。
+- 语音常用词保护表：crates/client-providers/src/voice/common_words.txt 自发行包 dicts/jichu.dict.yaml
+  提取权重 >= 8000 的 2–4 字纯汉字常用词（按 UTF-8 字节序去重排列，不带读音和权重），供语音热词纠偏作常用词保护，不改变原词形。
 - 拼写运算：resources/rime/shurufa.schema.yaml 的 speller/algebra 逐字取自 wanxiang_algebra.yaml 里
   base/全拼 的前半段（去声调、ü 与无韵母音节的处理、简拼派生），删去了带声调数字的三条简拼规则和两条在前一条
   规则之后不再生效的 ng 规则，把最后一条「同时保留带调与不带调拼写」改成「只保留不带调拼写」；
