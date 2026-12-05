@@ -28,6 +28,7 @@ use shurufa_rime_core::{keys, Directories, Rime, Session};
 
 use crate::rime_context_rank::{self, Ranker};
 use crate::rime_positions::{self, Slots};
+use crate::rime_rejections;
 use crate::rime_words;
 
 /// 选项文档里的 `rime` 对象。
@@ -651,8 +652,10 @@ impl RimeTyping {
             }
             winner
         })?;
-        let index = eligible[chosen].0;
-        (index != 0).then_some(index)
+        let (index, candidate) = eligible[chosen];
+        // 用户在这段拼音下改掉过的写法不再提上来。
+        let rejected = rime_rejections::store(&self.user_data).contains(&keys, &candidate.text);
+        (*index != 0 && !rejected).then_some(*index)
     }
 
     /// 组字或固定排位变了之后：重算这段输入的英文行，高亮回到显示序列的第 0 格（固定在第 1 位的候选、
@@ -1286,6 +1289,20 @@ impl RimeTyping {
         let composition = self.composition();
         let page_size = base.page_size.max(1);
         let was_filtering = self.filter.is_some();
+        // 语境首选换到第一位的候选：它的下标、所属的那段拼音和文字，以及此刻高亮着的 librime 候选。
+        let promoted = self
+            .contextual_first
+            .filter(|_| self.filter.is_none())
+            .and_then(|index| {
+                let text = self.session.candidates(index, 1).pop()?.text;
+                let highlighted = self
+                    .extra_highlight
+                    .is_none()
+                    .then(|| self.session.context().highlighted);
+                Some((index, self.segment_input(), text, highlighted))
+            });
+        // 用户这一步明确选中的 librime 候选。
+        let mut picked = None;
         if let Some(handled) = self.filter_action(&action, dictionary, page_size) {
             let commit = self.session.take_commit();
             self.generation += 1;
@@ -1346,6 +1363,7 @@ impl RimeTyping {
                     match self.seats(display, page_start + slot, 1).pop() {
                         Some(Seat::Candidate(index, _)) => {
                             self.session.select(index);
+                            picked = Some(index);
                         }
                         Some(seat) => {
                             let extra = seat
@@ -1375,7 +1393,10 @@ impl RimeTyping {
             }
             Action::Command(command) => match command {
                 Command::Backspace => self.key(keys::BACKSPACE),
-                Command::CommitCandidate => self.key(keys::SPACE),
+                Command::CommitCandidate => {
+                    picked = promoted.as_ref().and_then(|promoted| promoted.3);
+                    self.key(keys::SPACE)
+                }
                 Command::CommitRaw | Command::CommitRawWithoutLearning | Command::CommitReading => {
                     self.key(keys::RETURN)
                 }
@@ -1391,7 +1412,10 @@ impl RimeTyping {
                 Command::DeleteForward => self.key(keys::DELETE),
                 Command::CycleKanaVariant | Command::ConvertHanja => false,
             },
-            Action::SelectHighlighted => self.key(keys::SPACE),
+            Action::SelectHighlighted => {
+                picked = promoted.as_ref().and_then(|promoted| promoted.3);
+                self.key(keys::SPACE)
+            }
             Action::Finish | Action::FinishOnFocusLoss => {
                 let composing = self.is_composing();
                 finished = self.finish();
@@ -1445,6 +1469,7 @@ impl RimeTyping {
                 if self.stale(&id, base.session) || !self.session.select(id.index) {
                     return stale();
                 }
+                picked = Some(id.index);
                 true
             }
             // 附加行不是 librime 的词条：删词、以词定字、置顶和固定排位对它不起作用。
@@ -1498,6 +1523,14 @@ impl RimeTyping {
             }
             Action::ResetCache => true,
         };
+        // 语境首选在场，用户却明确选了别的候选：这段拼音下不再把它提上来。
+        if let (Some((index, input, text, _)), Some(chosen), true) = (promoted, picked, handled) {
+            if chosen != index {
+                if let Err(error) = rime_rejections::store(&self.user_data).add(&input, &text) {
+                    crate::diagnostics::report("context rejection not saved", &error);
+                }
+            }
+        }
         // 组字变了（多打了一个字母、确认了一段、移了光标）：挂在它上面的显示状态重新来过。
         if (removing && handled)
             || (was_filtering && self.filter.is_none())

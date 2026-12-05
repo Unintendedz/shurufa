@@ -2592,6 +2592,13 @@ static int TestChimeFlow(NSString *bundlePath, BOOL contextFirst = NO, BOOL allo
         confirm(@"我的", "yi'si'", @"意思", NO);
         confirm(@"他姓", "li", @"李", NO);
         confirm(@"在清单", "li", @"里", YES);
+        // 语境首选换上来的候选被用户改选之后，同一串拼音下不再把它提到第一位。
+        NSArray *promoted = enter(@"那段大学时光真是美好的", "huiyi");
+        assert([promoted[0][@"text"] isEqual:@"回忆"] && [promoted[1][@"text"] isEqual:@"会议"]);
+        assert([controller handleKeyEvent:key(kVK_ANSI_2, @"2") client:client] && [client.commits.lastObject isEqual:@"会议"]);
+        NSArray *corrected = enter(@"那段大学时光真是美好的", "huiyi");
+        assert([corrected.firstObject[@"text"] isEqual:@"会议"] && [corrected.firstObject[@"highlighted"] boolValue]);
+        [controller dispatchCommand:MSIME_CANCEL];
         enter(@"", "wodeyisi");
         assert([session typeASCII:'\t' shift:NO error:nil]);
         assert([[session viewWithError:nil][@"preedit"] containsString:@"｜"]);

@@ -144,6 +144,7 @@ pub mod lifecycle;
 mod plugin_tables;
 mod rime_context_rank;
 mod rime_positions;
+mod rime_rejections;
 mod rime_typing;
 mod rime_words;
 mod voice_capture;
