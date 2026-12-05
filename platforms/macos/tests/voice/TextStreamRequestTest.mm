@@ -177,6 +177,84 @@ int main(int argc, char **argv) {
             for (NSDictionary *logged in Logged(log)) if ([logged[@"op"] isEqual:@"cancel"]) ++cancels;
             assert(cancels == 1);
         }
+
+        // 多模态上下文与自定义词表声学偏置：开启 enableTextStreamBiasing 时，从 voice-vocabulary.json 与上下文快照
+        // 提取 hotwords 送入 start；密码框（is_secure_field = YES）严格清空为 []。
+        {
+            NSString *prefDir = [NSTemporaryDirectory() stringByAppendingPathComponent:NSUUID.UUID.UUIDString];
+            assert([NSFileManager.defaultManager createDirectoryAtPath:prefDir withIntermediateDirectories:YES attributes:nil error:nil]);
+            NSData *vocabJSON = [NSJSONSerialization dataWithJSONObject:@{
+                @"version" : @1,
+                @"terms" : @[
+                    @{@"canonical" : @"Shurufa", @"aliases" : @[], @"weight" : @900, @"source" : @"manual"},
+                    @{@"canonical" : @"知界教育", @"aliases" : @[], @"pinyin" : @"zhi jie jiao yu", @"weight" : @850, @"source" : @"manual"},
+                ],
+            } options:0 error:nil];
+            assert([vocabJSON writeToFile:[prefDir stringByAppendingPathComponent:@"voice-vocabulary.json"] atomically:YES]);
+
+            const NSUInteger beforeBiasCount = Logged(log).count;
+            MSIMELocalVoiceRequest *biased = [[MSIMELocalVoiceRequest alloc]
+                initWithTextStreamOptions:@{@"language" : @"zh-cn"}
+                              hostOptions:@{@"preferences_directory" : prefDir}
+                                    error:nil];
+            assert(biased);
+            biased.enableTextStreamBiasing = YES;
+            biased.contextSnapshotJSON = @{
+                @"window_title" : @"T3 Code — Codex",
+                @"selected_text" : @"Antigravity",
+                @"is_secure_field" : @NO,
+            };
+            Outcome biasOutcome;
+            Outcome *biasPtr = &biasOutcome;
+            assert([biased startWithResult:Recorder(&biasOutcome) error:nil]);
+            assert([biased appendPCM:Samples(1600, 0.1f) error:nil]);
+            assert([biased finishWithError:nil]);
+            assert(Spin(^{ return biasPtr->final != nil; }, 20));
+            NSArray<NSDictionary *> *biasLogs = Logged(log);
+            NSDictionary *biasStart = nil;
+            for (NSUInteger i = beforeBiasCount; i < biasLogs.count; ++i) {
+                if ([biasLogs[i][@"op"] isEqual:@"start"]) {
+                    biasStart = biasLogs[i];
+                    break;
+                }
+            }
+            assert(biasStart != nil);
+            NSArray *sentHotwords = biasStart[@"hotwords"];
+            assert([sentHotwords isKindOfClass:NSArray.class]);
+            assert([sentHotwords containsObject:@"Shurufa"]);
+            assert([sentHotwords containsObject:@"知界教育"]);
+            assert([sentHotwords containsObject:@"T3 Code"]);
+            assert([sentHotwords containsObject:@"Antigravity"]);
+
+            const NSUInteger beforeSecureCount = Logged(log).count;
+            MSIMELocalVoiceRequest *secure = [[MSIMELocalVoiceRequest alloc]
+                initWithTextStreamOptions:@{@"language" : @"zh-cn"}
+                              hostOptions:@{@"preferences_directory" : prefDir}
+                                    error:nil];
+            assert(secure);
+            secure.enableTextStreamBiasing = YES;
+            secure.contextSnapshotJSON = @{
+                @"window_title" : @"SyntheticPassword",
+                @"is_secure_field" : @YES,
+            };
+            Outcome secureOutcome;
+            Outcome *secPtr = &secureOutcome;
+            assert([secure startWithResult:Recorder(&secureOutcome) error:nil]);
+            assert([secure appendPCM:Samples(1600, 0.1f) error:nil]);
+            assert([secure finishWithError:nil]);
+            assert(Spin(^{ return secPtr->final != nil; }, 20));
+            NSArray<NSDictionary *> *secureLogs = Logged(log);
+            NSDictionary *secureStart = nil;
+            for (NSUInteger i = beforeSecureCount; i < secureLogs.count; ++i) {
+                if ([secureLogs[i][@"op"] isEqual:@"start"]) {
+                    secureStart = secureLogs[i];
+                    break;
+                }
+            }
+            assert(secureStart != nil);
+            assert([secureStart[@"hotwords"] isEqual:@[]]);
+            [NSFileManager.defaultManager removeItemAtPath:prefDir error:nil];
+        }
         std::printf("textstream request ok\n");
     }
     return 0;

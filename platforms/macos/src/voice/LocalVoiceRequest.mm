@@ -198,6 +198,35 @@ NSArray<NSDictionary *> *FetchHotwords(NSDictionary *hostOptions) {
     return hotwords;
 }
 
+// 仅在启用 TextStream 声学热词偏置时调用：跳过打字词库只读自定义 `voice-vocabulary.json`，
+// 结合脱敏上下文快照提取 <= 30 条高置信度热词；密码框强制返回空数组。
+NSArray<NSString *> *FetchTextStreamBiasTerms(NSDictionary * _Nullable hostOptions, NSDictionary * _Nullable contextJSON) {
+    if ([contextJSON[@"is_secure_field"] isEqual:@YES]) return @[];
+    NSMutableDictionary<NSString *, id> *request = [NSMutableDictionary dictionary];
+    request[@"skip_user_dictionaries"] = @YES;
+    request[@"asr_bias_limit"] = @30;
+    if ([hostOptions isKindOfClass:NSDictionary.class] && hostOptions.count) {
+        request[@"options"] = hostOptions;
+        if ([hostOptions[@"preferences_directory"] isKindOfClass:NSString.class]) {
+            request[@"preferences_directory"] = hostOptions[@"preferences_directory"];
+        }
+    }
+    if ([contextJSON isKindOfClass:NSDictionary.class] && contextJSON.count) {
+        request[@"context"] = contextJSON;
+    }
+    id value = HostValue(msime_client_voice_vocabulary, request);
+    id terms = [value isKindOfClass:NSDictionary.class] ? value[@"asr_bias_terms"] : nil;
+    if (![terms isKindOfClass:NSArray.class]) return @[];
+    NSMutableArray<NSString *> *biasTerms = [NSMutableArray array];
+    for (id item in terms) {
+        if ([item isKindOfClass:NSString.class] && [(NSString *)item length]) {
+            [biasTerms addObject:item];
+            if (biasTerms.count >= 40) break;
+        }
+    }
+    return [biasTerms copy];
+}
+
 NSString *CorrectedText(NSString *text, NSArray<NSDictionary *> *hotwords) {
     id value = HostValue(msime_client_voice_hotword_correct, @{@"text" : text, @"hotwords" : hotwords});
     id corrected = [value isKindOfClass:NSDictionary.class] ? value[@"text"] : nil;
@@ -733,8 +762,7 @@ enum class LocalRequestState : int { idle, streaming, finishing, closed };
     _runtime = @"";
     id language = options[@"language"];
     _language = [language isKindOfClass:NSString.class] ? [language copy] : @"";
-    // 不把用户词库当作 Qwen3-ASR 的上下文：上下文是提示文本，小模型在停顿或听不清时会把它原样吐进转写，
-    // 用户看到的就是以前输入过的内容冒出来。
+    // 默认不向 Qwen3-ASR 注入传统词库热词；启用 `enableTextStreamBiasing` 时经 Rust 仅挑选高置信自定义词与动态上下文实体。
     _hotwordMode = @"";
     _hostOptions = [hostOptions isKindOfClass:NSDictionary.class] ? [hostOptions copy] : nil;
     _state.store(LocalRequestState::idle);
@@ -771,6 +799,8 @@ enum class LocalRequestState : int { idle, streaming, finishing, closed };
     NSDictionary *hostOptions = _hostOptions;
     const BOOL native = [_hotwordMode isEqual:@"native"];
     const BOOL pinyin = [_hotwordMode isEqual:@"pinyin"];
+    const BOOL textStreamBiasing = _textStream && _enableTextStreamBiasing;
+    NSDictionary *contextSnapshotJSON = [_contextSnapshotJSON copy];
     NSDictionary *start = @{@"op" : @"start", @"id" : session, @"model" : _model, @"language" : _language, @"threads" : @0};
     __weak MSIMELocalVoiceRequest *weakSelf = self;
     dispatch_async(helper.queue, ^{
@@ -780,7 +810,13 @@ enum class LocalRequestState : int { idle, streaming, finishing, closed };
         NSArray<NSDictionary *> *hotwords = (native || pinyin) && hostOptions ? FetchHotwords(hostOptions) : @[];
         request->_hotwords = pinyin ? hotwords : @[];
         NSMutableDictionary *message = [start mutableCopy];
-        if (native) {
+        if (textStreamBiasing) {
+            if ([contextSnapshotJSON[@"is_secure_field"] isEqual:@YES]) {
+                message[@"hotwords"] = @[];
+            } else if (hostOptions || contextSnapshotJSON.count) {
+                message[@"hotwords"] = FetchTextStreamBiasTerms(hostOptions, contextSnapshotJSON);
+            }
+        } else if (native) {
             NSArray *words = [hotwords valueForKey:@"text"];
             // TextStream 把热词当作解码提示的上下文，太长会拖慢每次解码。
             message[@"hotwords"] = request->_textStream && words.count > 40 ? [words subarrayWithRange:NSMakeRange(0, 40)] : words;

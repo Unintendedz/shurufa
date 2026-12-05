@@ -17,6 +17,7 @@ import json
 import os
 import queue
 import resource
+import shutil
 import struct
 import subprocess
 import sys
@@ -345,9 +346,11 @@ class _FakeModelSession:
         self.finish_calls = 0
         self.total_fed_samples = 0
         self.segment_fed_history: list[int] = []
+        self.last_context: str | None = None
 
     def init_streaming(self, **kwargs):
         assert kwargs["max_context_sec"] == 30.0
+        self.last_context = kwargs.get("context")
         self.init_calls += 1
         return _FakeStreamState(self.init_calls, self.chunk_samples)
 
@@ -592,6 +595,54 @@ def u_env_and_release():
     w.handle({"op": "release"})
     assert w.model_session is None and w.model_path is None and rt.mx.clear_calls >= 1
     return "memory tiering (900s/180s), env overrides, CPU threads (default 2, cap 4), release ok"
+
+
+@case("unit: hotwords newline context join & prompt-echo hallucination gate")
+def u_hotwords_echo_guard():
+    tw = _load_worker_module()
+    hotwords = ["知界", "知界教育", "Antigravity", "Codex", "T3 Code", "Pi Agent"]
+
+    # 1. 多热词无连接语法拼接吐词必须在任何时长拦截；极短瞬态底噪吐单热词亦须拦截
+    assert tw.is_prompt_echo_hallucination("知界 知界教育 Antigravity Codex。", hotwords, 2200.0)
+    assert tw.is_prompt_echo_hallucination("Antigravity, Codex, T3 Code", hotwords, 1200.0)
+    assert tw.is_prompt_echo_hallucination("Antigravity。", hotwords, 180.0)
+
+    # 2. 正常时长单呼热词，以及包含热词的自然语流句子绝不可误杀
+    assert not tw.is_prompt_echo_hallucination("知界教育。", hotwords, 750.0)
+    assert not tw.is_prompt_echo_hallucination("我现在用 Codex 和 Pi Agent 测知界教育。", hotwords, 2400.0)
+
+    # 3. Worker.start 使用换行分隔传递热词上限 40 条，且 DictationSession 在预览与提交段拦截列表复述
+    rt = _make_fake_runtime(tw)
+    model = _FakeModelSession(labels=["知界，Antigravity，Codex。"])
+    model_dir = tempfile.mkdtemp(prefix="ts-unit-model-")
+    try:
+        Path(model_dir, "config.json").write_text("{}", encoding="utf-8")
+        Path(model_dir, "model.safetensors").write_text("x", encoding="utf-8")
+        w = tw.Worker(rt, idle_exit=600, chunk_sec=0.5, model_idle_sec=2.0)
+        w.model_session = model
+        w.model_path = model_dir
+        many_words = [f"Term{i}" for i in range(50)]
+        _, events = _capture_events(
+            tw,
+            lambda: w.handle(
+                {"op": "start", "id": 201, "model": model_dir, "language": "zh-CN", "hotwords": many_words}
+            ),
+        )
+        assert any(ev.get("type") == "started" for ev in events), events
+        assert model.last_context == "\n".join(many_words[:40])
+
+        session = tw.DictationSession(rt, 202, model, "zh-CN", "\n".join(hotwords), 0.5, hotwords=hotwords)
+        abort = threading.Event()
+        pcm = _synth_pcm(1.6, 6000)
+        final_text, echo_events = _capture_events(
+            tw, lambda: (session.push(pcm, abort), session.finish(abort))[1]
+        )
+        assert final_text == "", final_text
+        assert not [ev for ev in echo_events if ev.get("type") == "partial"], echo_events
+        assert session.echo_hallucination_drops == 1
+    finally:
+        shutil.rmtree(model_dir, ignore_errors=True)
+    return "newline context (cap 40) + echo hallucination guard ok"
 
 
 def boot(*args, **kw) -> Helper:
@@ -899,6 +950,7 @@ UNIT_CASES = (
     u_mid_utterance_silence_skip,
     u_pure_silence,
     u_env_and_release,
+    u_hotwords_echo_guard,
 )
 
 

@@ -59,6 +59,14 @@ FOUNDATION_EXPORT MSIMEVoicePostprocessResult *MSIMEVoiceRunPostprocess(
     NSString * _Nullable appCategory,
     NSArray<NSDictionary<NSString *, id> *> * _Nullable vocabularyTerms);
 
+/// 实时格式化流式识别预览文本（`finalized` 与 `draft`）：走 Rust `msime_client_voice_postprocess`
+/// 轻量化规整（保留句末句号 `keep`、保留草稿前导连接空格），并在仅余静音噪音/复读死循环时收敛为空串。
+FOUNDATION_EXPORT NSString *MSIMEVoiceFormatStreamingPreview(
+    NSString * _Nullable rawPreview,
+    NSString * _Nullable modelKind,
+    NSString * _Nullable appCategory,
+    NSArray<NSDictionary<NSString *, id> *> * _Nullable vocabularyTerms);
+
 /// 将录音启动瞬间抓取的 `MSIMEVoiceContextSnapshot` 转为润色请求使用的 `MSIMEVoicePolishContext`。
 /// 密码框（`isSecureField == YES`）始终保留阻断标记且清空全部文本字段；非密码框仅在 `contextAware == YES` 时透传上下文。
 FOUNDATION_EXPORT MSIMEVoicePolishContext * _Nullable MSIMEVoicePolishContextFromSnapshot(

@@ -32,6 +32,8 @@ NSString * _Nullable DefaultReadFocusedFieldText(pid_t targetPID, NSString * _Nu
     if (!app || AXUIElementSetMessagingTimeout(app.get(), kTrackerAXTimeoutSec) != kAXErrorSuccess) {
         return nil;
     }
+    // 对 Chromium/Electron 与支持惰性无障碍开关的应用按需补发唤醒，避免聚焦窗口切换后重读全文失灵。
+    (void)MSIMEWakeAXAccessibilityIfSupported(app.get(), bundleID);
     CFTypeRef rawFocus = nullptr;
     if (AXUIElementCopyAttributeValue(app.get(), kAXFocusedUIElementAttribute, &rawFocus) != kAXErrorSuccess || !rawFocus) {
         if (rawFocus) CFRelease(rawFocus);

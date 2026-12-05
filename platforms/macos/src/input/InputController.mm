@@ -5161,7 +5161,9 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
             }
             id<MSIMEStreamingVoiceRequest> streamReq = nil;
             if ([provider isEqualToString:@"textstream"]) {
-                streamReq = [[MSIMELocalVoiceRequest alloc] initWithTextStreamOptions:query hostOptions:hostOptions error:&reqError];
+                MSIMELocalVoiceRequest *tsReq = [[MSIMELocalVoiceRequest alloc] initWithTextStreamOptions:query hostOptions:hostOptions error:&reqError];
+                if (tsReq) tsReq.enableTextStreamBiasing = YES;
+                streamReq = tsReq;
             } else if ([provider isEqualToString:@"local"]) {
                 streamReq = [[MSIMELocalVoiceRequest alloc] initWithOptions:query hostOptions:hostOptions error:&reqError];
             } else if ([provider isEqualToString:@"doubao"]) {
@@ -5283,6 +5285,16 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
     [self apply:finished];
     [self prepareVoicePipelineForOptions:options];
     _doubaoVoiceRequest = request;
+    if ([request isKindOfClass:MSIMELocalVoiceRequest.class]) {
+        MSIMELocalVoiceRequest *localRequest = (MSIMELocalVoiceRequest *)request;
+        const BOOL secureField = _voiceContextSnapshot.isSecureField;
+        localRequest.enableTextStreamBiasing = !secureField;
+        if (secureField) {
+            localRequest.contextSnapshotJSON = @{@"is_secure_field" : @YES};
+        } else if (_voiceContextSnapshot && MSIMEVoiceOptionsContextAware(options)) {
+            localRequest.contextSnapshotJSON = [_voiceContextSnapshot toJSONDictionary];
+        }
+    }
     _doubaoPolishRequest = [self injectedLegacyPolisherForSelector:@selector(makeDoubaoPolishRequest:) options:options];
     BOOL doubaoPolishCreationFailed = NO;
     _useVoicePolishClientForDoubao = !_doubaoPolishRequest &&
@@ -5309,7 +5321,14 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
             if (![controller ownsDoubaoVoiceFocus] || controller->_doubaoFinalReceived) return;
             if (!controller->_doubaoVoiceInline &&
                 [controller->_voiceOverlay respondsToSelector:@selector(setFinalizedTranscript:draft:)]) {
-                [controller->_voiceOverlay setFinalizedTranscript:finalized ?: @"" draft:draft ?: @""];
+                NSString *providerName = [options[@"provider"] isKindOfClass:NSString.class]
+                    ? [options[@"provider"] lowercaseString] : @"";
+                NSString *modelKind = [providerName isEqualToString:@"textstream"] ? @"qwen3-asr" : @"";
+                NSString *appCategory = MSIMEVoiceInferAppCategory(controller->_voiceContextSnapshot);
+                NSArray<NSDictionary<NSString *, id> *> *vocabTerms = [controller cachedVoiceVocabularyTerms];
+                NSString *formattedFinalized = MSIMEVoiceFormatStreamingPreview(finalized, modelKind, appCategory, vocabTerms);
+                NSString *formattedDraft = MSIMEVoiceFormatStreamingPreview(draft, modelKind, appCategory, vocabTerms);
+                [controller->_voiceOverlay setFinalizedTranscript:formattedFinalized ?: @"" draft:formattedDraft ?: @""];
             }
         }];
     }
@@ -5321,16 +5340,27 @@ static NSString *MSIMEVoiceArchiveFailureReason(MSIMEVoiceFailure failure, NSStr
         if (controller->_doubaoFinalReceived) return;
         if (failure) { [controller reportVoiceFailure:MSIMEVoiceFailureProvider detail:MSIMEVoiceFailureDetail(failure)]; return; }
         if (!final) {
-            controller->_voicePreviewText = [text copy];
+            NSString *previewText = text ?: @"";
+            if (wiredDualPartialState && previewText.length) {
+                NSString *providerName = [options[@"provider"] isKindOfClass:NSString.class]
+                    ? [options[@"provider"] lowercaseString] : @"";
+                NSString *modelKind = [providerName isEqualToString:@"textstream"] ? @"qwen3-asr" : @"";
+                previewText = MSIMEVoiceFormatStreamingPreview(
+                    previewText,
+                    modelKind,
+                    MSIMEVoiceInferAppCategory(controller->_voiceContextSnapshot),
+                    [controller cachedVoiceVocabularyTerms]);
+            }
+            controller->_voicePreviewText = [previewText copy];
             if (controller->_doubaoVoiceInline && text) {
-                [(id<MSIMETextClient>)controller->_doubaoVoiceClient setMarkedText:text selectionRange:NSMakeRange(text.length, 0) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
-                controller->_doubaoVoiceMarked = YES;
-                controller->_clientHasMarkedText = YES;
+                [(id<MSIMETextClient>)controller->_doubaoVoiceClient setMarkedText:previewText selectionRange:NSMakeRange(previewText.length, 0) replacementRange:NSMakeRange(NSNotFound, NSNotFound)];
+                controller->_doubaoVoiceMarked = previewText.length > 0;
+                controller->_clientHasMarkedText = previewText.length > 0;
             }
             const BOOL dualRendered = wiredDualPartialState &&
                 [controller->_voiceOverlay respondsToSelector:@selector(setFinalizedTranscript:draft:)];
-            if (!controller->_doubaoVoiceInline && !dualRendered && text.length <= 65536) {
-                [controller->_voiceOverlay setTranscript:text ?: @""];
+            if (!controller->_doubaoVoiceInline && !dualRendered && previewText.length <= 65536) {
+                [controller->_voiceOverlay setTranscript:previewText];
             }
             return; // Partial text must not consume the runtime's final-only token.
         }

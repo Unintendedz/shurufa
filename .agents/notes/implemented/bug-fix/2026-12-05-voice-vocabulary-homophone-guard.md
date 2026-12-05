@@ -19,7 +19,7 @@ Status: implemented
 ### 词表来源分层（Tier 1 vs Tier 2）
 
 - **`crates/client-providers/src/voice/vocabulary.rs`**：`normalize_term_source` 扩展识别 `"dictionary"`。`build_vocabulary` 为来自 `pinyin_entries`、`english_entries`、`quick_phrase_entries` 且未命中用户自定义 `voice-vocabulary.json` 的词条统一标注 `source = "dictionary"`；同词形命中自定义词表时保留自定义 `source`（`""` / `"manual"` / `"auto_learned"`）。
-- `apply_pinyin_hotwords` 仅对 `term.source != "dictionary"` 的自定义词条生效；来自 `made_words.json`、`msime_user.db` 与快捷短语的弱证据词条彻底退出无语境确定性拼音硬替换，仅通过 `select_prompt_terms` 注入 LLM `<vocabulary>` 提示，及参与显式 `aliases` / ASCII 大小写规整。
+- `apply_pinyin_hotwords` 仅对 `term.source != "dictionary"` 的自定义词条生效；来自 `made_words.json`、`msime_user.db` 与快捷短语的弱证据词条彻底退出无语境确定性拼音硬替换，仅通过 `select_prompt_terms` 注入 LLM `<vocabulary>` 提示，及参与显式 `aliases` / ASCII 大小写规整。后续多模态解码偏置、声调消歧、单字扩词学词与常用词防别名毒化保护见[解码期多模态上下文热词偏置、声调感知消歧与扩词纠错学习](../architecture/2026-12-05-voice-contextual-biasing-and-edit-learning.md)。
 - **`crates/host-api/src/rime_words.rs`**：`voice_entries` 要求 `made.count >= 2` 才向语音词表导出，过滤仅偶然分段打出 1 次的临时拼句碎片。
 
 ### 常用词先验与双音节跨词边界保护

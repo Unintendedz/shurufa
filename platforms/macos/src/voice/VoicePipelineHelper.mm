@@ -254,6 +254,34 @@ MSIMEVoicePostprocessResult *MSIMEVoiceRunPostprocess(
                                                      changed:changed];
 }
 
+NSString *MSIMEVoiceFormatStreamingPreview(
+    NSString * _Nullable rawPreview,
+    NSString * _Nullable modelKind,
+    NSString * _Nullable appCategory,
+    NSArray<NSDictionary<NSString *, id> *> * _Nullable vocabularyTerms) {
+    if (![rawPreview isKindOfClass:NSString.class] || !rawPreview.length) return @"";
+    if (rawPreview.length > 8192) return rawPreview;
+    const BOOL preserveLeadingSpace = [rawPreview hasPrefix:@" "];
+    NSMutableDictionary<NSString *, id> *request = [NSMutableDictionary dictionary];
+    request[@"text"] = rawPreview;
+    if (modelKind.length) request[@"model_kind"] = modelKind;
+    request[@"mode"] = @"dictation";
+    if (appCategory.length) request[@"app_category"] = appCategory;
+    request[@"trailing_period_policy"] = @"keep";
+    if (vocabularyTerms.count) request[@"vocabulary"] = vocabularyTerms;
+
+    id value = CallHostJSON(msime_client_voice_postprocess, request);
+    if (![value isKindOfClass:NSDictionary.class]) return rawPreview;
+    if ([value[@"dismissed"] isKindOfClass:NSNumber.class] && [value[@"dismissed"] boolValue]) {
+        return @"";
+    }
+    NSString *text = [value[@"text"] isKindOfClass:NSString.class] ? value[@"text"] : rawPreview;
+    if (preserveLeadingSpace && text.length && ![text hasPrefix:@" "]) {
+        return [@" " stringByAppendingString:text];
+    }
+    return text;
+}
+
 MSIMEVoicePolishContext * _Nullable MSIMEVoicePolishContextFromSnapshot(
     MSIMEVoiceContextSnapshot * _Nullable snapshot,
     BOOL contextAware) {

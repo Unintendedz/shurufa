@@ -226,6 +226,79 @@ def join_segments(segments: list[str], tail: str = "") -> str:
     return result
 
 
+_HALLUCINATION_STRIP_CHARS = frozenset(
+    ".,;:!?\"'-_/\\|·，。、；：！？「」『』《》（）()[]【】“”‘’…~—"
+)
+
+
+def _is_prompt_echo_sep(ch: str) -> bool:
+    return ch.isspace() or ch in _HALLUCINATION_STRIP_CHARS
+
+
+def _is_ascii_word_char(ch: str) -> bool:
+    return ch.isascii() and (ch.isalnum() or ch == "_")
+
+
+def is_prompt_echo_hallucination(text: str, hotwords: list[str], speech_ms: float) -> bool:
+    """识别模型在静音/底噪/极短停顿下把热词列表原样吐出的复述幻觉。
+
+    仅当整段输出完全由热词条目与标点空白构成，且满足以下任一高置信条件时判定为复述幻觉：
+    1. 连续吐出 >= 2 条不同热词且没有任何连接词或实词；
+    2. 极短瞬态底噪（speech_ms < 320）却吐出热词列表中的孤立词条。
+    """
+    stripped = (text or "").strip()
+    if not stripped or not hotwords:
+        return False
+    cleaned_words: list[tuple[str, str]] = []
+    seen_lower: set[str] = set()
+    for raw in hotwords:
+        if not isinstance(raw, str):
+            continue
+        term = raw.strip()
+        lower = term.casefold()
+        if term and lower not in seen_lower:
+            seen_lower.add(lower)
+            cleaned_words.append((term, lower))
+    if not cleaned_words:
+        return False
+    # 长词优先匹配，避免较短子词提前切碎复合专名。
+    cleaned_words.sort(key=lambda item: len(item[1]), reverse=True)
+
+    text_lower = stripped.casefold()
+    n = len(stripped)
+    idx = 0
+    distinct_hits: set[str] = set()
+    total_hits = 0
+
+    while idx < n:
+        if _is_prompt_echo_sep(stripped[idx]):
+            idx += 1
+            continue
+        matched_term: str | None = None
+        matched_len = 0
+        for term, lower in cleaned_words:
+            tlen = len(lower)
+            if idx + tlen > n or text_lower[idx : idx + tlen] != lower:
+                continue
+            if _is_ascii_word_char(lower[0]) and idx > 0 and _is_ascii_word_char(text_lower[idx - 1]):
+                continue
+            if _is_ascii_word_char(lower[-1]) and idx + tlen < n and _is_ascii_word_char(text_lower[idx + tlen]):
+                continue
+            matched_term = lower
+            matched_len = tlen
+            break
+        if matched_term is None:
+            # 只要出现任何非热词、非分隔符的有效语流字符，说明是正常句子，绝不误杀。
+            return False
+        distinct_hits.add(matched_term)
+        total_hits += 1
+        idx += matched_len
+
+    if len(distinct_hits) >= 2:
+        return True
+    return total_hits >= 1 and speech_ms < 320.0
+
+
 class CpuBudget:
     """协作式 CPU 秒预算；GPU 等待不计入 CPU 工作量。"""
 
@@ -300,13 +373,14 @@ class Aborted(Exception):
 class DictationSession:
     """一次听写会话：全程 Silero VAD 状态机（SILENCE -> SPEECH -> PAUSE -> SEGMENT_COMMIT）+ 安全切段流式解码。"""
 
-    def __init__(self, rt: Runtime, sid, model_session, language, context, chunk_sec):
+    def __init__(self, rt: Runtime, sid, model_session, language, context, chunk_sec, hotwords: list[str] | None = None):
         self.rt = rt
         self.id = sid
         self.model_session = model_session
         self.language = language
         self.context = context
         self.chunk_sec = chunk_sec
+        self.hotwords = [w.strip() for w in (hotwords or []) if isinstance(w, str) and w.strip()]
         np = rt.np
         self.state = self._new_streaming_state()
         self.chunk_samples = self.state.chunk_size_samples
@@ -323,6 +397,7 @@ class DictationSession:
         self.preroll_buf = np.zeros(0, dtype=np.float32)
         self.feed_buf = np.zeros(0, dtype=np.float32)
         self.segment_fed_samples = 0
+        self.segment_speech_samples = 0
 
         # 多段单调累积结果与观测指标
         self.committed_segments: list[str] = []
@@ -331,6 +406,7 @@ class DictationSession:
         self.total_audio_samples = 0
         self.speech_samples = 0
         self.asr_elapsed_sec = 0.0
+        self.echo_hallucination_drops = 0
 
     def _new_streaming_state(self):
         return self.model_session.init_streaming(
@@ -353,6 +429,10 @@ class DictationSession:
         committed = join_segments(self.committed_segments)
         cur_text = self.state.text if self.segment_has_speech else ""
         cur_stable = self.state.stable_text if self.segment_has_speech else ""
+        segment_speech_ms = self.segment_speech_samples * 1000.0 / SAMPLE_RATE
+        if cur_text and is_prompt_echo_hallucination(cur_text, self.hotwords, segment_speech_ms):
+            cur_text = ""
+            cur_stable = ""
         if cur_text and not cur_text.startswith(cur_stable):
             cur_stable = os.path.commonprefix([cur_stable, cur_text])
         if not cur_text:
@@ -449,13 +529,18 @@ class DictationSession:
         self.state = self.model_session.finish_streaming(self.state)
         self.asr_elapsed_sec += time.monotonic() - t0
         seg_text = (self.state.text or "").strip()
+        segment_speech_ms = self.segment_speech_samples * 1000.0 / SAMPLE_RATE
         if seg_text:
-            self.committed_segments.append(seg_text)
+            if is_prompt_echo_hallucination(seg_text, self.hotwords, segment_speech_ms):
+                self.echo_hallucination_drops += 1
+            else:
+                self.committed_segments.append(seg_text)
         rt.mx.clear_cache()
         rt.budget.checkpoint(abort if reset_state else None)
 
         # 清空当前段状态，回到 SILENCE 等待下一句开口。
         self.segment_fed_samples = 0
+        self.segment_speech_samples = 0
         self.segment_has_speech = False
         self.vad_state = "SILENCE"
         self.silence_ms = 0.0
@@ -484,6 +569,7 @@ class DictationSession:
             is_speech = self.vad.process(memoryview(frame.data)) >= VAD_THRESHOLD
             if is_speech:
                 self.speech_samples += VAD_FRAME
+                self.segment_speech_samples += VAD_FRAME
 
             if self.vad_state == "SILENCE":
                 if is_speech:
@@ -551,6 +637,7 @@ class DictationSession:
                             self._push_preroll(pending_frame)
                             self.silence_ms += VAD_FRAME_MS
                             self.speech_samples = max(0, self.speech_samples - VAD_FRAME)
+                            self.segment_speech_samples = max(0, self.segment_speech_samples - VAD_FRAME)
                         self.resume_pending_frames = []
                     self.silence_ms += VAD_FRAME_MS
                     if not self.pause_skipping and self.silence_ms > PAUSE_SKIP_MS:
@@ -573,7 +660,9 @@ class DictationSession:
         np = self.rt.np
         if self.resume_pending_frames:
             # 停录时未凑满滞回帧数的单帧瞬态尖峰不喂给解码器，并同步扣回语音时长统计。
-            self.speech_samples = max(0, self.speech_samples - VAD_FRAME * len(self.resume_pending_frames))
+            dropped = VAD_FRAME * len(self.resume_pending_frames)
+            self.speech_samples = max(0, self.speech_samples - dropped)
+            self.segment_speech_samples = max(0, self.segment_speech_samples - dropped)
             self.resume_pending_frames = []
         # 将末尾不足一帧（< 512 采样）的残留音频归入当前活跃段（长停顿跳过期间忽略残余静音）。
         if self.segment_has_speech and len(self.vad_pending) and not self.pause_skipping:
@@ -871,10 +960,17 @@ class Worker:
                 self.model_path = model
                 self.rt.mx.clear_cache()
             language = request.get("language") or None
-            hotwords = [w for w in (request.get("hotwords") or []) if isinstance(w, str) and w]
+            hotwords = [w.strip() for w in (request.get("hotwords") or []) if isinstance(w, str) and w.strip()]
+            hotwords = hotwords[:40]
             self.rt.budget.reset()
             self.session = DictationSession(
-                self.rt, sid, self.model_session, language, ", ".join(hotwords), self.chunk_sec
+                self.rt,
+                sid,
+                self.model_session,
+                language,
+                "\n".join(hotwords),
+                self.chunk_sec,
+                hotwords=hotwords,
             )
         except Exception as error:  # noqa: BLE001
             emit({"type": "error", "id": sid, "message": f"{type(error).__name__}: {error}"})
