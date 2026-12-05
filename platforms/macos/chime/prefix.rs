@@ -283,31 +283,47 @@ impl Pieces {
         Some((0..words.len()).map(|word| tally.low(word)).collect())
     }
 
-    /// 概率唯一最高的候选的下标。并列、都拼不出来或模型算不出来时为 `None`；排在它前面的候选只要有一条
-    /// 词表拼不出来，就没有依据说它更可能，同样为 `None`。
+    /// 该排在第一位的候选的下标；0 是原来的首选，表示不换。
     ///
-    /// 不必把每条序列都走到头：领先者已经算准的部分超过其余每个候选至多能到的值时就定了。分不出来时，
-    /// 把仍可能改变结果的序列里概率最大的一条往下走一个词元。
-    pub fn choose(&self, lm: &mut impl NextTokens, context: &str, words: &[&str]) -> Option<usize> {
+    /// 只有某个候选的对数概率比原首选高出 `margin` 以上才换，换成其中概率唯一最高的那个。原首选词表拼不出来、
+    /// 最高的不止一个，或排在获选候选前面的候选有一条拼不出来时，没有依据作判断，为 `None`；模型算不出来
+    /// 时也是 `None`。
+    ///
+    /// 不必把每条序列都走到头：谁也不可能比原首选高出门槛，或领先者已经算准的部分超过其余每个候选至多
+    /// 能到的值时就定了。分不出来时，把仍可能改变结果的序列里概率最大的一条往下走一个词元。
+    pub fn choose(
+        &self,
+        lm: &mut impl NextTokens,
+        context: &str,
+        words: &[&str],
+        margin: f64,
+    ) -> Option<usize> {
         let mut tally = self.open(lm, context, words)?;
         let mut spelled = vec![false; words.len()];
         for trail in &tally.pending {
             spelled[trail.word] |= self.spells(&trail.text, trail.floor);
         }
+        if !*spelled.first()? {
+            return None;
+        }
         loop {
             let lows: Vec<f64> = (0..words.len()).map(|word| tally.low(word)).collect();
-            let lead = (0..words.len()).max_by(|a, b| lows[*a].total_cmp(&lows[*b]))?;
-            let rivals: Vec<usize> = (0..words.len())
-                .filter(|&word| word != lead && tally.high(word) >= lows[lead])
+            let highs: Vec<f64> = (0..words.len()).map(|word| tally.high(word)).collect();
+            // 还可能比原首选高出门槛的候选。
+            let challengers: Vec<usize> = (1..words.len())
+                .filter(|&word| highs[word] - lows[0] > margin)
                 .collect();
-            if lows[lead] > f64::NEG_INFINITY && rivals.is_empty() {
+            if challengers.is_empty() {
+                return Some(0);
+            }
+            let lead = *challengers
+                .iter()
+                .max_by(|a, b| lows[**a].total_cmp(&lows[**b]))?;
+            let caught = |word: &usize| *word != lead && highs[*word] >= lows[lead];
+            if lows[lead] - highs[0] > margin && !challengers.iter().any(caught) {
                 return spelled[..lead].iter().all(|ok| *ok).then_some(lead);
             }
-            let undecided = |trail: &&Trail| {
-                lows[lead] == f64::NEG_INFINITY
-                    || trail.word == lead
-                    || rivals.contains(&trail.word)
-            };
+            let undecided = |trail: &&Trail| trail.word == 0 || challengers.contains(&trail.word);
             let (at, _) = tally
                 .pending
                 .iter()
@@ -402,7 +418,7 @@ mod tests {
         let truth = truth(texts, context, words);
         // 只走到分出高下为止，选出来的也是整段文字里概率最高的那个候选。
         let likeliest = (0..words.len()).max_by(|a, b| truth[*a].total_cmp(&truth[*b]));
-        let chosen = pieces.choose(&mut Corpus::new(pieces, texts), context, words);
+        let chosen = pieces.choose(&mut Corpus::new(pieces, texts), context, words, 0.0);
         assert_eq!(chosen, likeliest, "{context} {words:?}");
         for (pair, expected) in scores.windows(2).zip(truth.windows(2)) {
             let (got, want) = (pair[0] - pair[1], expected[0] - expected[1]);
@@ -479,21 +495,46 @@ mod tests {
     }
 
     #[test]
-    fn chooses_nothing_when_two_words_are_equally_likely() {
+    fn keeps_the_first_word_unless_another_is_likelier_by_the_margin() {
         let pieces = table(PIECES);
+        let texts = [("。甲没了", 0.3), ("。甲煤了", 0.6), ("。甲用了", 0.1)];
+        let mut lm = Corpus::new(&pieces, &texts);
+        // 「煤」的概率是「没」的两倍，对数概率差约 0.69。
+        assert_eq!(pieces.choose(&mut lm, "甲", &["没", "煤"], 0.5), Some(1));
+        assert_eq!(pieces.choose(&mut lm, "甲", &["没", "煤"], 0.7), Some(0));
+        assert_eq!(pieces.choose(&mut lm, "甲", &["煤", "没"], 0.0), Some(0));
+        // 一样可能时不换。
         let texts = [("。甲没了", 0.5), ("。甲煤了", 0.5)];
         let mut lm = Corpus::new(&pieces, &texts);
-        assert_eq!(pieces.choose(&mut lm, "甲", &["没", "煤"]), None);
+        assert_eq!(pieces.choose(&mut lm, "甲", &["没", "煤"], 0.0), Some(0));
+    }
+
+    #[test]
+    fn chooses_nothing_between_two_equally_likely_challengers() {
+        let pieces = table(PIECES);
+        let texts = [("。甲没了", 0.1), ("。甲煤了", 0.45), ("。甲用了", 0.45)];
+        let mut lm = Corpus::new(&pieces, &texts);
+        assert_eq!(pieces.choose(&mut lm, "甲", &["没", "煤", "用"], 0.0), None);
     }
 
     #[test]
     fn chooses_nothing_past_a_word_the_vocabulary_cannot_spell() {
         let pieces = table(PIECES);
-        let texts = [("。甲的问题了", 1.0)];
+        let texts = [("。甲的问题了", 0.9), ("。甲的文体了", 0.1)];
         let mut lm = Corpus::new(&pieces, &texts);
-        assert_eq!(pieces.choose(&mut lm, "甲的", &["闻题", "问题"]), None);
-        assert_eq!(pieces.choose(&mut lm, "甲的", &["问题", "闻题"]), Some(0));
-        assert_eq!(pieces.choose(&mut lm, "甲的", &["闻题", "稳提"]), None);
+        assert_eq!(pieces.choose(&mut lm, "甲的", &["闻题", "问题"], 0.0), None);
+        assert_eq!(
+            pieces.choose(&mut lm, "甲的", &["文体", "闻题", "问题"], 0.0),
+            None
+        );
+        assert_eq!(
+            pieces.choose(&mut lm, "甲的", &["文体", "问题", "闻题"], 0.0),
+            Some(1)
+        );
+        assert_eq!(
+            pieces.choose(&mut lm, "甲的", &["问题", "闻题"], 0.0),
+            Some(0)
+        );
     }
 
     #[test]
@@ -502,7 +543,10 @@ mod tests {
         let texts = [("。甲打出了", 0.9), ("。甲答出了", 0.1)];
         let after_da = pieces.encode("。甲答").0;
         let mut lm = Corpus::new(&pieces, &texts);
-        assert_eq!(pieces.choose(&mut lm, "甲", &["答出", "打出"]), Some(1));
+        assert_eq!(
+            pieces.choose(&mut lm, "甲", &["答出", "打出"], 0.0),
+            Some(1)
+        );
         // 「答」这个词元的概率已经低于「打出」算准的部分，它后面是什么不用再问模型。
         assert!(!lm.asked.contains(&after_da));
         pieces.scores(&mut lm, "甲", &["答出", "打出"]).unwrap();

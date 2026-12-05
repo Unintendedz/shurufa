@@ -17,6 +17,10 @@ mod reading_table;
 use prefix::{NextTokens, Pieces};
 use reading_table::Readings;
 
+/// 候选的对数概率要比原首选高出这么多才换上来，约合 7.4 倍。门槛越高换得越少：在逐词键入的自然文本上，
+/// 它把由对换错从 155 个减到 38 个，由错换对从 1,958 个减到 1,772 个。取值由维护者选定。
+const MARGIN: f64 = 2.0;
+
 /// 留着的分布最多这么多份，每份是整张词表（约 150 KB）；满了或换了前文就清空。
 const SEEN_LIMIT: usize = 128;
 
@@ -67,7 +71,7 @@ fn rank(lm: &mut Lm, pieces: &Pieces, packet: &str, readings: &Readings) -> Opti
         lm.seen.clear();
         lm.context = left.to_owned();
     }
-    let first = pieces.choose(lm, left, &words)?;
+    let first = pieces.choose(lm, left, &words, MARGIN)?;
     u8::try_from(indices[first]).ok()
 }
 
